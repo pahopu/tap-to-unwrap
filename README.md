@@ -8,7 +8,9 @@ Small interactive gifts you send as a link.
 
 A greeting sent in a chat is read in two seconds. This makes it something to open: pick a scene and a globe stand, write a few words, choose what they get to keep, share the link or a printed QR code. The recipient shakes, taps or drags a snow globe, and the message appears as the snow settles. Under it is the keepsake, which they can save as a picture: a snowflake drawn from their name (the default), one of five painted presents, or a drawing the sender made by hand.
 
-A second gift, a Tết lucky envelope, is opened by swiping its zodiac seal up and drawing the letter out. (The create page does not offer it yet.)
+The second gift is a Tết lucky envelope: swipe its zodiac seal up, draw the letter out and it unfolds into the message, with a sprig of peach blossom (the default), a bouquet or the sender's drawing to keep.
+
+Either gift can be set to open at a chosen moment, with Tết 2027 (midnight in Vietnam, 6 February) one tap away.
 
 ## Approach
 
@@ -42,7 +44,7 @@ npm run art        # repaint the scenes, stands, presents, envelope, logo and fa
 ## Extending
 
 - **Language:** add `src/i18n/<code>.js` with the same keys as `en.js`.
-- **Gift:** add `src/gifts/<id>/index.js` exporting `{ id, choices, picture, editor, theme, limits, parse, mount }`, plus its strings in the language files. The create page currently offers `snow-globe` only; a second gift needs a picker there.
+- **Gift:** add `src/gifts/<id>/index.js` exporting `{ id, title, lead, icon, choices, picture, editor, theme, limits, parse, mount }`, plus its strings in the language files. Add `title`, `lead`, `icon` and a `<id>.name` string and the create page's picker offers it.
 - **Next year's seal:** paint it in `art/seals/`, add it to `art/build-envelope.mjs`, and add its name to the end of `seals` in `src/gifts/lucky-envelope/index.js`. Never remove one: sent links name their seal.
 
 ## Deploy

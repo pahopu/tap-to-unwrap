@@ -168,4 +168,42 @@ function flowers(p) {
   for (let i = 0; i < 18; i++) p.fill(oval(between(230, 770), between(190, 520), 6, 6, 8, 0.3), '#fdf6e6', rnd() * 0.4 + 0.6);
 }
 
-export const presents = { cocoa, mittens, house, musicbox, flowers };
+// The Tet present: a branch of peach blossom in a green-glazed vase, on a red cloth.
+function peach(p, x, y, r) {
+  const turn = between(0, 6);
+  for (let i = 0; i < 5; i++) {
+    const a = turn + (i / 5) * Math.PI * 2;
+    p.painted(oval(x + Math.cos(a) * r * 0.62, y + Math.sin(a) * r * 0.62, r * 0.52, r * 0.52, 12, 0.08), i % 2 ? '#f7a8ba' : '#f28ba4', { rough: 1, size: 10, tone: 0.1, light: false });
+  }
+  p.fill(oval(x, y, r * 0.3, r * 0.3, 9), '#c9486a', 0.85);
+  for (let i = 0; i < 6; i++) {
+    const a = turn + i * 1.05;
+    p.fill(oval(x + Math.cos(a) * r * 0.36, y + Math.sin(a) * r * 0.36, r * 0.09, r * 0.09, 8), '#ffe09a');
+  }
+}
+
+function blossom(p) {
+  seed(97);
+  table(p, '#8c2632');
+  p.shadow(505, 872, 220, 30);
+  const branch = (pts, w) => p.stroke(pts, '#6b3d34', w, { taper: 0.7, vary: 0.25 });
+  branch(bezier([500, 690], [470, 520], [560, 420], [470, 170], 28), 30);
+  branch(bezier([498, 560], [420, 470], [300, 480], [228, 352], 20), 18);
+  branch(bezier([512, 468], [610, 420], [650, 330], [760, 292], 18), 16);
+  branch(bezier([500, 640], [600, 590], [690, 600], [770, 500], 18), 14);
+  branch(bezier([498, 310], [430, 270], [400, 230], [336, 204], 14), 11);
+  for (const [x, y, r] of [[470, 190, 46], [236, 356, 52], [754, 296, 50], [344, 212, 40], [766, 500, 42], [520, 330, 48], [356, 462, 40], [632, 370, 34], [660, 586, 36], [452, 456, 34]]) peach(p, x, y, r);
+  for (const [x, y, r] of [[446, 122, 17], [184, 318, 15], [812, 262, 14], [296, 180, 13], [816, 458, 14], [566, 250, 13]]) {
+    p.painted(oval(x, y, r, r * 1.15, 10), '#e96f8f', { rough: 1, size: 7, light: false });
+    p.stroke([[x - r, y + r * 0.6], [x, y + r * 1.15], [x + r, y + r * 0.5]], '#5d7a45', 6);
+  }
+  // The vase.
+  p.painted([[444, 680], [556, 680], [546, 718], [610, 770], [600, 846], [556, 880], [444, 880], [400, 846], [390, 770], [454, 718]], '#5f9c8a', { rough: 3, size: 30 });
+  p.stroke([[438, 680], [500, 686], [562, 678]], '#8fc3b0', 22, { taper: 0.05 });
+  p.stroke([[408, 788], [500, 804], [594, 784]], GOLD, 16, { taper: 0.1 });
+  for (const x of [438, 500, 562]) p.fill(oval(x, 838, 12, 12, 9, 0.2), GOLD);
+  // Fallen petals.
+  for (const [x, y] of [[268, 846], [318, 900], [700, 866], [748, 912], [640, 924]]) p.painted(oval(x, y, 22, 13, 9, 0.15), '#f7a8ba', { rough: 1, size: 8, light: false });
+}
+
+export const presents = { cocoa, mittens, house, musicbox, flowers, blossom };

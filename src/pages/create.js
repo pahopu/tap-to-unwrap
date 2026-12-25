@@ -1,16 +1,22 @@
 import { canvasBlob, downloadBlob, html, setTheme } from '../shared/dom.js';
 import { onLanguageChange, setText, suggestions, t, translate } from '../shared/i18n.js';
 import { shareUrl } from '../shared/link.js';
+import { MAX_OPENING, TET_2027 } from '../shared/opening.js';
 import { drawQr } from '../shared/qr.js';
-import { defaultGift as gift } from '../gifts/registry.js';
+import { allGifts, defaultGift, getGift } from '../gifts/registry.js';
 
 export function createPage(app) {
+  let gift = defaultGift;
   app.append(
     html(`
       <section class="create">
-        <h1 data-i18n="create.title"></h1>
-        <p class="lead" data-i18n="create.lead"></p>
+        <h1 id="title"></h1>
+        <p class="lead" id="lead"></p>
         <form id="form" class="panel" novalidate>
+          <fieldset>
+            <legend data-i18n="create.gift"></legend>
+            <div class="choices gifts" id="gifts"></div>
+          </fieldset>
           <div id="choices"></div>
           <label for="name" data-i18n="create.name"></label>
           <input id="name" maxlength="${gift.limits.name}" autocomplete="off" enterkeyhint="next" data-i18n-attr="placeholder:create.namePlaceholder" />
@@ -23,6 +29,20 @@ export function createPage(app) {
             <div class="suggestions" id="suggestions"></div>
           </details>
           <div id="extras"></div>
+          <details class="timed" id="timed">
+            <summary><span data-i18n="create.when"></span> <span id="when-now"></span></summary>
+            <fieldset>
+              <legend class="sr-only" data-i18n="create.when"></legend>
+              <label class="when"><input type="radio" name="when" value="now" checked /><span data-i18n="create.whenNow"></span></label>
+              <label class="when" id="tet"><input type="radio" name="when" value="tet" /><span data-i18n="create.whenTet"></span></label>
+              <label class="when"><input type="radio" name="when" value="custom" /><span data-i18n="create.whenCustom"></span></label>
+            </fieldset>
+            <div class="custom" id="custom" hidden>
+              <label for="at" data-i18n="create.at"></label>
+              <input id="at" type="datetime-local" />
+            </div>
+            <p class="notice" data-i18n="create.honest"></p>
+          </details>
           <p class="notice" id="privacy" data-i18n="create.privacy"></p>
           <div class="submit-bar">
             <p class="error" id="error" role="alert"></p>
@@ -67,54 +87,104 @@ export function createPage(app) {
   const share = $('share');
   let url = '';
 
-  // Whatever the gift lets the sender pick (scene, base…) becomes a row of pictures.
-  for (const { name: field, label, values, fallback, columns, after } of gift.choices) {
-    const group = html(`
-      <fieldset>
-        <legend data-i18n="${label}"></legend>
-        <div class="choices" style="--columns: ${columns ?? values.length}"></div>
-      </fieldset>
-    `).firstElementChild;
-    for (const value of values) {
-      group.lastElementChild.append(
-        html(`
-          <label class="choice">
-            <input type="radio" name="${field}" value="${value}" />
-            <span class="picture" aria-hidden="true">${gift.picture(field, value)}</span>
-            <span data-i18n="${gift.id}.${field}.${value}"></span>
-          </label>
-        `),
-      );
-    }
-    // Choices about what comes after the message sit after it in the form too.
-    $(after ? 'extras' : 'choices').append(group);
-    form.elements[field].value = fallback ?? values[0];
+  for (const each of allGifts) {
+    $('gifts').append(
+      html(`
+        <label class="choice">
+          <input type="radio" name="gift" value="${each.id}" />
+          <span class="picture" aria-hidden="true">${each.icon()}</span>
+          <span data-i18n="${each.id}.name"></span>
+        </label>
+      `),
+    );
   }
+  form.elements.gift.value = gift.id;
 
-  // The snowflake's picture is made from the name, so it follows what is typed.
-  const flake = form.querySelector('input[value=flake] + .picture');
-  const paintFlake = () => {
-    if (flake) flake.innerHTML = gift.picture('keepsake', 'flake', { n: name.value });
-  };
-
-  const editor = gift.editor?.create(() => invalidate());
-  const editing = () => editor && form.elements[gift.editor.field].value === gift.editor.value;
-  if (editor) $('extras').append(editor.element);
+  // One pad for every gift, so a drawing survives a change of mind.
+  let editor;
+  const editing = () => gift.editor && form.elements[gift.editor.field].value === gift.editor.value;
   const showEditor = () => {
     if (editor) editor.element.hidden = !editing();
   };
 
+  // The snowflake's picture is made from the name, so it follows what is typed.
+  const paintFlake = () => {
+    const flake = form.querySelector('input[value=flake] + .picture');
+    if (flake) flake.innerHTML = gift.picture('keepsake', 'flake', { n: name.value });
+  };
+
+  // What was picked for each gift, kept while the sender tries the other.
+  const picked = {};
+  const remember = () => {
+    picked[gift.id] = Object.fromEntries(gift.choices.map(({ name: field }) => [field, form.elements[field].value]));
+  };
+
+  // Whatever the gift lets the sender pick (scene, base…) becomes a row of pictures.
+  function showGift() {
+    for (const group of form.querySelectorAll('.pick')) group.remove();
+    for (const { name: field, label, strings, values, fallback, columns, after } of gift.choices) {
+      const group = html(`
+        <fieldset class="pick">
+          <legend data-i18n="${label}"></legend>
+          <div class="choices" style="--columns: ${columns ?? values.length}"></div>
+        </fieldset>
+      `).firstElementChild;
+      for (const value of values) {
+        group.lastElementChild.append(
+          html(`
+            <label class="choice">
+              <input type="radio" name="${field}" value="${value}" />
+              <span class="picture" aria-hidden="true">${gift.picture(field, value)}</span>
+              <span data-i18n="${strings ?? `${gift.id}.${field}`}.${value}"></span>
+            </label>
+          `),
+        );
+      }
+      // Choices about what comes after the message sit after it in the form too.
+      $(after ? 'extras' : 'choices').append(group);
+      form.elements[field].value = picked[gift.id]?.[field] ?? fallback ?? values[0];
+    }
+    if (gift.editor) {
+      editor ??= gift.editor.create(() => invalidate());
+      $('extras').append(editor.element);
+    }
+    $('title').dataset.i18n = gift.title;
+    $('lead').dataset.i18n = gift.lead;
+    translate(app);
+  }
+
   // Stray control characters from a paste would bloat the link; line breaks and tabs stay.
   const clean = (text) => text.replace(/[\u0000-\u0008\u000b-\u001f\u007f]|\p{Surrogate}/gu, '').trim();
 
+  // The moment the gift opens, in seconds: 0 for right away, NaN while the date is unfinished.
+  function opening() {
+    const when = form.elements.when.value;
+    if (when === 'tet') return TET_2027;
+    return when === 'custom' ? Math.floor(new Date($('at').value).getTime() / 1000) : 0;
+  }
+  const whenNames = { now: 'create.whenNow', tet: 'create.whenTetShort', custom: 'create.whenCustomShort' };
+  function showWhen() {
+    const when = form.elements.when.value;
+    $('custom').hidden = when !== 'custom';
+    setText($('when-now'), whenNames[when]);
+  }
+  // Why the chosen time cannot be used, if it cannot.
+  function timeProblem() {
+    if (form.elements.when.value === 'now') return null;
+    const at = opening();
+    if (!(at <= MAX_OPENING)) return 'create.needTime';
+    return at * 1000 <= Date.now() ? 'create.pastTime' : null;
+  }
+
   // Defaults are left out, so the link stays short and matches links made before the choice existed.
   const draft = () => {
-    const data = {};
+    const data = { ...gift.stamp?.() };
     for (const { key, name: field, fallback } of gift.choices) {
       const value = form.elements[field].value;
       if (value !== fallback) data[key] = value;
     }
-    return { ...data, n: clean(name.value), m: clean(message.value) };
+    const at = opening();
+    return { ...data, n: clean(name.value), m: clean(message.value), ...(at && { o: at }) };
   };
   const paint = () => setTheme(gift.theme(draft()));
 
@@ -136,7 +206,7 @@ export function createPage(app) {
   }
 
   function markInvalid(field) {
-    for (const input of [name, message]) {
+    for (const input of [name, message, $('at')]) {
       input.toggleAttribute('aria-invalid', input === field);
       const described = [input === message && 'privacy', input === field && 'error'].filter(Boolean).join(' ');
       if (described) input.setAttribute('aria-describedby', described);
@@ -179,7 +249,14 @@ export function createPage(app) {
     $('frame-holder').replaceChildren();
   }
 
-  form.addEventListener('input', () => {
+  form.addEventListener('input', ({ target }) => {
+    if (target.name === 'gift') {
+      remember();
+      gift = getGift(target.value);
+      showGift();
+      renderSuggestions();
+    }
+    showWhen();
     invalidate();
     paint();
     paintFlake();
@@ -199,6 +276,15 @@ export function createPage(app) {
       setText($('error'), missing === name ? 'create.needName' : 'create.needMessage');
       markInvalid(missing);
       missing.focus();
+      return;
+    }
+    const late = timeProblem();
+    if (late) {
+      setText($('error'), late);
+      $('timed').open = true;
+      const field = form.elements.when.value === 'custom' ? $('at') : null;
+      if (field) markInvalid(field);
+      (field ?? form.elements.when[0]).focus();
       return;
     }
     const extra = editing() ? editor.encode() : undefined;
@@ -297,6 +383,10 @@ export function createPage(app) {
     renderSuggestions();
     updateCounter();
   });
+  // Once New Year has come, the one-tap choice for it has nothing left to wait for.
+  $('tet').hidden = TET_2027 * 1000 <= Date.now();
+  showGift();
+  showWhen();
   renderSuggestions();
   updateCounter();
   paint();

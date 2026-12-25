@@ -243,6 +243,6 @@ test('markup and very long words are shown as plain text', async ({ page }) => {
   await button(page, 'letter').click();
   await state(page, 'open');
   await expect(page.locator('.note .dear')).toHaveText('Dear <img src=x onerror=alert(1)>,');
-  await expect(page.locator('.note img')).toHaveCount(0);
+  await expect(page.locator('img[src=x]')).toHaveCount(0);
   expect(await noOverflow(page)).toBe(0);
 });

@@ -27,13 +27,13 @@ h2 { font-size: 1.25rem; margin: 0 0 0.75rem; }
 
 /* Where people tap, drag, shake or draw, a touch must not highlight text, open a long-press menu
    or pick up a picture. Everything people may want to copy stays selectable, including the message. */
-.topbar, button, .button, summary, .choices, legend, label[for], .draw, .globe-wrap, .hint, .for {
+.topbar, button, .button, summary, .choices, legend, label[for], .draw, .globe-wrap, .hint, .for, .when, .envelope, .envelope-stage h1, .countdown {
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
 }
-.for #who, input, textarea { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
-:is(.topbar, .choices, .globe-wrap) img, .brand, .button { -webkit-user-drag: none; }
+.for #who, .envelope-stage h1 .who, input, textarea { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+:is(.topbar, .choices, .globe-wrap, .envelope) img, .brand, .button { -webkit-user-drag: none; }
 
 .topbar {
   display: flex;
@@ -149,7 +149,18 @@ textarea { resize: vertical; }
 ::placeholder { color: var(--muted); opacity: 0.8; }
 
 .counter { margin: -0.25rem 0 0; text-align: right; font-size: 0.75rem; color: var(--muted); }
-.suggest summary { min-height: 44px; padding: 0.6rem 0; font-size: 0.9rem; color: var(--muted); cursor: pointer; }
+.suggest summary, .timed summary { min-height: 44px; padding: 0.6rem 0; font-size: 0.9rem; color: var(--muted); cursor: pointer; }
+/* The gift picker: two wide tiles, picture beside name, so the form starts short. */
+.gifts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.gifts .choice { flex-direction: row; gap: 0.5rem; text-align: left; }
+.gifts .picture { flex: none; width: 3rem; }
+.gifts .picture img { border-radius: 0.5rem; }
+/* Opening at a set time is folded away until wanted. */
+.timed > fieldset { display: flex; flex-direction: column; gap: 0.25rem; margin: 0; }
+.when { display: flex; align-items: center; gap: 0.6rem; min-height: 44px; font-size: 0.95rem; cursor: pointer; }
+.when input { flex: none; width: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--accent); }
+.custom { display: flex; flex-direction: column; gap: 0.35rem; margin-top: 0.25rem; }
+input[type='datetime-local'] { -webkit-appearance: none; appearance: none; display: block; min-width: 0; }
 .suggestions { display: flex; flex-direction: column; gap: 0.4rem; margin-bottom: 0.5rem; }
 .chip {
   min-height: 44px;

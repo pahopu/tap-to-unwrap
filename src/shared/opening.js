@@ -5,10 +5,10 @@
 export const TET_2027 = Date.parse('2027-02-06T00:00:00+07:00') / 1000;
 
 // The year 2100. Anything later is a damaged link, not a plan.
-const LATEST = 4_102_444_800;
+export const MAX_OPENING = 4_102_444_800;
 
 // Milliseconds since 1970; 0 when the link has no time; null when it has one that makes no sense.
 export function parseOpening(value) {
   if (value === undefined) return 0;
-  return Number.isInteger(value) && value > 0 && value <= LATEST ? value * 1000 : null;
+  return Number.isInteger(value) && value > 0 && value <= MAX_OPENING ? value * 1000 : null;
 }

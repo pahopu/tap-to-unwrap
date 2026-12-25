@@ -1,10 +1,10 @@
 import './style.css';
-import { canvasBlob, downloadBlob, html, prefersReducedMotion } from '../../shared/dom.js';
+import { html, prefersReducedMotion } from '../../shared/dom.js';
 import { setText } from '../../shared/i18n.js';
 import { createParticles } from '../../shared/particles.js';
 import { decodeDrawing } from './drawing.js';
 import { createDrawPad } from './drawpad.js';
-import { keepsakeImage, keepsakeMarkup, keepsakes, presents } from './keepsake.js';
+import { bindKeepsake, keepsakeCard, presents, winterKeepsakes as keepsakes } from './keepsake.js';
 import { watchShake } from './shake.js';
 import { snowflakeSvg } from './snowflake.js';
 
@@ -31,22 +31,6 @@ function parse(data, extra) {
   return { s, b, k, n, m, strokes };
 }
 
-// A drawing draws itself once it is on screen. With Reduce motion it is simply there.
-function animateDrawing(holder, reducedMotion) {
-  if (reducedMotion) return () => {};
-  holder.classList.add('waiting');
-  const observer = new IntersectionObserver(
-    ([entry]) => {
-      if (!entry.isIntersecting) return;
-      observer.disconnect();
-      holder.classList.replace('waiting', 'drawing-in');
-    },
-    { threshold: 0.6 },
-  );
-  observer.observe(holder);
-  return () => observer.disconnect();
-}
-
 // `locked` is the gift before its time: it can be played with, but holds no message and will not open.
 function mount(container, { s, b, k, n, m, strokes }, { sendBackUrl, onSendBack, locked = false, onPeek }) {
   const reducedMotion = prefersReducedMotion();
@@ -66,11 +50,7 @@ function mount(container, { s, b, k, n, m, strokes }, { sendBackUrl, onSendBack,
         <button type="button" class="button" id="motion" data-i18n="snow-globe.enableShake" hidden></button>
         <article class="card" id="card" hidden tabindex="-1">
           <p class="message" id="text"></p>
-          <figure class="keepsake">
-            <div id="keepsake" role="img"></div>
-            <figcaption data-i18n="snow-globe.caption.${k}"></figcaption>
-          </figure>
-          <button type="button" class="button" id="download" data-i18n="snow-globe.save.${k}"></button>
+          ${keepsakeCard(k)}
           <a class="button primary" id="send-back" draggable="false" data-i18n="snow-globe.sendBack"></a>
         </article>
       </div>
@@ -83,27 +63,14 @@ function mount(container, { s, b, k, n, m, strokes }, { sendBackUrl, onSendBack,
   const card = $('#card');
   const hint = $('#hint');
   $('#who').textContent = n;
-  const keepsake = $('#keepsake');
-  const extras = { name: n, strokes, art };
-  keepsake.parentElement.dataset.kind = k;
-  keepsake.dataset.i18nAttr = `aria-label:snow-globe.caption.${k}`;
-  // A painting is only fetched once the gift is opened.
-  let stopDrawing = () => {};
-  const reveal = () => {
-    keepsake.innerHTML = keepsakeMarkup(k, extras);
-    if (k === 'draw') stopDrawing = animateDrawing(keepsake, reducedMotion);
-  };
+  const keepsake = bindKeepsake(card, k, { name: n, strokes, art }, reducedMotion);
   $('#send-back').href = sendBackUrl;
   $('#send-back').addEventListener('click', onSendBack);
-  $('#download').addEventListener('click', async () => {
-    downloadBlob(await canvasBlob(await keepsakeImage(k, extras)), `${k === 'flake' ? 'snowflake' : k === 'draw' ? 'drawing' : k}.png`);
-  });
-
   function open() {
     // Only a stirred globe opens: snow still settling from before the unlock does not count.
     if (stage.dataset.state !== 'stirring') return;
     stage.dataset.state = 'open';
-    reveal();
+    keepsake.reveal();
     card.hidden = false;
     hint.hidden = true;
     $('#motion').hidden = true;
@@ -180,7 +147,7 @@ function mount(container, { s, b, k, n, m, strokes }, { sendBackUrl, onSendBack,
   else unlock();
 
   const cleanup = () => {
-    stopDrawing();
+    keepsake.stop();
     stopShake();
     particles.destroy();
     window.removeEventListener('pointerup', endDrag);
@@ -192,6 +159,10 @@ function mount(container, { s, b, k, n, m, strokes }, { sendBackUrl, onSendBack,
 
 export default {
   id: 'snow-globe',
+  title: 'create.title',
+  lead: 'create.lead',
+  // Its picture in the gift picker.
+  icon: () => `<img src="${art('village-thumb')}" alt="" draggable="false" />`,
   choices: [
     { key: 's', name: 'scene', label: 'create.scene', values: scenes },
     { key: 'b', name: 'base', label: 'snow-globe.base', values: bases, fallback: 'walnut' },

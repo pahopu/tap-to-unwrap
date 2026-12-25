@@ -72,7 +72,11 @@
 .note p { margin: 0; overflow-wrap: anywhere; }
 .note .dear { font-size: 1.3rem; }
 .note .message { font-family: inherit; font-size: 1.5rem; line-height: 1.5; white-space: pre-wrap; scroll-margin: 1.5rem; }
-.note .button { margin-top: 0.5rem; font-family: system-ui, sans-serif; color: #fff; background: var(--action); border-color: var(--action); }
+.note .button { font-family: system-ui, sans-serif; color: #2b2118; border-color: #bda988; background: transparent; }
+.note .send-back { color: #fff; background: var(--action); border-color: var(--action); }
+.note .keepsake { font-family: system-ui, sans-serif; }
+/* The keepsakes sit on lucky red here, not on the night sky. */
+:root[data-theme='tet'] :is(.pad, .choice input[name='keepsake'] + .picture, .keepsake #keepsake) { background: radial-gradient(circle, #a92f36, #5e131c); }
 .note :focus-visible { outline-color: #2b2118; }
 
 @keyframes unfold {
