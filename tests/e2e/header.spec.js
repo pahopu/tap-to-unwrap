@@ -85,7 +85,7 @@ test('on the gift page the header scrolls away, so it never lies over the globe 
   await expect(page.locator('#card')).toBeVisible();
   await settled(page);
   await toBottom(page);
-  expect(await top(page)).toBeLessThan(0);
+  await expect.poll(() => top(page)).toBeLessThan(0);
 });
 
 test.describe('on a very narrow phone', () => {

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { expectOpened, fillForm, hashFor, sample, settled } from './helpers.js';
+import { expectOpened, fillForm, hashFor, sample, scrollStill, settled } from './helpers.js';
 
 const gift = `./${hashFor({ ...sample, k: 'cocoa' })}`;
 
@@ -113,7 +113,7 @@ test('a finger dragged on the gift leaves the page still; elsewhere it scrolls',
   // Swipes up on an element and hands back a way to ask how far the page has moved since.
   const swipeUp = async (selector) => {
     await page.locator(selector).evaluate((element) => element.scrollIntoView({ block: 'center' }));
-    await page.waitForTimeout(500);
+    await scrollStill(page);
     const before = await page.evaluate(() => scrollY);
     const box = await page.locator(selector).boundingBox();
     const x = Math.round(box.x + box.width / 2);

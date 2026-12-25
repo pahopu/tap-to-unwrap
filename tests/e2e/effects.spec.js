@@ -114,6 +114,8 @@ for (const scene of scenes) {
         document.dispatchEvent(new Event('visibilitychange'));
       }, hidden);
     const states = () => page.locator('.globe-wrap').evaluate((wrap) => [...new Set(wrap.getAnimations({ subtree: true }).map((animation) => animation.playState))]);
+    // The canvas is redrawn once when it gets its size; that is not the snow moving.
+    await expect.poll(() => page.locator('.globe canvas').evaluate((c) => c.width === Math.round(c.clientWidth * Math.min(devicePixelRatio, 2)))).toBe(true);
     await hide(true);
     await expect.poll(states).toEqual(['paused']);
     const before = await snow(page);

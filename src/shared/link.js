@@ -10,8 +10,24 @@ export function encodeLink(giftId, data, extra) {
   return `#${VERSION}/${giftId}/${payload}${extra ? `/${extra}` : ''}`;
 }
 
-export function decodeLink(hash) {
-  if (hash.length > MAX_HASH_LENGTH) return null;
+// Chat apps add closing punctuation, spaces, line breaks or tracking parameters to a link, or
+// percent-encode its slashes. None of those characters belongs in one, so they are dropped.
+function tidy(hash) {
+  let text = hash;
+  try {
+    text = decodeURIComponent(hash);
+  } catch {
+    // A stray % is dealt with below.
+  }
+  return text
+    .replace(/[\s\u200b-\u200f\u2060\ufeff]+/g, '')
+    .replace(/[?&].*$/, '')
+    .replace(/[^A-Za-z0-9_-]+$/, '');
+}
+
+export function decodeLink(raw) {
+  if (raw.length > MAX_HASH_LENGTH) return null;
+  const hash = tidy(raw);
   const match = /^#1\/([a-z0-9-]+)\/([A-Za-z0-9_-]+)(?:\/([A-Za-z0-9_-]+))?$/.exec(hash);
   if (!match) return null;
   try {

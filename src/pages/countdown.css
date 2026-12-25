@@ -1,8 +1,9 @@
 .countdown-slot { width: 100%; }
 .countdown { display: flex; flex-direction: column; align-items: center; gap: 0.4rem; width: 100%; margin-top: 0.5rem; text-align: center; }
 .countdown p { margin: 0; }
-.clock { display: flex; justify-content: center; gap: 0.4rem; width: 100%; }
-.unit { display: flex; flex-direction: column; flex: 0 1 4.5rem; min-width: 0; padding: 0.25rem 0.125rem; background: var(--panel); border: 1px solid var(--line); border-radius: 0.75rem; }
+/* Very large text takes two rows of tiles rather than numbers running into each other. */
+.clock { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem; width: 100%; }
+.unit { display: flex; flex-direction: column; flex: 1 1 3.5rem; max-width: 4.5rem; padding: 0.25rem 0.125rem; background: var(--panel); border: 1px solid var(--line); border-radius: 0.75rem; }
 .unit b { font-size: 1.6rem; font-variant-numeric: tabular-nums; line-height: 1.2; }
 .unit span { font-size: 0.75rem; color: var(--muted); }
 .countdown .due { font-size: 0.95rem; text-wrap: balance; }

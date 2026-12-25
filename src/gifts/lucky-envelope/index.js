@@ -1,7 +1,7 @@
 // A Tet lucky envelope: shake it, swipe the seal up to lift the flap, draw the letter out.
 import './style.css';
 import { BOXES, HINGE, LETTER, SEAL_LIFT, SEAL_Y, STAGE } from '../../../art/envelope-layout.js';
-import { html, prefersReducedMotion } from '../../shared/dom.js';
+import { html, prefersReducedMotion, setOwnText } from '../../shared/dom.js';
 import { onLanguageChange, setText, t } from '../../shared/i18n.js';
 import { decodeDrawing } from '../snow-globe/drawing.js';
 import { createDrawPad } from '../snow-globe/drawpad.js';
@@ -52,7 +52,7 @@ function mount(container, { z, k, n, m, strokes }, { sendBackUrl, onSendBack, lo
   container.append(
     html(`
       <div class="envelope-stage" data-state="closed">
-        <h1><span data-i18n="lucky-envelope.for"></span> <span class="who"></span></h1>
+        <h1><span data-i18n="lucky-envelope.for"></span> <bdi class="who"></bdi></h1>
         <div class="envelope">
           <div class="picture-stack">
             ${layer('base', 'base')}${layer('back', 'body')}${layer('lining', 'lining')}
@@ -88,12 +88,17 @@ function mount(container, { z, k, n, m, strokes }, { sendBackUrl, onSendBack, lo
   const [bodyButton, sealButton, letterButton] = ['.hit-body', '.hit-seal', '.hit-letter'].map($);
   const hint = $('.hint');
   const note = $('.note');
-  $('h1 .who').textContent = n;
+  setOwnText($('h1 .who'), n);
   const keepsake = bindKeepsake(note, k, { name: n, strokes, art: present, sky: ['#4a0f18', '#a92f36'] }, reducedMotion);
   // The name sits where each language puts it.
   const greet = () => {
-    const line = t('lucky-envelope.dear').replace('{name}', () => n);
-    for (const dear of container.querySelectorAll('.dear')) dear.textContent = line;
+    const [before, after] = t('lucky-envelope.dear').split('{name}');
+    for (const dear of container.querySelectorAll('.dear')) {
+      // The name keeps its own writing direction inside the sentence.
+      const name = document.createElement('bdi');
+      setOwnText(name, n);
+      dear.replaceChildren(before, name, after);
+    }
   };
   const stopGreeting = onLanguageChange(greet);
   greet();
@@ -158,6 +163,7 @@ function mount(container, { z, k, n, m, strokes }, { sendBackUrl, onSendBack, lo
   function lift() {
     if (stage.dataset.state !== 'closed') return;
     stage.dataset.state = 'lifting';
+    keepsake.fetch();
     const follow = holdsFocus();
     crossFade(() =>
       glide(setFlap, lifted, 1, () => {
@@ -249,7 +255,7 @@ function mount(container, { z, k, n, m, strokes }, { sendBackUrl, onSendBack, lo
   // Also what turns a waiting gift into the real one, where it stands.
   function unlock() {
     locked = false;
-    $('.message').textContent = m;
+    setOwnText($('.message'), m);
     sealButton.hidden = false;
     hint.hidden = false;
     // Only promise shaking once the device has shown it can.

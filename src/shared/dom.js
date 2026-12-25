@@ -27,3 +27,19 @@ export function setTheme(name) {
 export const canvasBlob = (canvas) => new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
 
 export const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// Is this the sender's own preview: framed by a page of this very site?
+export function inPreview() {
+  try {
+    return window.parent !== window && window.parent.location.origin === location.origin;
+  } catch {
+    return false;
+  }
+}
+
+// Puts somebody's own words in an element, in the writing direction those words ask for. `dir` is set
+// after the text: Chromium does not look again at text that arrives later.
+export function setOwnText(element, text) {
+  element.textContent = text;
+  element.dir = 'auto';
+}

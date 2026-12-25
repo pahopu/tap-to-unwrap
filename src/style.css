@@ -22,6 +22,7 @@ body {
   background: radial-gradient(120% 80% at 50% 0%, var(--top) 0%, var(--night) 70%) fixed var(--night);
 }
 
+:root[data-fonts='waiting'] :is(h1, h2, .message, .letter, .note) { visibility: hidden; }
 h1, h2 { font-family: var(--hand); font-weight: 400; line-height: 1.25; text-wrap: balance; }
 h1 { font-size: clamp(1.8rem, 6vw, 2.5rem); margin: 0.5rem 0; }
 h2 { font-size: 1.5rem; margin: 0 0 0.75rem; }
@@ -112,10 +113,17 @@ fieldset { border: 0; margin: 0 0 0.5rem; padding: 0; min-width: 0; }
 legend, label[for] { font-weight: 600; }
 legend { margin-bottom: 0.5rem; padding: 0; }
 
-.choices { display: grid; grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); gap: 0.5rem; }
+/* At most `--columns` to a row, and fewer when large text would no longer fit its tile. */
+.choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(3.75rem, (100% - (var(--columns) - 1) * 0.5rem) / var(--columns))), 1fr));
+  gap: 0.5rem;
+}
 .choice {
   position: relative;
   display: flex;
+  min-width: 0;
+  overflow-wrap: anywhere;
   flex-direction: column;
   align-items: center;
   gap: 0.35rem;
@@ -152,7 +160,7 @@ textarea { resize: vertical; }
 .counter { margin: -0.25rem 0 0; text-align: right; font-size: 0.75rem; color: var(--muted); }
 .suggest summary, .timed summary { min-height: 44px; padding: 0.6rem 0; font-size: 0.9rem; color: var(--muted); cursor: pointer; }
 /* The gift picker: two wide tiles, picture beside name, so the form starts short. */
-.gifts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.gifts { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); }
 .gifts .choice { flex-direction: row; gap: 0.5rem; text-align: left; }
 .gifts .picture { flex: none; width: 3rem; }
 .gifts .picture img { border-radius: 0.5rem; }
@@ -176,6 +184,8 @@ input[type='datetime-local'] { -webkit-appearance: none; appearance: none; displ
   cursor: pointer;
 }
 .notice { margin: 0.5rem 0; font-size: 0.875rem; color: var(--accent); }
+.draft { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; font-size: 0.875rem; color: var(--muted); }
+.draft .chip { text-align: center; }
 .error { margin: 0; color: #ffb4b4; }
 .error:empty, .status:empty { display: none; }
 

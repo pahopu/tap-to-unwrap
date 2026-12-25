@@ -168,9 +168,12 @@
 .keepsake #keepsake { aspect-ratio: 1; overflow: hidden; background: radial-gradient(circle, #33578f, #13234c); border-radius: 50%; }
 .keepsake #keepsake > * { display: block; width: 100%; height: 100%; }
 .keepsake[data-kind='flake'] { width: 10rem; }
-.keepsake[data-kind='flake'] #keepsake { padding: 0.5rem; }
+/* Sized rather than padded: WebKit stretches a child past the padding of a box shaped by its ratio. */
+.keepsake[data-kind='flake'] #keepsake > * { width: 90%; height: 90%; margin: 5%; }
 .keepsake[data-kind='draw'] { width: 17rem; }
 .keepsake[data-kind='draw'] #keepsake { border-radius: 1rem; }
+.save-status { margin: 0; font-size: 0.85rem; color: #8c1f2e; }
+.save-status:empty { display: none; }
 .keepsake figcaption { margin-top: 0.5rem; font-size: 0.85rem; color: #6b5a48; }
 /* Strokes appear one after another, in the order they were drawn. */
 .waiting path { opacity: 0; }
@@ -182,7 +185,7 @@
 }
 
 /* The keepsake choice, on the create page: as many to a row as have room for their names. */
-.choices:has(input[name='keepsake']) { grid-template-columns: repeat(auto-fill, minmax(4.5rem, 1fr)); gap: 0.25rem; }
+.choices:has(input[name='keepsake']) { grid-template-columns: repeat(auto-fill, minmax(min(4.5rem, 40%), 1fr)); gap: 0.25rem; }
 .choices:has(input[name='keepsake']) .choice { padding: 0.35rem 0; font-size: 0.72rem; overflow-wrap: anywhere; }
 .choice input[name='keepsake'] + .picture { aspect-ratio: 1; max-width: 5rem; overflow: hidden; border-radius: 50%; background: radial-gradient(circle, #33578f, #13234c); }
 .choice input:is([value='flake'], [value='draw']) + .picture { padding: 8%; }

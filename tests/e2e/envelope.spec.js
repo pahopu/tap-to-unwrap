@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { hashFor, lowContrast, pictures } from './helpers.js';
+import { hashFor, lettered, lowContrast, pictures } from './helpers.js';
 
 // Invented people only.
 const letter = { z: 'goat', n: 'Bé Thử Nghiệm', m: 'Năm mới an khang!\nĐường hoa đã nở, nhớ về sớm nhé — ạ ặ ữ ỹ ợ ễ.' };
@@ -64,7 +64,7 @@ for (const lang of ['en', 'vi']) {
     await shot('3-seal-dragged');
     await page.mouse.up();
     await state(page, 'lifted');
-    await page.waitForTimeout(600);
+    await expect.poll(() => transform(page, 'letter')).toBe('translateY(0%)');
     await expect(page.locator('.letter .greeting')).toHaveText(lang === 'vi' ? 'Chúc mừng năm mới' : 'Happy Lunar New Year');
     await expect(page.locator('.letter .dear')).toHaveText(lang === 'vi' ? `${letter.n} ơi,` : `Dear ${letter.n},`);
     await passes();
@@ -113,6 +113,7 @@ for (const key of ['Enter', 'Space']) {
 
 test('the seal and the letter follow the finger', async ({ page }) => {
   await page.goto(url);
+  await lettered(page);
   const height = await stageHeight(page);
   const sealTop = async () => (await page.locator('.seal').boundingBox()).y;
   const before = await sealTop();
@@ -160,6 +161,7 @@ test('a real touch swipe lifts the flap and draws the letter out, without scroll
 
 test('a cancelled touch settles back', async ({ page }) => {
   await page.goto(url);
+  await lettered(page);
   const height = await stageHeight(page);
   await pull(page, 'seal', height * 0.3, { release: false });
   await button(page, 'seal').dispatchEvent('pointercancel', { pointerId: 1 });
@@ -193,9 +195,14 @@ test.describe('with Reduce motion', () => {
     await button(page, 'body').click({ position: { x: 20, y: 200 } });
     await expect(page.locator('.petals img').first()).toBeAttached();
     expect(await moving()).toBe(0);
+    await page.evaluate(() => {
+      new MutationObserver(() => {
+        window.faded ||= document.querySelector('.picture-stack.before') !== null;
+      }).observe(document.querySelector('.envelope'), { childList: true });
+    });
     await button(page, 'seal').click();
     // The shut envelope fades out over the open one.
-    await expect(page.locator('.picture-stack.before')).toBeAttached();
+    await expect.poll(() => page.evaluate(() => window.faded)).toBe(true);
     await state(page, 'lifted');
     expect(await moving()).toBe(0);
     await expect(page.locator('.picture-stack.before')).toHaveCount(0);

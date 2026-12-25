@@ -1,15 +1,6 @@
-import { setTheme } from '../shared/dom.js';
+import { inPreview, setTheme } from '../shared/dom.js';
 import { translate } from '../shared/i18n.js';
 import { countdown } from './countdown.js';
-
-// Is this the sender's own preview: framed by a page of this very site?
-function inPreview() {
-  try {
-    return window.parent !== window && window.parent.location.origin === location.origin;
-  } catch {
-    return false;
-  }
-}
 
 // The frame around any gift: it waits for the gift's time, the gift draws itself, this adds what comes after.
 export function recipientPage(app, gift, data, opensAt = 0) {
@@ -31,7 +22,7 @@ export function recipientPage(app, gift, data, opensAt = 0) {
   const early = opensAt > Date.now();
   let stopCountdown;
   let peek;
-  const cleanup = gift.mount(stage, data, { sendBackUrl: import.meta.env.BASE_URL, onSendBack, locked: early, onPeek: () => peek?.() });
+  const cleanup = gift.mount(stage, data, { sendBackUrl: `${import.meta.env.BASE_URL}#new/${gift.id}`, onSendBack, locked: early, onPeek: () => peek?.() });
   translate(stage);
   if (early) {
     ({ stop: stopCountdown, peek } = countdown(stage.querySelector('.hint'), {

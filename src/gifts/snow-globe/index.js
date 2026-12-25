@@ -1,5 +1,5 @@
 import './style.css';
-import { html, prefersReducedMotion } from '../../shared/dom.js';
+import { html, prefersReducedMotion, setOwnText } from '../../shared/dom.js';
 import { setText } from '../../shared/i18n.js';
 import { createParticles } from '../../shared/particles.js';
 import { decodeDrawing } from './drawing.js';
@@ -40,7 +40,7 @@ function mount(container, { s, b, k, n, m, strokes }, { sendBackUrl, onSendBack,
   container.append(
     html(`
       <div class="globe-stage" data-state="closed">
-        <h1 class="for"><span data-i18n="snow-globe.for"></span> <span id="who"></span></h1>
+        <h1 class="for"><span data-i18n="snow-globe.for"></span> <bdi id="who"></bdi></h1>
         <div class="globe-wrap">
           <span class="halo" aria-hidden="true"></span>
           <button type="button" class="globe" data-i18n-attr="aria-label:snow-globe.globeLabel">
@@ -70,7 +70,7 @@ function mount(container, { s, b, k, n, m, strokes }, { sendBackUrl, onSendBack,
   styleLife(globe);
   const card = $('#card');
   const hint = $('#hint');
-  $('#who').textContent = n;
+  setOwnText($('#who'), n);
   const keepsake = bindKeepsake(card, k, { name: n, strokes, art }, reducedMotion);
   // A tap or a key press shows the whole letter at once.
   let showAll = () => {};
@@ -124,6 +124,7 @@ function mount(container, { s, b, k, n, m, strokes }, { sendBackUrl, onSendBack,
       onPeek?.();
       return;
     }
+    keepsake.fetch();
     if (stage.dataset.state === 'closed') {
       stage.dataset.state = 'stirring';
       setText(hint, 'snow-globe.settling');
@@ -158,7 +159,7 @@ function mount(container, { s, b, k, n, m, strokes }, { sendBackUrl, onSendBack,
   // Also what turns a waiting gift into the real one, where it stands.
   function unlock() {
     locked = false;
-    $('#text').textContent = m;
+    setOwnText($('#text'), m);
     hint.hidden = false;
     // Only promise shaking once the device has shown it can.
     const touch = window.matchMedia('(pointer: coarse)').matches;

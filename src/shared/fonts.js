@@ -15,7 +15,7 @@ const basic = [
 const EXTRA = /[\u0100\u0101\u0104-\u010f\u0112-\u0127\u012a-\u0130\u0132-\u0151\u0154-\u0167\u016a-\u017f]/;
 const extended = face(latinExt, 'U+0100-0101, U+0104-010F, U+0112-0127, U+012A-0130, U+0132-0151, U+0154-0167, U+016A-017F');
 
-// Waits for the font before the page is built, so nothing moves when it arrives. A font that is too
+// The lettering waits for the font, so nothing changes shape when it arrives. A font that is too
 // slow is not swapped in later: that visit keeps the system font, and the next one has it cached.
 let ready;
 export function loadFonts(text = '') {

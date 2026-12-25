@@ -16,7 +16,8 @@ Either gift can be set to open at a chosen moment, with Tết 2027 (midnight in 
 
 - **Static site, no server.** The message lives in the URL fragment (after `#`), which browsers do not send to servers. It is encoded, not encrypted: **anyone with the link can read it.**
 - **Timed opening.** A link may carry the moment its gift opens (`o`, in seconds since 1970). Until then the recipient sees the shut gift with a countdown in their own time zone, and it opens by itself. It is for fun, not a lock: the message is already in the link.
-- **Untrusted links.** Link contents are validated and rendered as text; anything else shows a friendly "broken link" page.
+- **Draft on the device.** What the sender types is kept in `localStorage`, so a reload or a wrong turn loses nothing, and *Clear the form* removes it. It is never sent anywhere.
+- **Untrusted links.** Link contents are validated and rendered as text; anything else shows a friendly "broken link" page. Punctuation, spaces and tracking parameters that chat apps add to a link are ignored.
 - **Stable links.** `#1/snow-globe/…` carries a format version and a gift id. Choices left at their default are not written, so older links open unchanged.
 - **Drawings in the link.** A drawing is simplified to straight runs on a 256 × 256 grid and added as a further `/…` part, two bytes a point. It is capped at 900 bytes, so the longest message plus a full drawing (about 2,700 characters) still fits one QR code.
 - **Painted in code.** The scenes, stands, presents and envelope are drawn by the brush scripts in `art/` and saved as WebP (about 105 KB a scene and 55 KB a present; a gift loads only its own). The envelope is painted in layers so it can open, with its zodiac seal as a layer of its own. Snow is canvas and the other effects are CSS, built with plain JavaScript and Vite; all of them have a still version for Reduce motion and rest while nobody can see them.

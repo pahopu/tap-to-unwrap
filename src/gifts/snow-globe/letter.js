@@ -24,6 +24,8 @@ export function unfoldLetter(card, message, onDone) {
   }
   // Whatever follows the message waits for its last word.
   card.style.setProperty('--after', `${(START + count * step + 0.25).toFixed(2)}s`);
+  // Set once the words are in: Chromium does not look again at text that arrives later.
+  ink.dir = 'auto';
   message.after(ink);
   card.classList.add('inking');
 

@@ -1,5 +1,6 @@
 // What the recipient finds under the message, and the picture they can save of it.
 import { canvasBlob, downloadBlob } from '../../shared/dom.js';
+import { setText } from '../../shared/i18n.js';
 import { drawingSvg } from './drawing.js';
 import { snowflakeSvg } from './snowflake.js';
 
@@ -60,6 +61,7 @@ export const keepsakeCard = (kind) => `
     <figcaption data-i18n="snow-globe.caption.${kind}"></figcaption>
   </figure>
   <button type="button" class="button" id="download" data-i18n="snow-globe.save.${kind}"></button>
+  <p class="save-status" role="status"></p>
 `;
 
 // A drawing draws itself once it is on screen. With Reduce motion it is simply there.
@@ -82,14 +84,34 @@ function animateDrawing(holder, reducedMotion) {
 export function bindKeepsake(card, kind, extras, reducedMotion) {
   const holder = card.querySelector('#keepsake');
   let stop = () => {};
+  const status = card.querySelector('.save-status');
   card.querySelector('#download').addEventListener('click', async () => {
     const file = { flake: 'snowflake', draw: 'drawing' }[kind] ?? kind;
-    downloadBlob(await canvasBlob(await keepsakeImage(kind, extras)), `${file}.png`);
+    try {
+      downloadBlob(await canvasBlob(await keepsakeImage(kind, extras)), `${file}.png`);
+      status.textContent = '';
+      delete status.dataset.i18n;
+    } catch {
+      setText(status, 'snow-globe.saveFailed');
+    }
   });
+  // A painting that failed to arrive is asked for again once the network is back.
+  const retry = () => {
+    const image = holder.querySelector('img');
+    if (image?.complete && !image.naturalWidth) holder.innerHTML = keepsakeMarkup(kind, extras);
+  };
+  window.addEventListener('online', retry);
+  let ahead;
   const draw = () => {
     if (kind === 'draw') stop = animateDrawing(holder, reducedMotion);
   };
   return {
+    // Called at the first touch, so a signal lost while the gift opens does not cost the present.
+    fetch() {
+      if (ahead || !presents.includes(kind)) return;
+      ahead = new Image();
+      ahead.src = extras.art(`keep-${kind}`);
+    },
     // With `later`, a drawing waits unseen until `draw` is called.
     reveal({ later = false } = {}) {
       holder.innerHTML = keepsakeMarkup(kind, extras);
@@ -97,6 +119,9 @@ export function bindKeepsake(card, kind, extras, reducedMotion) {
       else if (kind === 'draw' && !reducedMotion) holder.classList.add('waiting');
     },
     draw,
-    stop: () => stop(),
+    stop: () => {
+      stop();
+      window.removeEventListener('online', retry);
+    },
   };
 }

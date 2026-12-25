@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { expectOpened, hashFor, moving, pictures, sample, scenes, settled, stage } from './helpers.js';
+import { expectOpened, hashFor, lettered, moving, pictures, sample, scenes, settled, stage } from './helpers.js';
 
 const noOverflow = (page) =>
   page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -73,6 +73,7 @@ test('very long words do not break the layout', async ({ page }) => {
 for (const s of scenes) {
   test(`${s}: the globe is whole on screen, then the message comes into view`, async ({ page }, testInfo) => {
     await page.goto(`./${hashFor({ ...sample, s })}`);
+    await lettered(page);
     const viewport = page.viewportSize();
     const globe = await page.locator('.globe').boundingBox();
     expect(Math.abs(globe.width - globe.height)).toBeLessThan(1);

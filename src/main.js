@@ -4,7 +4,7 @@ import { initI18n, translate } from './shared/i18n.js';
 import { decodeLink } from './shared/link.js';
 import { parseOpening } from './shared/opening.js';
 import { getGift } from './gifts/registry.js';
-import { setTheme } from './shared/dom.js';
+import { inPreview, setTheme } from './shared/dom.js';
 import { createPage } from './pages/create.js';
 import { recipientPage } from './pages/recipient.js';
 import { brokenPage } from './pages/broken.js';
@@ -12,25 +12,26 @@ import { brokenPage } from './pages/broken.js';
 const app = document.getElementById('app');
 let cleanup;
 
-let visit = 0;
-
-async function route() {
+function route() {
   const hash = location.hash;
-  const link = hash === '' || hash === '#' ? null : decodeLink(hash);
-  // A newer address may arrive while the font is on its way; only the last one is shown.
-  const mine = ++visit;
-  await loadFonts(JSON.stringify(link?.data ?? ''));
-  if (mine !== visit) return;
-
+  // `#new/<gift>` is the create page with that gift chosen, as "Send one back" asks for.
+  const fresh = /^#new\/([a-z-]+)$/.exec(hash);
+  const creating = hash === '' || hash === '#' || fresh !== null;
+  const link = creating ? null : decodeLink(hash);
   cleanup?.();
   app.replaceChildren();
   window.scrollTo(0, 0);
   setTheme();
 
   const root = document.documentElement;
-  if (hash === '' || hash === '#') {
+  // The page is drawn at once. Only the hand lettering waits, briefly, so it never changes shape.
+  root.dataset.fonts = 'waiting';
+  loadFonts(JSON.stringify(link?.data ?? '')).then(() => delete root.dataset.fonts);
+  if (creating) {
     root.dataset.page = 'create';
-    cleanup = createPage(app);
+    cleanup = createPage(app, fresh && getGift(fresh[1]));
+    // The request has been met; a reload should show the draft as it now stands.
+    if (fresh) history.replaceState(null, '', location.pathname + location.search);
   } else {
     const gift = link && getGift(link.giftId);
     const data = gift?.parse(link.data, link.extra);
@@ -48,7 +49,15 @@ document.addEventListener('contextmenu', (event) => {
   if (event.target.closest('.topbar, button, .button, summary, .choice, .draw, .globe-wrap, .hint, .when, .envelope, .countdown')) event.preventDefault();
 });
 
-document.getElementById('brand').href = import.meta.env.BASE_URL;
+const brand = document.getElementById('brand');
+brand.href = import.meta.env.BASE_URL;
+// Inside the sender's preview the logo leads back to their form, not to a second one in the frame.
+if (inPreview()) {
+  brand.addEventListener('click', (event) => {
+    event.preventDefault();
+    window.parent.postMessage('close-preview', location.origin);
+  });
+}
 initI18n(document.getElementById('lang'));
 window.addEventListener('hashchange', route);
 route();

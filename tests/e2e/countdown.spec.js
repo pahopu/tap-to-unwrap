@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { hashFor, lowContrast, moving, sample, settled, stage } from './helpers.js';
+import { hashFor, lettered, lowContrast, moving, pictures, sample, settled, stage } from './helpers.js';
 
 // Midnight in Vietnam as Tết 2027 begins, written out here rather than taken from the app.
 const TET = Date.UTC(2027, 1, 5, 17, 0, 0);
@@ -26,7 +26,7 @@ for (const [timezoneId, due] of Object.entries(zones)) {
       await page.clock.install({ time: at(-(2 * 86400 + 3 * 3600 + 4 * 60 + 5)) });
       await page.clock.pauseAt(at(-(2 * 86400 + 3 * 3600 + 4 * 60)));
       await page.goto(globe);
-      expect(await clock(page)).toBe('2:03:04:00');
+      await expect.poll(() => clock(page)).toBe('2:03:04:00');
       await expect(page.locator('.countdown time')).toHaveText(due);
     });
   });
@@ -45,8 +45,8 @@ for (const [left, digits, names] of clocks) {
     await page.clock.install({ time: at(-left - 5) });
     await page.clock.pauseAt(at(-left));
     await page.goto(globe);
-    expect(await clock(page)).toBe(digits);
-    expect(await units(page)).toEqual(names);
+    await expect.poll(() => clock(page)).toBe(digits);
+    await expect.poll(() => units(page)).toEqual(names);
   });
 }
 
@@ -61,7 +61,7 @@ for (const [gift, id, url, stageOf, touch, picture, text] of gifts) {
     await page.clock.install({ time: at(-10) });
     await page.clock.pauseAt(at(-5));
     await page.goto(url);
-    await page.evaluate(() => Promise.all([...document.images].map((image) => image.decode())));
+    await pictures(page);
     await expect(page.locator(stageOf)).toHaveAttribute('data-state', 'closed');
     await expect(page.locator('h1')).toContainText(sample.n);
     await expect(page.locator(picture)).toBeVisible();
@@ -172,7 +172,7 @@ test('the countdown speaks Vietnamese and follows a change of language', async (
   await page.locator('#lang button[lang=vi]').click();
   await expect(page.locator('.countdown')).toContainText('Đến giờ quà tự mở');
   await expect(page.locator('.countdown time')).toContainText('(giờ của bạn)');
-  expect(await units(page)).toEqual(['ngày', 'giờ', 'phút', 'giây']);
+  await expect.poll(() => units(page)).toEqual(['ngày', 'giờ', 'phút', 'giây']);
   await page.locator('#lang button[lang=en]').click();
   await expect(page.locator('.countdown time')).toContainText('(your time)');
 });

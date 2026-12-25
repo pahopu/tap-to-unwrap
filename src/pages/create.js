@@ -1,11 +1,13 @@
 import { canvasBlob, downloadBlob, html, setTheme } from '../shared/dom.js';
+import { clearDraft, readDraft, writeDraft } from '../shared/draft.js';
 import { onLanguageChange, setText, suggestions, t, translate } from '../shared/i18n.js';
 import { shareUrl } from '../shared/link.js';
 import { MAX_OPENING, TET_2027 } from '../shared/opening.js';
 import { drawQr } from '../shared/qr.js';
 import { allGifts, defaultGift, getGift } from '../gifts/registry.js';
 
-export function createPage(app) {
+// `sendingBack` is the gift the person has just received and wants to return.
+export function createPage(app, sendingBack) {
   let gift = defaultGift;
   app.append(
     html(`
@@ -19,9 +21,9 @@ export function createPage(app) {
           </fieldset>
           <div id="choices"></div>
           <label for="name" data-i18n="create.name"></label>
-          <input id="name" maxlength="${gift.limits.name}" autocomplete="off" enterkeyhint="next" data-i18n-attr="placeholder:create.namePlaceholder" />
+          <input id="name" dir="auto" maxlength="${gift.limits.name}" autocomplete="off" enterkeyhint="next" data-i18n-attr="placeholder:create.namePlaceholder" />
           <label for="message" data-i18n="create.message"></label>
-          <textarea id="message" rows="5" maxlength="${gift.limits.message}" data-i18n-attr="placeholder:create.messagePlaceholder" aria-describedby="privacy"></textarea>
+          <textarea id="message" dir="auto" rows="5" maxlength="${gift.limits.message}" data-i18n-attr="placeholder:create.messagePlaceholder" aria-describedby="privacy"></textarea>
           <p class="counter" id="counter" aria-hidden="true"></p>
           <p class="sr-only" id="left" role="status"></p>
           <details class="suggest">
@@ -44,6 +46,11 @@ export function createPage(app) {
             <p class="notice" data-i18n="create.honest"></p>
           </details>
           <p class="notice" id="privacy" data-i18n="create.privacy"></p>
+          <div class="draft" id="draft" hidden>
+            <span role="status" id="draft-note"></span>
+            <button type="button" class="chip" id="clear-draft" data-i18n="create.clear"></button>
+            <button type="button" class="chip" id="undo-clear" data-i18n="create.undoClear" hidden></button>
+          </div>
           <div class="submit-bar">
             <p class="error" id="error" role="alert"></p>
             <button class="button primary" type="submit" data-i18n="create.preview"></button>
@@ -114,7 +121,7 @@ export function createPage(app) {
   };
 
   // What was picked for each gift, kept while the sender tries the other.
-  const picked = {};
+  let picked = {};
   const remember = () => {
     picked[gift.id] = Object.fromEntries(gift.choices.map(({ name: field }) => [field, form.elements[field].value]));
   };
@@ -142,7 +149,8 @@ export function createPage(app) {
       }
       // Choices about what comes after the message sit after it in the form too.
       $(after ? 'extras' : 'choices').append(group);
-      form.elements[field].value = picked[gift.id]?.[field] ?? fallback ?? values[0];
+      const saved = picked[gift.id]?.[field];
+      form.elements[field].value = values.includes(saved) ? saved : (fallback ?? values[0]);
     }
     if (gift.editor) {
       editor ??= gift.editor.create(() => invalidate());
@@ -195,14 +203,73 @@ export function createPage(app) {
     $('left').textContent = left <= 20 ? `${left} ${t('create.left')}` : '';
   }
 
-  // Any edit makes the previewed link stale.
-  function invalidate() {
+  // Everything on the form, as it is kept between visits.
+  function snapshot() {
+    remember();
+    return {
+      gift: gift.id,
+      name: name.value,
+      message: message.value,
+      picked,
+      when: form.elements.when.value,
+      at: $('at').value,
+      drawing: editor?.encode() ?? '',
+    };
+  }
+
+  // Fills the form from a kept draft. Storage is not trusted: anything odd falls back to blank.
+  function fill(saved) {
+    const text = (value, max) => (typeof value === 'string' ? value.slice(0, max) : '');
+    gift = getGift(saved.gift) ?? defaultGift;
+    picked = saved.picked && typeof saved.picked === 'object' ? { ...saved.picked } : {};
+    form.elements.gift.value = gift.id;
+    name.value = text(saved.name, gift.limits.name);
+    message.value = text(saved.message, gift.limits.message);
+    showGift();
+    const when = saved.when === 'custom' || (saved.when === 'tet' && !$('tet').hidden) ? saved.when : 'now';
+    form.elements.when.value = when;
+    $('at').value = text(saved.at, 32);
+    $('timed').open = when !== 'now';
+    editor?.load(saved.drawing);
+    suggested = '';
+    showWhen();
+    renderSuggestions();
+    updateCounter();
+    paint();
+    paintFlake();
+    showEditor();
+  }
+
+  // The line under the form: what is kept, with a way to clear it and to take that back.
+  let cleared = null;
+  function showDraft() {
+    const typed = Boolean(name.value || message.value || editor?.encode());
+    $('draft').hidden = !typed && !cleared;
+    $('clear-draft').hidden = Boolean(cleared);
+    $('undo-clear').hidden = !cleared;
+    // Only when it changes, so a screen reader is not told again at every keystroke.
+    const note = cleared ? 'create.cleared' : 'create.kept';
+    if ($('draft-note').dataset.i18n !== note) setText($('draft-note'), note);
+  }
+  function save() {
+    cleared = null;
+    writeDraft(snapshot());
+    showDraft();
+  }
+
+  function reset() {
     share.hidden = true;
     url = '';
     $('error').textContent = '';
     delete $('error').dataset.i18n;
     markInvalid();
+  }
+
+  // Any edit makes the previewed link stale.
+  function invalidate() {
+    reset();
     updateCounter();
+    save();
   }
 
   function markInvalid(field) {
@@ -317,8 +384,25 @@ export function createPage(app) {
     $('status').textContent = '';
     delete $('status').dataset.i18n;
     share.hidden = false;
+    // Its link exists now, so "Send one back" need not bring this one up again.
+    writeDraft({ ...snapshot(), sent: true });
     share.scrollIntoView({ block: 'start' });
     $('share-title').focus({ preventScroll: true });
+  });
+  $('clear-draft').addEventListener('click', () => {
+    const before = snapshot();
+    reset();
+    fill({ gift: gift.id });
+    clearDraft();
+    cleared = before;
+    showDraft();
+    $('undo-clear').focus({ preventScroll: true });
+  });
+  $('undo-clear').addEventListener('click', () => {
+    reset();
+    fill(cleared);
+    save();
+    $('clear-draft').focus({ preventScroll: true });
   });
   $('link').addEventListener('focus', () => $('link').select());
 
@@ -385,13 +469,12 @@ export function createPage(app) {
   });
   // Once New Year has come, the one-tap choice for it has nothing left to wait for.
   $('tet').hidden = TET_2027 * 1000 <= Date.now();
-  showGift();
-  showWhen();
-  renderSuggestions();
-  updateCounter();
-  paint();
-  paintFlake();
-  showEditor();
+  const kept = readDraft();
+  // Sending one back: an unfinished draft stays, one already turned into a link makes way.
+  if (sendingBack) fill({ ...(kept?.sent ? {} : kept), gift: sendingBack.id });
+  else fill(kept ?? {});
+  if (sendingBack) writeDraft(snapshot());
+  showDraft();
 
   return () => {
     window.removeEventListener('scroll', onScroll);

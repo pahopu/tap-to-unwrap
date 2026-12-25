@@ -55,19 +55,19 @@ test('each scene stays light enough for a phone', async () => {
 });
 
 test('the page takes its colours from the scene, on both pages', async ({ page }) => {
-  const theme = () => page.evaluate(() => document.documentElement.dataset.theme ?? '');
+  const theme = (scene) => expect(page.locator('html')).toHaveAttribute('data-theme', scene);
   await page.goto('./');
-  expect(await theme()).toBe('village');
+  await theme('village');
   for (const scene of scenes) {
     await page.locator(`.choice:has(input[value=${scene}])`).click();
-    expect(await theme()).toBe(scene);
+    await theme(scene);
   }
   for (const scene of scenes) {
     await page.goto(`./${hashFor({ ...sample, s: scene })}`);
-    await expect.poll(theme).toBe(scene);
+    await theme(scene);
   }
   await page.goto('./#broken');
-  await expect.poll(theme).toBe('');
+  await expect(page.locator('html')).not.toHaveAttribute('data-theme');
 });
 
 test('the logo has a name and the favicon loads', async ({ page, request, baseURL }) => {

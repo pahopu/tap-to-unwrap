@@ -1,6 +1,6 @@
 import { html } from '../../shared/dom.js';
 import { setText } from '../../shared/i18n.js';
-import { byteSize, drawingSvg, encodeDrawing, MAX_BYTES, MAX_POINTS, simplify } from './drawing.js';
+import { byteSize, decodeDrawing, drawingSvg, encodeDrawing, MAX_BYTES, MAX_POINTS, simplify } from './drawing.js';
 
 // Where the sender draws. What is on the pad is exactly what goes into the link.
 export function createDrawPad(onChange) {
@@ -141,6 +141,14 @@ export function createDrawPad(onChange) {
   render();
   return {
     element,
+    // Puts a kept drawing back on the pad, or empties it.
+    load(text) {
+      strokes = decodeDrawing(text) ?? [];
+      history.length = 0;
+      raw = null;
+      full = false;
+      render();
+    },
     focus: () => pad.focus(),
     encode: () => (strokes.length ? encodeDrawing(strokes) : ''),
     missing: 'create.needDrawing',

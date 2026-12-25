@@ -24,9 +24,32 @@ export async function createLink(page, data) {
 
 export const stage = (page) => page.locator('.globe-stage');
 
+// The page is drawn before its hand lettering is ready, and a heading may wrap differently once it
+// is. Wait for that before measuring where anything is. Works on a page or a frame.
+export const lettered = (page) => expect(page.locator('html')).not.toHaveAttribute('data-fonts');
+
 // Pictures load after the page does; wait before looking at them.
-export const pictures = (page) =>
-  page.evaluate(() => Promise.all([...document.images].map((image) => image.decode())));
+export const pictures = async (page) => {
+  await lettered(page);
+  await page.evaluate(() => Promise.all([...document.images].map((image) => image.decode())));
+};
+
+// Waits until the page has stopped scrolling, as after a smooth scroll.
+export const scrollStill = (page) =>
+  page.evaluate(
+    () =>
+      new Promise((resolve) => {
+        let last = scrollY;
+        let same = 0;
+        const look = () => {
+          same = scrollY === last ? same + 1 : 0;
+          last = scrollY;
+          if (same < 10) requestAnimationFrame(look);
+          else resolve();
+        };
+        requestAnimationFrame(look);
+      }),
+  );
 
 export async function expectOpened(page, message) {
   await expect(stage(page)).toHaveAttribute('data-state', 'open');
@@ -80,6 +103,7 @@ export const moving = (page) =>
 // WCAG contrast of every visible piece of text against what is painted behind it. Where that
 // is the page gradient, both of its ends are tried and the worse one counts.
 export const lowContrast = async (page) => {
+  await lettered(page);
   await settled(page);
   return page.evaluate(async () => {
     const context = document.createElement('canvas').getContext('2d', { willReadFrequently: true });

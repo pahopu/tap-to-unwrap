@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { expectOpened, hashFor, sample, stage } from './helpers.js';
+import { expectOpened, hashFor, lettered, sample, stage } from './helpers.js';
 
 const url = `./${hashFor(sample)}`;
 
@@ -13,6 +13,7 @@ test('opens with a tap', async ({ page, hasTouch }) => {
 
 test('opens with a drag alone', async ({ page }) => {
   await page.goto(url);
+  await lettered(page);
   const box = await page.locator('.globe').boundingBox();
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
