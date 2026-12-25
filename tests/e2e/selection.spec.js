@@ -107,20 +107,38 @@ test('a finger dragged on the gift leaves the page still; elsewhere it scrolls',
   test.skip(browserName !== 'chromium' || !hasTouch, 'real touch gestures can only be sent to Chromium');
   await page.setViewportSize({ width: 390, height: 500 });
   await open(page);
+  // Room to scroll either way, whatever the fonts make of the layout: a still page must mean held, not stuck.
+  await page.addStyleTag({ content: 'body { padding-block: 600px }' });
   const session = await page.context().newCDPSession(page);
+  // Swipes up on an element and hands back a way to ask how far the page has moved since.
   const swipeUp = async (selector) => {
     await page.locator(selector).evaluate((element) => element.scrollIntoView({ block: 'center' }));
+    await page.waitForTimeout(500);
     const before = await page.evaluate(() => scrollY);
     const box = await page.locator(selector).boundingBox();
-    await session.send('Input.synthesizeScrollGesture', {
-      x: Math.round(box.x + box.width / 2),
-      y: Math.round(box.y + box.height / 2),
-      yDistance: -120,
-      gestureSourceType: 'touch',
-    });
-    return (await page.evaluate(() => scrollY)) - before;
+    const x = Math.round(box.x + box.width / 2);
+    const y = Math.round(box.y + box.height / 2);
+    // Raw touch events: Chromium's synthesized scroll gesture moves nothing on headless Linux.
+    const touch = (type, at) => session.send('Input.dispatchTouchEvent', { type, touchPoints: at === undefined ? [] : [{ x, y: at }] });
+    await touch('touchStart', y);
+    for (let step = 1; step <= 12; step++) {
+      await touch('touchMove', y - step * 10);
+      await page.waitForTimeout(16);
+    }
+    await touch('touchEnd');
+    const found = await page.evaluate(
+      ([x, y]) => `under the finger: ${document.elementFromPoint(x, y)?.outerHTML.slice(0, 60)}; scrollY ${scrollY} of ${document.body.scrollHeight - innerHeight}`,
+      [x, y],
+    );
+    return { moved: async () => (await page.evaluate(() => scrollY)) - before, found };
   };
-  expect(await swipeUp('.globe')).toBe(0);
+
+  // The message first: it proves a swipe does scroll here, so a still page over the gift means something.
+  const text = await swipeUp('#text');
+  await expect.poll(text.moved, { message: text.found }).toBeGreaterThan(50);
+  const globe = await swipeUp('.globe');
+  // Give a scroll that should not happen the time to show up.
+  await page.waitForTimeout(1000);
+  expect(await globe.moved(), globe.found).toBe(0);
   expect(await selection(page)).toBe('');
-  expect(await swipeUp('#text')).toBeGreaterThan(50);
 });
