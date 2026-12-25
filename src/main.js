@@ -60,4 +60,16 @@ if (inPreview()) {
 }
 initI18n(document.getElementById('lang'));
 window.addEventListener('hashchange', route);
-route();
+
+// WebKit can run this before the stylesheet is applied, and a page drawn then would fade and jump
+// into its styles. (In development there is no such link, so nothing is waited for.)
+const sheet = document.querySelector('link[rel=stylesheet]');
+if (!sheet || sheet.sheet) route();
+else {
+  const events = [[sheet, 'load'], [sheet, 'error'], [window, 'load']];
+  const start = () => {
+    for (const [target, type] of events) target.removeEventListener(type, start);
+    route();
+  };
+  for (const [target, type] of events) target.addEventListener(type, start);
+}

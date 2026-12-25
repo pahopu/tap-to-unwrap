@@ -277,3 +277,21 @@ test('a slow font never leaves the page blank or uncoloured', async ({ page }) =
   release();
   await expect(page.locator('.for')).toBeVisible();
 });
+
+// WebKit can run the page's script before its stylesheet has been applied.
+test('nothing is drawn before the stylesheet, however late it is', async ({ page }) => {
+  await page.route('**/*.css', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 700));
+    await route.continue().catch(() => {});
+  });
+  await page.addInitScript(() => {
+    new MutationObserver((_, watch) => {
+      const halo = document.querySelector('.halo');
+      if (!halo) return;
+      watch.disconnect();
+      window.opacityAtFirstDraw = getComputedStyle(halo).opacity;
+    }).observe(document, { childList: true, subtree: true });
+  });
+  await page.goto(`./${hashFor(sample)}`);
+  await expect.poll(() => page.evaluate(() => window.opacityAtFirstDraw)).toBe('0');
+});
