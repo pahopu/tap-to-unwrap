@@ -2,6 +2,7 @@ import { canvasBlob, downloadBlob, html, setTheme } from '../shared/dom.js';
 import { clearDraft, readDraft, writeDraft } from '../shared/draft.js';
 import { onLanguageChange, setText, suggestions, t, translate } from '../shared/i18n.js';
 import { shareUrl } from '../shared/link.js';
+import { glide, glideDetails, moveMs } from '../shared/motion.js';
 import { MAX_OPENING, TET_2027 } from '../shared/opening.js';
 import { drawQr } from '../shared/qr.js';
 import { allGifts, defaultGift, getGift } from '../gifts/registry.js';
@@ -317,22 +318,32 @@ export function createPage(app, sendingBack) {
 
   function closePreview() {
     dialog.close();
-    $('frame-holder').replaceChildren();
+    // The gift stays in view while the window fades. A newer preview replaces it anyway.
+    const frame = $('frame-holder').firstElementChild;
+    setTimeout(() => frame?.remove(), moveMs());
   }
 
-  form.addEventListener('input', ({ target }) => {
+  function onInput(target) {
     if (target.name === 'gift') {
       remember();
       gift = getGift(target.value);
       showGift();
       renderSuggestions();
+      // The new gift's choices fade in where the old ones were.
+      for (const group of form.querySelectorAll('.pick')) group.animate([{ opacity: 0 }, { opacity: 1 }], moveMs());
     }
     showWhen();
     invalidate();
     paint();
     paintFlake();
     showEditor();
+  }
+  form.addEventListener('input', ({ target }) => {
+    // Only a choice changes what is on the form; typing never needs anything measured.
+    if (target.type !== 'radio') return onInput(target);
+    glide([$('lead'), $('choices'), $('extras'), $('timed')], () => onInput(target));
   });
+  form.querySelectorAll('details').forEach(glideDetails);
   // Return on the name moves on to the message instead of trying to send.
   name.addEventListener('keydown', (event) => {
     if (event.key !== 'Enter' || event.isComposing) return;
@@ -427,8 +438,18 @@ export function createPage(app, sendingBack) {
 
   // The header stays with the sender down the long form; it gets a backdrop once it floats.
   const topbar = document.querySelector('.topbar');
-  const onScroll = () => topbar.classList.toggle('stuck', window.scrollY > 4);
+  const bar = form.querySelector('.submit-bar');
+  // Each bar comes a few pixels later than it goes, so resting on the edge never flickers.
+  const past = (element, name, distance) => element.classList.toggle(name, distance > (element.classList.contains(name) ? 1 : 6));
+  const onScroll = () => {
+    past(topbar, 'stuck', window.scrollY);
+    past(bar, 'floating', form.getBoundingClientRect().bottom - window.innerHeight);
+  };
   window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', onScroll);
+  // The form also grows and shrinks without any scrolling.
+  const grown = new ResizeObserver(onScroll);
+  grown.observe(form);
   onScroll();
   // The logo would reload this page and throw the gift away, so here it only goes to the top.
   const brand = document.getElementById('brand');
@@ -447,7 +468,6 @@ export function createPage(app, sendingBack) {
   const onPointer = () => {
     tabbing = false;
   };
-  const bar = form.querySelector('.submit-bar');
   const onFocus = ({ target }) => {
     if (!tabbing || bar.contains(target)) return;
     requestAnimationFrame(() => {
@@ -483,6 +503,8 @@ export function createPage(app, sendingBack) {
   return () => {
     app.removeEventListener('load', onLoad, true);
     window.removeEventListener('scroll', onScroll);
+    window.removeEventListener('resize', onScroll);
+    grown.disconnect();
     brand.removeEventListener('click', toTop);
     document.removeEventListener('keydown', onKey);
     document.removeEventListener('pointerdown', onPointer);

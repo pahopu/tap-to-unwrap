@@ -22,6 +22,9 @@ Either gift can be set to open at a chosen moment, with Tết 2027 (midnight in 
 - **Drawings in the link.** A drawing is simplified to straight runs on a 256 × 256 grid and added as a further `/…` part, two bytes a point. It is capped at 900 bytes, so the longest message plus a full drawing (about 2,700 characters) still fits one QR code.
 - **Painted in code.** The scenes, stands, presents and envelope are drawn by the brush scripts in `art/` and saved as WebP (about 105 KB a scene and 55 KB a present; a gift loads only its own). The envelope is painted in layers so it can open, with its zodiac seal as a layer of its own. Snow is canvas and the other effects are CSS, built with plain JavaScript and Vite; all of them have a still version for Reduce motion and rest while nobody can see them.
 - **Fonts.** Headings, the recipient's name and the message are in [Patrick Hand](public/patrick-hand-OFL.txt) (OFL), trimmed to about 17 KB by `art/fonts.sh` and served from the site, one copy for both gifts; text is normalised to NFC so every Vietnamese mark is drawn. The interface uses the system font.
+- **Waiting.** On a slow connection a bow shows at once, then a wrapped shape of the gift until its pictures fade in; quick visits never see either. A picture that fails can be asked for again, or the gift opened without it.
+- **Falling.** Snow or peach petals drift behind a gift: a few transform animations, faint enough that text stays readable over them, easing off once the message is open. The create page has none, to keep the form calm; the preview shows them as the recipient will.
+- **Motion.** Choices, themes, folded sections, the floating bars and the preview ease on two shared timings (150 and 240 ms) without ever delaying a tap. Reduce motion turns them all off.
 - **QR code.** `qrcode-generator` (MIT) draws it.
 
 ## Run
@@ -48,7 +51,7 @@ npm run art        # repaint the scenes, stands, presents, envelope, logo and fa
 ## Extending
 
 - **Language:** add `src/i18n/<code>.js` with the same keys as `en.js`.
-- **Gift:** add `src/gifts/<id>/index.js` exporting `{ id, title, lead, icon, choices, picture, editor, theme, limits, parse, mount }`, plus its strings in the language files. Add `title`, `lead`, `icon` and a `<id>.name` string and the create page's picker offers it.
+- **Gift:** add `src/gifts/<id>/index.js` exporting `{ id, title, lead, icon, choices, picture, editor, theme, falling, limits, parse, mount }`, plus its strings in the language files. Add `title`, `lead`, `icon` and a `<id>.name` string and the create page's picker offers it.
 - **Next year's seal:** paint it in `art/seals/`, add it to `art/build-envelope.mjs`, and add its name to the end of `seals` in `src/gifts/lucky-envelope/index.js`. Never remove one: sent links name their seal.
 
 ## Deploy

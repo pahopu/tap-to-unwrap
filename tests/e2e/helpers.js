@@ -64,6 +64,8 @@ export const keepsakes = ['flake', 'cocoa', 'mittens', 'house', 'musicbox', 'flo
 // Draws on the pad with the mouse. Points are fractions of the pad's size.
 export async function draw(page, strokes) {
   const pad = page.locator('#pad');
+  // The pad may still be unfolding.
+  await settled(page);
   await pad.evaluate((element) => element.scrollIntoView({ block: 'center' }));
   const box = await pad.boundingBox();
   const at = ([x, y]) => [box.x + x * box.width, box.y + y * box.height];
@@ -104,9 +106,10 @@ export const moving = (page) =>
 
 // WCAG contrast of every visible piece of text against what is painted behind it. Where that
 // is the page gradient, both of its ends are tried and the worse one counts.
-export const lowContrast = async (page, { flake } = {}) => {
+export const lowContrast = async (page, { flake, midway = false } = {}) => {
   await lettered(page);
-  await settled(page);
+  // `midway` measures a fade where the caller has stopped it, instead of waiting for it to end.
+  if (!midway) await settled(page);
   return page.evaluate(async (flake) => {
     const context = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
     const rgba = (color) => {
@@ -122,7 +125,8 @@ export const lowContrast = async (page, { flake } = {}) => {
       return 0.2126 * r + 0.7152 * g + 0.0722 * b;
     };
     const ratio = (a, b) => (Math.max(light(a), light(b)) + 0.05) / (Math.min(light(a), light(b)) + 0.05);
-    const root = getComputedStyle(document.documentElement);
+    // The body has the colours on screen, even while they are still fading in.
+    const root = getComputedStyle(document.body);
     let pageEnds = ['--top', '--night'].map((name) => rgba(root.getPropertyValue(name)));
     // Something falling behind the page: a flake of this colour and strength under the text.
     if (flake) pageEnds = pageEnds.map((end) => over([...rgba(flake.color).slice(0, 3), flake.alpha], end));

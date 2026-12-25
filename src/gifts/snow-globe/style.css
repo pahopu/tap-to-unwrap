@@ -107,8 +107,9 @@
 /* It starts and ends clear, so nothing is left lying on the glass. */
 @keyframes glint { 0% { opacity: 0; transform: translateX(-60%); } 15%, 85% { opacity: 1; } 100% { opacity: 0; transform: translateX(60%); } }
 
-/* Behind the page: snow, faint enough that text over a flake stays easy to read. */
-.falling[data-kind='snow'] b { border-radius: 50%; background: radial-gradient(closest-side, #ffffff 40%, #ffffff00); opacity: 0.18; }
+/* Behind the page: snow, faint enough that text over a flake stays easy to read. A round flake
+   shows no turning, so it only falls: half as much to animate beside the globe. */
+.falling[data-kind='snow'] b { border-radius: 50%; background: radial-gradient(closest-side, #ffffff 40%, #ffffff00); opacity: 0.18; animation: none; }
 
 /* Idle life. */
 .lamp {

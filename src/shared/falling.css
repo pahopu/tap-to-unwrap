@@ -10,5 +10,5 @@
 .falling b { position: absolute; top: -1rem; animation: sway ease-in-out infinite alternate; }
 .falling[data-calm] span:nth-child(even) { opacity: 0; }
 .falling[data-paused], .falling[data-paused] * { animation-play-state: paused; }
-@keyframes fall { to { transform: translateY(calc(100% + 2rem)); } }
+@keyframes fall { to { transform: translate(1.5rem, calc(100% + 2rem)); } }
 @keyframes sway { from { transform: translateX(-1.25rem) rotate(-40deg); } to { transform: translateX(1.25rem) rotate(50deg); } }

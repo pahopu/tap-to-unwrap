@@ -7,10 +7,24 @@
   --panel: #15234a;
   --line: #5a709f;
   --accent: #ffd27d;
+  /* The interface's two timings, and how things come to rest. */
+  --quick: 150ms;
+  --move: 240ms;
+  --ease: cubic-bezier(0.3, 1.3, 0.6, 1);
   --hand: 'Patrick Hand', system-ui, -apple-system, 'Segoe UI', sans-serif;
   font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
   line-height: 1.5;
 }
+
+/* Registered as colours, so that the page can fade from one theme to another. */
+@property --top { syntax: '<color>'; inherits: true; initial-value: #27406f; }
+@property --night { syntax: '<color>'; inherits: true; initial-value: #0b1530; }
+@property --panel { syntax: '<color>'; inherits: true; initial-value: #15234a; }
+@property --line { syntax: '<color>'; inherits: true; initial-value: #5a709f; }
+@property --accent { syntax: '<color>'; inherits: true; initial-value: #ffd27d; }
+@property --muted { syntax: '<color>'; inherits: true; initial-value: #b9c8e6; }
+/* On the body, so the root already holds the new colours while the page is still on its way to them. */
+:root[data-page='create'] body { transition: --top var(--move), --night var(--move), --panel var(--move), --line var(--move), --accent var(--move), --muted var(--move); }
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -66,7 +80,11 @@ main { width: min(100%, 36rem); margin: 0 auto; padding: 0 1rem 3rem; }
    The gift and broken pages keep a still header, so nothing ever lies over the globe or message. */
 :root[data-page='create'] { scroll-padding: 4.5rem 0 6rem; }
 :root[data-page='create'] .topbar { position: sticky; top: 0; z-index: 5; padding-block: max(0.25rem, env(safe-area-inset-top)) 0.25rem; border-bottom: 1px solid transparent; }
-.topbar.stuck { background: color-mix(in srgb, var(--top) 45%, var(--night)); border-bottom-color: #ffffff1f !important; }
+/* The bar behind the header is always there and only fades, so nothing shifts as it comes. */
+.topbar::before,
+.submit-bar::before { content: ''; position: absolute; pointer-events: none; opacity: 0; transition: opacity var(--move); }
+.topbar::before { inset: 0 0 -1px; z-index: -1; background: color-mix(in srgb, var(--top) 45%, var(--night)); border-bottom: 1px solid #ffffff1f; box-shadow: 0 0.25rem 1rem #0006; }
+.topbar.stuck::before { opacity: 1; }
 .submit-bar {
   position: sticky;
   bottom: 0;
@@ -77,9 +95,11 @@ main { width: min(100%, 36rem); margin: 0 auto; padding: 0 1rem 3rem; }
   margin: 0 -1.25rem -1.25rem;
   padding: 0.5rem 1.25rem max(0.5rem, env(safe-area-inset-bottom));
   background: var(--panel);
-  border-top: 1px solid #ffffff1f;
   border-radius: 0 0 1.25rem 1.25rem;
 }
+/* An edge and a shadow only while the form runs on underneath. */
+.submit-bar::before { inset: 0; border-top: 1px solid #ffffff1f; box-shadow: 0 -0.5rem 1rem #0006; clip-path: inset(-2rem 0 0); }
+.submit-bar.floating::before { opacity: 1; }
 /* A phone on its side has no height to spare for two floating bars. */
 @media (max-height: 30rem) {
   :root[data-page='create'] { scroll-padding-bottom: 0; }
@@ -215,6 +235,11 @@ input[type='datetime-local'] { -webkit-appearance: none; appearance: none; displ
 #qr { width: min(100%, 22rem); height: auto; margin: 0.75rem auto; border-radius: 0.5rem; image-rendering: pixelated; }
 
 dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 10; /* above the bars while it fades, where a browser drops it from the top layer at once */
+  flex-direction: column;
+  gap: 0.75rem;
   width: min(100vw - 1rem, 26rem);
   height: min(100dvh - 1rem, 52rem);
   max-width: none;
@@ -225,16 +250,28 @@ dialog {
   border: 1px solid var(--line);
   border-radius: 1.5rem;
 }
-dialog[open] { display: flex; flex-direction: column; gap: 0.75rem; }
+dialog[open] { display: flex; }
 dialog::backdrop { background: #040916d9; }
+/* The preview eases in and out. Shutting it takes effect at once; only its picture lingers. */
+dialog { opacity: 0; transform: translateY(1rem) scale(0.98); }
+dialog[open] { opacity: 1; transform: none; }
+dialog:not([open]) { pointer-events: none; }
+dialog,
+dialog::backdrop { transition: opacity var(--move), transform var(--move), display var(--move) allow-discrete, overlay var(--move) allow-discrete; }
+dialog::backdrop { opacity: 0; }
+dialog[open]::backdrop { opacity: 1; }
+@starting-style {
+  dialog[open] { opacity: 0; transform: translateY(1rem) scale(0.98); }
+  dialog[open]::backdrop { opacity: 0; }
+}
 .preview-head h2 { margin: 0; text-align: center; }
 .preview-frame { flex: 1; min-height: 0; }
 .preview-frame iframe { width: 100%; height: 100%; border: 0; border-radius: 1rem; background: var(--night); }
 
 /* A phone on its side: the preview takes the full height, with its buttons beside it. */
 @media (max-height: 30rem) and (min-width: 36rem) {
-  dialog { width: min(100vw - 1rem, 44rem); height: calc(100dvh - 1rem); }
-  dialog[open] { display: grid; grid-template-columns: minmax(0, 1fr) 11rem; grid-template-rows: 1fr auto; }
+  dialog { width: min(100vw - 1rem, 44rem); height: calc(100dvh - 1rem); grid-template-columns: minmax(0, 1fr) 11rem; grid-template-rows: 1fr auto; }
+  dialog[open] { display: grid; }
   .preview-head { grid-area: 1 / 2; align-self: end; }
   .preview-frame { grid-area: 1 / 1 / 3 / 2; }
   dialog .row { grid-area: 2 / 2; flex-direction: column; }
@@ -243,3 +280,18 @@ dialog::backdrop { background: #040916d9; }
 
 .broken { margin-top: 3rem; text-align: center; align-items: center; }
 .broken-mark { margin: 0; font-size: 4rem; color: var(--muted); }
+
+/* Choosing: the mark fades across and the chosen picture settles a little larger. */
+.choice { transition: border-color var(--move), background-color var(--move); }
+.picture { transition: transform var(--move) var(--ease); }
+.choice:has(input:checked) .picture { transform: scale(1.06); }
+.gifts .choice:has(input:checked) .picture { transform: scale(1.12); }
+/* Pressing gives a little under the finger. */
+.button, .chip, .lang button { transition: transform var(--quick), background-color var(--quick); }
+.button:active, .chip:active, .lang button:active { transform: scale(0.96); }
+.choice:active .picture { transform: scale(0.95); }
+#choices, #extras { display: flow-root; }
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --quick: 0ms; --move: 0ms; }
+}
