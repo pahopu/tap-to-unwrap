@@ -27,6 +27,35 @@ function cottage(p, x, y, w, h, wall, roof, rise, lean = 0) {
   p.snow([[x - 24 + lean, top + 4], [x + w * 0.18, top - rise * 0.52], [mid, top - rise - 12], [x + w * 0.76, top - rise * 0.5], [x + w + 26 + lean, top + 2], [x + w * 0.74, top - rise * 0.34], [mid + 6, top - rise * 0.62], [x + w * 0.24, top - rise * 0.22]]);
 }
 
+// A ball of snow that stands out from snow: a painted contour, a blue shaded side and warm white light.
+function snowball(p, x, y, rx, ry) {
+  const rim = oval(x, y, rx, ry, 18, 0.04);
+  p.painted(rim.map(([a, b]) => [x + (a - x) * 1.12, y + (b - y) * 1.12]), '#4d528c', { rough: 2, size: 14, light: false });
+  p.painted(rim, '#f7f8ff', { rough: 2, size: 20, tone: 0.05, light: false });
+  p.clip(rim, () => {
+    p.painted(oval(x + rx * 0.62, y + ry * 0.45, rx * 0.95, ry * 0.95), '#a3aeda', { rough: 4, size: 18, tone: 0.1, light: false });
+    p.painted(oval(x - rx * 0.28, y - ry * 0.3, rx * 0.55, ry * 0.5), '#ffffff', { rough: 3, size: 14, tone: 0.03, light: false });
+  });
+}
+
+function snowman(p, x, y) {
+  p.shadow(x + 40, y + 62, 108, 19);
+  const head = y - 92;
+  p.stroke([[x - 52, y - 30], [x - 110, y - 74], [x - 128, y - 70]], '#3c2a30', 9);
+  p.stroke([[x - 100, y - 68], [x - 108, y - 98]], '#3c2a30', 7);
+  p.stroke([[x + 54, y - 32], [x + 104, y - 80]], '#3c2a30', 9);
+  snowball(p, x, y, 68, 62);
+  snowball(p, x + 2, head, 47, 44);
+  p.stroke([[x - 40, head + 34], [x + 2, head + 47], [x + 44, head + 30]], '#c8433c', 23);
+  p.stroke([[x + 30, head + 40], [x + 46, head + 96]], '#c8433c', 20);
+  for (const dx of [-16, 14]) p.fill(oval(x + dx, head - 8, 6.5, 7, 8), INK);
+  p.painted([[x + 1, head + 4], [x + 50, head + 14], [x, head + 20]], '#f08a2c', { rough: 1, size: 8 });
+  for (const dy of [-6, 24]) p.fill(oval(x - 4, y + dy, 7, 7, 8), INK);
+  p.painted([[x - 46, head - 34], [x + 48, head - 43], [x + 46, head - 26], [x - 44, head - 21]], INK, { rough: 2, size: 10 });
+  p.painted([[x - 28, head - 34], [x - 25, head - 86], [x + 25, head - 88], [x + 30, head - 38]], INK, { rough: 2, size: 14 });
+  p.stroke([[x - 27, head - 45], [x + 29, head - 49]], '#c8433c', 9);
+}
+
 export function village(p) {
   seed(23);
   p.sky();
@@ -84,17 +113,7 @@ export function village(p) {
   p.stroke([[624, 822], [790, 832], [982, 814]], '#5a3a3c', 7);
   for (let i = 0; i < 6; i++) p.print(466 + i * 12 + (i % 2) * 34 + between(-4, 4), 838 + i * 25 + rnd() * 6, 1 + i * 0.12);
 
-  p.shadow(178, 896, 86);
-  p.painted(oval(150, 850, 54, 50), '#eef0fb', { rough: 3, size: 22, tone: 0.07 });
-  p.painted(oval(152, 778, 36, 34), '#eef0fb', { rough: 3, size: 18, tone: 0.07 });
-  p.stroke([[118, 804], [152, 814], [186, 800]], '#c8433c', 17);
-  p.stroke([[176, 808], [190, 852]], '#c8433c', 15);
-  for (const dx of [-13, 11]) p.fill(oval(152 + dx, 772, 4.5, 4.5, 8), INK);
-  p.painted([[154, 782], [190, 790], [153, 794]], '#f08a2c', { rough: 1, size: 8 });
-  p.painted([[118, 752], [186, 746], [184, 758], [120, 762]], INK, { rough: 2, size: 10 });
-  p.painted([[132, 752], [134, 712], [170, 710], [174, 748]], INK, { rough: 2, size: 14 });
-  p.stroke([[100, 832], [60, 800], [44, 802]], '#3c2a30', 6);
-  p.stroke([[202, 830], [236, 796]], '#3c2a30', 6);
+  snowman(p, 718, 842);
   // A lamp post lights the lane.
   p.stroke([[612, 800], [610, 700], [614, 648]], INK, 9, { taper: 0.1 });
   p.lantern(614, 646, 17, 6);
