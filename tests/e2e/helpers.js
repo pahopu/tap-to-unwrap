@@ -57,3 +57,62 @@ export const doodle = [
 ];
 
 export const paths = (locator) => locator.locator('path').evaluateAll((all) => all.map((path) => path.getAttribute('d')));
+// WCAG contrast of every visible piece of text against what is painted behind it. Where that
+// is the page gradient, both of its ends are tried and the worse one counts.
+export const lowContrast = (page) =>
+  page.evaluate(async () => {
+    await Promise.all(document.getAnimations().map((animation) => animation.finished));
+    const context = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+    const rgba = (color) => {
+      context.clearRect(0, 0, 1, 1);
+      context.fillStyle = color;
+      context.fillRect(0, 0, 1, 1);
+      const [r, g, b, a] = context.getImageData(0, 0, 1, 1).data;
+      return [r, g, b, a / 255];
+    };
+    const over = ([r, g, b, a], under) => [r, g, b].map((channel, i) => channel * a + under[i] * (1 - a));
+    const light = (color) => {
+      const [r, g, b] = color.map((c) => (c / 255 <= 0.04045 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const ratio = (a, b) => (Math.max(light(a), light(b)) + 0.05) / (Math.min(light(a), light(b)) + 0.05);
+    const root = getComputedStyle(document.documentElement);
+    const pageEnds = ['--top', '--night'].map((name) => rgba(root.getPropertyValue(name)));
+    const backgrounds = (element) => {
+      const layers = [];
+      for (let node = element; node && node !== document.body; node = node.parentElement) {
+        const color = rgba(getComputedStyle(node).backgroundColor);
+        if (color[3] > 0) layers.push(color);
+        if (color[3] > 0.99) break;
+      }
+      const opaque = layers.at(-1)?.[3] > 0.99;
+      return (opaque ? [layers.at(-1)] : pageEnds).map((base) => layers.reduceRight((under, layer) => over(layer, under), base));
+    };
+
+    const failures = [];
+    let checked = 0;
+    let lowest = 21;
+    const check = (element, color, label, opacity = 1) => {
+      const [r, g, b, a] = rgba(color);
+      for (const background of backgrounds(element)) {
+        checked++;
+        const value = ratio(over([r, g, b, a * opacity], background), background);
+        lowest = Math.min(lowest, value);
+        if (value < 4.5) failures.push(`${label}: ${value.toFixed(2)}`);
+      }
+    };
+    for (const element of document.querySelectorAll('body *')) {
+      if (!element.checkVisibility() || element.closest('svg, iframe')) continue;
+      const style = getComputedStyle(element);
+      const text = [...element.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).join('');
+      if (text) check(element, style.color, text.slice(0, 30));
+      if (element.matches('input:not([type=radio]), textarea')) {
+        if (element.value) check(element, style.color, `value of ${element.id}`);
+        else {
+          const hint = getComputedStyle(element, '::placeholder');
+          check(element, hint.color, `placeholder of ${element.id}`, Number(hint.opacity));
+        }
+      }
+    }
+    return { checked, lowest, failures };
+  });

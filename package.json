@@ -8,10 +8,11 @@
     "build": "vite build",
     "preview": "vite preview",
     "test:e2e": "playwright test",
-    "art": "node art/build.mjs"
+    "art": "node art/build.mjs && node art/build-envelope.mjs"
   },
   "dependencies": {
     "@fontsource/lora": "^5.3.1",
+    "@fontsource/patrick-hand": "^5.3.1",
     "qrcode-generator": "^2.0.4"
   },
   "devDependencies": {

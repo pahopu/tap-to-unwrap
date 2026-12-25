@@ -1,0 +1,265 @@
+// A Tet lucky envelope: shake it, swipe the seal up to lift the flap, draw the letter out.
+import '@fontsource/patrick-hand/400.css';
+import './style.css';
+import { BOXES, HINGE, LETTER, SEAL_LIFT, SEAL_Y, STAGE } from '../../../art/envelope-layout.js';
+import { html, prefersReducedMotion } from '../../shared/dom.js';
+import { onLanguageChange, setText, t } from '../../shared/i18n.js';
+import { watchShake } from '../snow-globe/shake.js';
+import { drag } from './drag.js';
+
+// Painted by `npm run art`; only the pictures a page shows are downloaded.
+const files = import.meta.glob('./art/*.webp', { eager: true, query: '?url', import: 'default' });
+const art = (name) => files[`./art/${name}.webp`];
+
+// One seal per zodiac year. A link keeps the one it was sent with, so only ever add to this list.
+const seals = ['goat'];
+const newestSeal = seals.at(-1);
+const limits = { name: 40, message: 300 };
+
+// How far up the seal travels, and the letter must be pulled, in stage units.
+const SEAL_TRAVEL = SEAL_Y - (HINGE - SEAL_LIFT);
+const LETTER_REACH = 300;
+const LETTER_ENOUGH = 130;
+
+const isText = (value, max) => typeof value === 'string' && value.trim() !== '' && value.length <= max;
+
+// Link data is untrusted: accept only the exact shape this gift writes.
+function parse(data) {
+  const { z, n, m } = data ?? {};
+  if (!seals.includes(z) || !isText(n, limits.name) || !isText(m, limits.message)) return null;
+  return { z, n, m };
+}
+
+const percent = (value, whole) => `${(value / whole) * 100}%`;
+const place = (x, y, width, height) =>
+  `left:${percent(x, STAGE[0])};top:${percent(y, STAGE[1])};width:${percent(width, STAGE[0])};height:${percent(height, STAGE[1])}`;
+const layer = (name, box, file = name) => `<img class="${name}" src="${art(file)}" style="${place(...BOXES[box])}" alt="" />`;
+
+function mount(container, { z, n, m }, { sendBackUrl, onSendBack }) {
+  const reducedMotion = prefersReducedMotion();
+  container.append(
+    html(`
+      <div class="envelope-stage" data-state="closed">
+        <h1><span data-i18n="lucky-envelope.for"></span> <span class="who"></span></h1>
+        <div class="envelope">
+          <div class="picture-stack">
+            ${layer('base', 'base')}${layer('back', 'body')}${layer('lining', 'lining')}
+            <div class="letter" style="${place(LETTER.x, LETTER.peeking, LETTER.width, LETTER.height)}" aria-hidden="true">
+              <p class="greeting" data-i18n="lucky-envelope.greeting"></p>
+              <p class="dear"></p>
+            </div>
+            ${layer('pocket', 'body')}${layer('flap', 'flap')}${layer('seal', 'seal', `seal-${z}`)}
+          </div>
+          <button type="button" class="hit hit-body" data-i18n-attr="aria-label:lucky-envelope.envelopeLabel"></button>
+          <button type="button" class="hit hit-seal" data-i18n-attr="aria-label:lucky-envelope.sealLabel"></button>
+          <button type="button" class="hit hit-letter" data-i18n-attr="aria-label:lucky-envelope.letterLabel" hidden></button>
+          <div class="petals" aria-hidden="true"></div>
+        </div>
+        <p class="hint" role="status"></p>
+        <button type="button" class="button motion" data-i18n="lucky-envelope.enableShake" hidden></button>
+        <article class="note" hidden tabindex="-1">
+          <h2 data-i18n="lucky-envelope.greeting"></h2>
+          <p class="dear"></p>
+          <p class="message"></p>
+          <a class="button send-back" data-i18n="lucky-envelope.sendBack"></a>
+        </article>
+      </div>
+    `),
+  );
+
+  const $ = (selector) => container.querySelector(selector);
+  const stage = $('.envelope-stage');
+  const envelope = $('.envelope');
+  const stack = $('.picture-stack');
+  const [flap, lining, seal, letter] = ['.flap', '.lining', '.seal', '.letter'].map($);
+  const [bodyButton, sealButton, letterButton] = ['.hit-body', '.hit-seal', '.hit-letter'].map($);
+  const hint = $('.hint');
+  const note = $('.note');
+  $('h1 .who').textContent = n;
+  // The name sits where each language puts it.
+  const greet = () => {
+    const line = t('lucky-envelope.dear').replace('{name}', () => n);
+    for (const dear of container.querySelectorAll('.dear')) dear.textContent = line;
+  };
+  const stopGreeting = onLanguageChange(greet);
+  greet();
+  // Some keyboards send accents as separate marks; joined up, the handwriting font has them all.
+  $('.message').textContent = m.normalize('NFC');
+  $('.send-back').href = sendBackUrl;
+  $('.send-back').addEventListener('click', onSendBack);
+
+  // 0 is shut, 1 is wide open. The seal moves with the finger and the flap's tip goes with it.
+  let lifted = 0;
+  function setFlap(progress) {
+    lifted = progress;
+    const y = SEAL_Y - progress * SEAL_TRAVEL;
+    const facing = y >= HINGE ? (y - HINGE) / (SEAL_Y - HINGE) : (y - HINGE) / SEAL_LIFT;
+    flap.style.transform = `scaleY(${Math.max(facing, 0)})`;
+    lining.style.transform = `scaleY(${Math.max(-facing, 0)})`;
+    seal.style.transform = `translateY(${percent(y - SEAL_Y, BOXES.seal[3])}) scale(${1 + Math.min(facing, 0) * 0.39})`;
+    // Once over the top, the letter passes in front of the seal.
+    seal.style.zIndex = facing >= 0 ? 7 : 3;
+    letter.style.visibility = facing < 0 ? 'visible' : 'hidden';
+  }
+  // The letter's top edge, in stage units below (or above) where it peeks out.
+  let pulled = LETTER.tucked - LETTER.peeking;
+  function setLetter(offset) {
+    pulled = offset;
+    letter.style.transform = `translateY(${percent(offset, LETTER.height)})`;
+  }
+  setFlap(0);
+  setLetter(pulled);
+
+  let frame = 0;
+  // Runs `set` from one value to another; with Reduce motion it simply arrives.
+  function glide(set, from, to, then, duration = 450) {
+    cancelAnimationFrame(frame);
+    if (reducedMotion) {
+      set(to);
+      then?.();
+      return;
+    }
+    const start = performance.now();
+    const step = (now) => {
+      const t = Math.min(Math.max((now - start) / duration, 0), 1);
+      set(from + (to - from) * (1 - (1 - t) ** 3));
+      if (t < 1) frame = requestAnimationFrame(step);
+      else then?.();
+    };
+    frame = requestAnimationFrame(step);
+  }
+
+  // Reduce motion: the old picture fades away over the new one.
+  function crossFade(change) {
+    if (!reducedMotion) return change();
+    const before = stack.cloneNode(true);
+    before.classList.add('before');
+    before.style.zIndex = 9;
+    change();
+    envelope.append(before);
+    before.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500, fill: 'forwards' }).onfinish = () => before.remove();
+  }
+
+  // A keyboard user's focus follows to the next thing to press.
+  const holdsFocus = () => [bodyButton, sealButton, letterButton].includes(document.activeElement);
+
+  function lift() {
+    if (stage.dataset.state !== 'closed') return;
+    stage.dataset.state = 'lifting';
+    const follow = holdsFocus();
+    crossFade(() =>
+      glide(setFlap, lifted, 1, () => {
+        stage.dataset.state = 'lifted';
+        sealButton.hidden = true;
+        letterButton.hidden = false;
+        setText(hint, 'lucky-envelope.hintLetter');
+        if (follow) letterButton.focus({ preventScroll: true });
+        glide(setLetter, pulled, 0);
+      }),
+    );
+  }
+
+  function open() {
+    if (stage.dataset.state !== 'lifted') return;
+    stage.dataset.state = 'opening';
+    glide(setLetter, pulled, -LETTER_REACH, () => {
+      crossFade(() => {
+        stage.dataset.state = 'open';
+        for (const element of [bodyButton, letterButton, hint, $('.motion')]) element.hidden = true;
+      });
+      note.hidden = false;
+      note.focus({ preventScroll: true });
+      // Only as far as the message, so the envelope stays on screen with it.
+      $('.message').scrollIntoView({ block: 'nearest', behavior: reducedMotion ? 'auto' : 'smooth' });
+    }, 350);
+  }
+
+  const petals = $('.petals');
+  function shake() {
+    if (stage.dataset.state !== 'closed' && stage.dataset.state !== 'lifted') return;
+    if (stage.dataset.state === 'closed') setText(hint, 'lucky-envelope.hintSeal');
+    if (petals.childElementCount > 40) return;
+    if (!reducedMotion) {
+      stack.animate(
+        ['0deg', '-4deg', '3.5deg', '-2deg', '0deg'].map((angle) => ({ transform: `rotate(${angle})` })),
+        { duration: 600, easing: 'ease-in-out' },
+      );
+    }
+    for (let i = 0; i < 14; i++) {
+      const petal = document.createElement('img');
+      petal.src = art('petal');
+      petal.alt = '';
+      petal.style.left = `${8 + Math.random() * 78}%`;
+      petal.style.top = `${reducedMotion ? 8 + Math.random() * 80 : 4 + Math.random() * 30}%`;
+      petals.append(petal);
+      const turn = Math.random() * 360;
+      const still = [{ opacity: 0 }, { opacity: 1, offset: 0.3 }, { opacity: 0 }];
+      if (reducedMotion) petal.style.transform = `rotate(${turn}deg)`;
+      const falling = [
+        { opacity: 0, transform: `translate(0, 0) rotate(${turn}deg)` },
+        { opacity: 1, offset: 0.15 },
+        { opacity: 0, transform: `translate(${(Math.random() - 0.5) * 300}%, ${700 + Math.random() * 500}%) rotate(${turn + 200}deg)` },
+      ];
+      petal.animate(reducedMotion ? still : falling, {
+        duration: 1400 + Math.random() * 900,
+        delay: reducedMotion ? 0 : Math.random() * 250,
+        fill: 'both',
+      }).onfinish = () => petal.remove();
+    }
+  }
+
+  const stageUnits = () => STAGE[1] / envelope.clientHeight;
+  bodyButton.addEventListener('click', shake);
+  drag(sealButton, {
+    onPress: lift,
+    canDrag: () => stage.dataset.state === 'closed',
+    onStart: () => cancelAnimationFrame(frame),
+    onMove: (up) => setFlap(Math.min(Math.max((up * stageUnits()) / SEAL_TRAVEL, 0), 1)),
+    onEnd: ({ flicked, cancelled }) => {
+      if (!cancelled && (lifted > 0.45 || (flicked && lifted > 0.15))) lift();
+      else glide(setFlap, lifted, 0);
+    },
+  });
+  drag(letterButton, {
+    onPress: open,
+    canDrag: () => stage.dataset.state === 'lifted',
+    onStart: () => cancelAnimationFrame(frame),
+    onMove: (up) => setLetter(-Math.min(Math.max(up * stageUnits(), 0), LETTER_REACH)),
+    onEnd: ({ flicked, cancelled }) => {
+      if (!cancelled && (-pulled > LETTER_ENOUGH || (flicked && -pulled > 40))) open();
+      else glide(setLetter, pulled, 0);
+    },
+  });
+
+  // Only promise shaking once the device has shown it can.
+  const touch = window.matchMedia('(pointer: coarse)').matches;
+  const setHint = (key) => {
+    if (stage.dataset.state === 'closed') setText(hint, key);
+  };
+  setHint('lucky-envelope.hint');
+  const stopShake = watchShake({
+    button: $('.motion'),
+    touch,
+    onShake: shake,
+    onReady: () => setHint(touch ? 'lucky-envelope.hintShake' : 'lucky-envelope.hint'),
+    onDenied: () => setHint('lucky-envelope.shakeDenied'),
+  });
+
+  return () => {
+    cancelAnimationFrame(frame);
+    stopShake();
+    stopGreeting();
+  };
+}
+
+export default {
+  id: 'lucky-envelope',
+  choices: [],
+  // What the link carries without the sender choosing it.
+  stamp: () => ({ z: newestSeal }),
+  picture: () => `<img src="${art('thumb')}" alt="" />`,
+  theme: () => 'tet',
+  limits,
+  parse,
+  mount,
+};

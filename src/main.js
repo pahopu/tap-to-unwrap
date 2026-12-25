@@ -3,6 +3,7 @@ import '@fontsource/lora/600.css';
 import './style.css';
 import { initI18n, translate } from './shared/i18n.js';
 import { decodeLink } from './shared/link.js';
+import { parseOpening } from './shared/opening.js';
 import { getGift } from './gifts/registry.js';
 import { setTheme } from './shared/dom.js';
 import { createPage } from './pages/create.js';
@@ -27,8 +28,10 @@ function route() {
     const link = decodeLink(hash);
     const gift = link && getGift(link.giftId);
     const data = gift?.parse(link.data, link.extra);
-    root.dataset.page = data ? 'gift' : 'broken';
-    cleanup = data ? recipientPage(app, gift, data) : brokenPage(app);
+    const opensAt = data && parseOpening(link.data.o);
+    const page = data && opensAt !== null;
+    root.dataset.page = page ? 'gift' : 'broken';
+    cleanup = page ? recipientPage(app, gift, data, opensAt) : brokenPage(app);
   }
   translate(document);
 }
