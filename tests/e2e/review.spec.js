@@ -1,6 +1,6 @@
 // Regressions found by going through the finished site as a first-time user.
 import { expect, test } from '@playwright/test';
-import { createLink, fillForm, hashFor, keepsakes, pictures, sample } from './helpers.js';
+import { createLink, fillForm, hashFor, keepsakes, pictures, sample, settled } from './helpers.js';
 
 const envelope = { z: 'goat', n: 'Bé Thử Nghiệm', m: 'Năm mới an khang!' };
 const DRAFT_KEY = 'tap-to-unwrap:draft';
@@ -219,6 +219,8 @@ for (const [gift, k] of cards) {
     await openGift(page, gift);
     await expect(page.locator('#keepsake > *')).toHaveCount(1);
     await pictures(page);
+    // The card unfolds in three dimensions, and WebKit's two readings part by a pixel while it moves.
+    await settled(page);
     expect((await offCentre(page, '#keepsake'))[0]).toBeLessThan(1);
   });
 }
