@@ -8,18 +8,23 @@ const between = (min, max) => min + Math.random() * (max - min);
 // Once the message is open it all eases off.
 const CALM_PACE = 0.6;
 // Frames timed on each side of the question: what does the falling cost on this device?
+// A slow device gets its answer by the clock instead, once there are enough to go by.
 const SAMPLE = 30;
+const ENOUGH = 5;
+const PATIENCE_MS = 1000;
 
 // The usual time between two frames. The middle one, so that a hiccup or a hidden tab counts for little.
 const frameTime = () =>
   new Promise((resolve) => {
     const gaps = [];
+    let first = null;
     let last = null;
     const step = (now) => {
-      if (last !== null) gaps.push(now - last);
+      if (last === null) first = now;
+      else gaps.push(now - last);
       last = now;
-      if (gaps.length < SAMPLE) requestAnimationFrame(step);
-      else resolve(gaps.sort((a, b) => a - b)[SAMPLE >> 1]);
+      if (gaps.length < ENOUGH || (gaps.length < SAMPLE && now - first < PATIENCE_MS)) requestAnimationFrame(step);
+      else resolve(gaps.sort((a, b) => a - b)[gaps.length >> 1]);
     };
     requestAnimationFrame(step);
   });

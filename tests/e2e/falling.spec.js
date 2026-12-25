@@ -163,6 +163,25 @@ test.describe('what the falling costs', () => {
     await expect(page.locator('html')).not.toHaveAttribute('data-falling');
   });
 
+  test('a slow device is not held to it for long before the answer', async ({ context }) => {
+    const page = await context.newPage();
+    await frames(page, 400, 900);
+    // Counts the callbacks while something is falling: the check's own and the globe's snow.
+    await page.addInitScript(() => {
+      const next = window.requestAnimationFrame;
+      window.laden = 0;
+      window.requestAnimationFrame = (callback) =>
+        next((now) => {
+          if (document.querySelector('.falling')) window.laden++;
+          callback(now);
+        });
+    });
+    await page.goto(globeLink());
+    await expect(page.locator('html')).toHaveAttribute('data-falling', '');
+    await expect(falling(page)).toHaveCount(0);
+    expect(await page.evaluate(() => window.laden)).toBeLessThan(20);
+  });
+
   test('it stays where the page runs as well with it, fast or slow', async ({ context }) => {
     for (const pace of [17, 33]) {
       const page = await shipped(context, pace, pace);
