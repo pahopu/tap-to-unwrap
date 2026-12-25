@@ -146,19 +146,29 @@ const frames = (page, without, within) =>
     },
     [without, within],
   );
+// Where it is turned away, the falling is there for only a few frames: too brief to catch by looking.
+const noteTheFalling = (page) =>
+  page.addInitScript(() =>
+    new MutationObserver(() => {
+      window.fell ||= document.documentElement.hasAttribute('data-falling');
+    }).observe(document, { attributeFilter: ['data-falling'], subtree: true }),
+  );
+// On a timer: polling by frames would draw frames of its own on the faked clock, and be measured.
+const itCame = (page) => page.waitForFunction(() => window.fell, null, { polling: 50 });
 
 test.describe('what the falling costs', () => {
   // The page as shipped, without the override above.
   const shipped = async (context, without, within) => {
     const page = await context.newPage();
     await frames(page, without, within);
+    await noteTheFalling(page);
     await page.goto(globeLink());
     return page;
   };
 
   test('it goes away again where it slows the page down', async ({ context }) => {
     const page = await shipped(context, 17, 33);
-    await expect(page.locator('html')).toHaveAttribute('data-falling', '');
+    await itCame(page);
     await expect(falling(page)).toHaveCount(0);
     await expect(page.locator('html')).not.toHaveAttribute('data-falling');
   });
@@ -176,8 +186,9 @@ test.describe('what the falling costs', () => {
           callback(now);
         });
     });
+    await noteTheFalling(page);
     await page.goto(globeLink());
-    await expect(page.locator('html')).toHaveAttribute('data-falling', '');
+    await itCame(page);
     await expect(falling(page)).toHaveCount(0);
     expect(await page.evaluate(() => window.laden)).toBeLessThan(20);
   });
