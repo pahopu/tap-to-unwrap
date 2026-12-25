@@ -117,3 +117,29 @@ test('opens on a browser with no motion sensor support', async ({ page }) => {
   await page.locator('.globe').click();
   await expectOpened(page, sample.m);
 });
+
+test('a device that draws slowly does not wait longer for the message', async ({ page }) => {
+  // Frames 400 ms apart on the page's own clock, handed out quickly, and counted.
+  await page.addInitScript(() => {
+    let queue = [];
+    let clock = 0;
+    window.frames400 = 0;
+    window.requestAnimationFrame = (callback) => queue.push(callback);
+    setInterval(() => {
+      clock = Math.max(clock + 400, performance.now());
+      window.frames400++;
+      const due = queue;
+      queue = [];
+      for (const callback of due) callback(clock);
+    }, 16);
+    addEventListener('click', () => (window.tapped ??= window.frames400), true);
+    new MutationObserver(() => {
+      if (document.querySelector('.globe-stage[data-state=open]')) window.opened ??= window.frames400;
+    }).observe(document, { attributeFilter: ['data-state'], subtree: true });
+  });
+  await page.goto(`./${hashFor(sample)}`);
+  await page.locator('.globe').click();
+  await expectOpened(page, sample.m);
+  // About two and a half seconds of settling: some six of these frames, not the two dozen it takes at 100 ms a frame.
+  expect(await page.evaluate(() => window.opened - window.tapped)).toBeLessThan(12);
+});

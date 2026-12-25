@@ -57,8 +57,9 @@ export function createParticles(canvas, { count = 170, color = '#ffffff', reduce
     }
   }
 
-  function step(seconds, time) {
-    energy *= Math.exp(-seconds / DECAY_SECONDS);
+  // `seconds` moves the flakes; `elapsed` is what really passed, and is what the stir wears off by.
+  function step(seconds, elapsed, time) {
+    energy *= Math.exp(-elapsed / DECAY_SECONDS);
     const drag = Math.exp(-seconds * 1.5);
     for (const flake of flakes) {
       // A sideways push for the swirl and a little pull inwards, so it reads as a vortex.
@@ -80,9 +81,10 @@ export function createParticles(canvas, { count = 170, color = '#ffffff', reduce
 
   function loop(now) {
     frame = requestAnimationFrame(loop);
-    const seconds = Math.max(0, Math.min((now - previous) / 1000, 0.1));
+    // Flakes never leap after a long gap, but a slow device must not make the message wait longer.
+    const elapsed = Math.max(0, Math.min((now - previous) / 1000, 0.5));
     previous = now;
-    step(seconds, now / 1000);
+    step(Math.min(elapsed, 0.1), elapsed, now / 1000);
     draw();
   }
 
