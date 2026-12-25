@@ -7,9 +7,26 @@ import { prefersReducedMotion } from './dom.js';
 const between = (min, max) => min + Math.random() * (max - min);
 // Once the message is open it all eases off.
 const CALM_PACE = 0.6;
+// Frames timed on each side of the question: what does the falling cost on this device?
+const SAMPLE = 30;
 
-export function createFalling({ kind, size: [small, large], seconds: [quick, slow] }) {
-  if (prefersReducedMotion()) return null;
+// The usual time between two frames. The middle one, so that a hiccup or a hidden tab counts for little.
+const frameTime = () =>
+  new Promise((resolve) => {
+    const gaps = [];
+    let last = null;
+    const step = (now) => {
+      if (last !== null) gaps.push(now - last);
+      last = now;
+      if (gaps.length < SAMPLE) requestAnimationFrame(step);
+      else resolve(gaps.sort((a, b) => a - b)[SAMPLE >> 1]);
+    };
+    requestAnimationFrame(step);
+  });
+const loaded = () =>
+  new Promise((resolve) => (document.readyState === 'complete' ? resolve() : window.addEventListener('load', resolve, { once: true })));
+
+function draw({ kind, size: [small, large], seconds: [quick, slow] }) {
   const layer = document.createElement('div');
   layer.className = 'falling';
   layer.dataset.kind = kind;
@@ -27,25 +44,58 @@ export function createFalling({ kind, size: [small, large], seconds: [quick, slo
     drop.append(flake);
     layer.append(drop);
   }
-  document.body.append(layer);
-  document.documentElement.setAttribute('data-falling', '');
+  return layer;
+}
 
-  const rest = () => layer.toggleAttribute('data-paused', document.hidden);
+// It is only decoration, so it joins only if the page runs as well with it as without. A browser
+// drawing without a graphics processor can lose half its frames repainting behind the snow globe.
+export function createFalling(options) {
+  if (prefersReducedMotion()) return null;
+  let layer = null;
+  let calm = false;
+  let gone = false;
+
+  const rest = () => layer?.toggleAttribute('data-paused', document.hidden);
   document.addEventListener('visibilitychange', rest);
-  rest();
+  const ease = () => {
+    if (!layer || !calm) return;
+    layer.toggleAttribute('data-calm', true);
+    // Changing the pace this way slows each one where it is, without a jump.
+    for (const animation of layer.getAnimations({ subtree: true })) {
+      if (animation.animationName === 'fall' || animation.animationName === 'sway') animation.updatePlaybackRate(CALM_PACE);
+    }
+  };
+  const remove = () => {
+    layer?.remove();
+    layer = null;
+    document.documentElement.removeAttribute('data-falling');
+  };
+
+  (async () => {
+    await loaded();
+    const without = await frameTime();
+    if (gone) return;
+    layer = draw(options);
+    document.body.append(layer);
+    document.documentElement.setAttribute('data-falling', '');
+    rest();
+    ease();
+    const within = await frameTime();
+    if (gone) return;
+    const tolerance = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--falling-tolerance'));
+    if (within > without * tolerance) remove();
+    else layer.setAttribute('data-kept', '');
+  })();
 
   return {
     calm() {
-      layer.toggleAttribute('data-calm', true);
-      // Changing the pace this way slows each one where it is, without a jump.
-      for (const animation of layer.getAnimations({ subtree: true })) {
-        if (animation.animationName === 'fall' || animation.animationName === 'sway') animation.updatePlaybackRate(CALM_PACE);
-      }
+      calm = true;
+      ease();
     },
     destroy() {
+      gone = true;
       document.removeEventListener('visibilitychange', rest);
-      layer.remove();
-      document.documentElement.removeAttribute('data-falling');
+      remove();
     },
   };
 }

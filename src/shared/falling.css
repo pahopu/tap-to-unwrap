@@ -1,3 +1,6 @@
+/* How much longer a frame may take with something falling before it is taken away again. */
+:root { --falling-tolerance: 1.35; }
+
 /* Small text on the page is a shade lighter while something passes behind it, to stay easy to read. */
 :root[data-theme][data-falling] { --muted: #e4eef4; }
 

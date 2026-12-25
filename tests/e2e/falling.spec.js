@@ -5,6 +5,12 @@ const envelope = { z: 'goat', n: sample.n, m: sample.m };
 const globeLink = (extra) => `./${hashFor({ ...sample, ...extra })}`;
 const envelopeLink = `./${hashFor(envelope, 'lucky-envelope')}`;
 const falling = (page) => page.locator('.falling');
+// The page drops the falling where it costs frames, as on a test machine with no graphics processor.
+// These tests are about what falls, so they tell it to stay whatever it costs.
+const keepWhateverItCosts = (page) =>
+  page.addInitScript(() => addEventListener('DOMContentLoaded', () => document.documentElement.style.setProperty('--falling-tolerance', '1000')));
+test.beforeEach(({ page }) => keepWhateverItCosts(page));
+const arrived = (page) => expect(falling(page)).toHaveAttribute('data-kept', '');
 const openGlobe = async (page) => {
   await page.locator('.globe').click();
   await expect(page.locator('.globe-stage')).toHaveAttribute('data-state', 'open');
@@ -26,6 +32,7 @@ for (const [name, link, kind, open] of [
 ]) {
   test(`${name}: ${kind} fall behind the page and never take a touch`, async ({ page }) => {
     await page.goto(link);
+    await arrived(page);
     await expect(falling(page)).toHaveAttribute('data-kind', kind);
     await expect(falling(page)).toHaveCSS('z-index', '-1');
     await expect(falling(page)).toHaveCSS('pointer-events', 'none');
@@ -46,6 +53,7 @@ for (const [name, link, kind, open] of [
 
   test(`${name}: ${kind} ease off once the message is open`, async ({ page }) => {
     await page.goto(link);
+    await arrived(page);
     await open(page);
     await expect(falling(page)).toHaveAttribute('data-calm', '');
     await expect.poll(() => kinds(page)).toEqual(['running 0.6']);
@@ -55,6 +63,7 @@ for (const [name, link, kind, open] of [
 
   test(`${name}: ${kind} stop while the page is hidden`, async ({ page }) => {
     await page.goto(link);
+    await arrived(page);
     const hide = (hidden) =>
       page.evaluate((value) => {
         Object.defineProperty(document, 'hidden', { configurable: true, get: () => value });
@@ -93,6 +102,7 @@ for (const [name, id, data, open] of [
 ]) {
   test(`${name}: text still meets AA with a flake behind it`, async ({ page }) => {
     const passes = async () => {
+      await arrived(page);
       const flake = await strongest(page);
       expect(flake.alpha).toBeGreaterThan(0.1);
       const { checked, failures } = await lowContrast(page, { flake });
@@ -119,6 +129,45 @@ test.describe('with Reduce motion', () => {
       await page.goto(link);
       await expect(page.locator('h1')).toBeVisible();
       await expect(falling(page)).toHaveCount(0);
+    }
+  });
+});
+
+// Frames that take `without` ms, or `within` ms while something is falling: a device under test.
+const frames = (page, without, within) =>
+  page.addInitScript(
+    ([plain, laden]) => {
+      let clock = 0;
+      window.requestAnimationFrame = (callback) =>
+        setTimeout(() => {
+          clock += document.querySelector('.falling') ? laden : plain;
+          callback(clock);
+        }, 4);
+    },
+    [without, within],
+  );
+
+test.describe('what the falling costs', () => {
+  // The page as shipped, without the override above.
+  const shipped = async (context, without, within) => {
+    const page = await context.newPage();
+    await frames(page, without, within);
+    await page.goto(globeLink());
+    return page;
+  };
+
+  test('it goes away again where it slows the page down', async ({ context }) => {
+    const page = await shipped(context, 17, 33);
+    await expect(page.locator('html')).toHaveAttribute('data-falling', '');
+    await expect(falling(page)).toHaveCount(0);
+    await expect(page.locator('html')).not.toHaveAttribute('data-falling');
+  });
+
+  test('it stays where the page runs as well with it, fast or slow', async ({ context }) => {
+    for (const pace of [17, 33]) {
+      const page = await shipped(context, pace, pace);
+      await arrived(page);
+      await page.close();
     }
   });
 });
