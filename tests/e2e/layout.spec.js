@@ -20,13 +20,15 @@ const canvasSized = (page) =>
     return canvas.width === Math.round(canvas.clientWidth * Math.min(devicePixelRatio, 2));
   });
 
-// Fraction of the snow canvas that changed over a third of a second.
+// Fraction of the snow canvas that changed over a third of a second, and at least three frames: a
+// busy machine can go longer than that without drawing any, which says nothing about the snow.
 const snowMovement = async (page) => {
   await canvasSized(page);
   return page.locator('.globe canvas').evaluate(async (canvas) => {
     const pixels = () => canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
     const before = pixels();
     await new Promise((resolve) => setTimeout(resolve, 330));
+    for (let i = 0; i < 3; i++) await new Promise((resolve) => requestAnimationFrame(resolve));
     const after = pixels();
     let changed = 0;
     for (let i = 3; i < before.length; i += 4) if (before[i] !== after[i]) changed++;
