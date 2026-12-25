@@ -76,12 +76,12 @@ test('the page fades from one theme to the next, and stays easy to read on the w
   }
 });
 
-test('the chosen picture settles a little larger than the rest', async ({ page }) => {
+test('the chosen picture settles forward of the rest', async ({ page }) => {
   await page.goto('./');
   const size = (value) => page.locator(`input[value=${value}] + .picture`).evaluate((element) => new DOMMatrix(getComputedStyle(element).transform).a);
   await pick(page, 'hanoi');
-  await expect.poll(() => size('hanoi')).toBeCloseTo(1.06);
-  await expect.poll(() => size('village')).toBe(1);
+  await expect.poll(() => size('hanoi')).toBe(1);
+  await expect.poll(() => size('village')).toBeCloseTo(0.92);
 });
 
 test('switching gift eases the form to its new height, and quick second taps still count', async ({ page }) => {

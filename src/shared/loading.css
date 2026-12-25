@@ -37,6 +37,20 @@
 .wrapping[data-shape='keepsake'] .parcel { width: 40%; aspect-ratio: 1; border-radius: 50%; border: 0; background: none; }
 .wrapping[data-shape='keepsake'] .bow { top: 18%; width: 100%; margin-left: -50%; }
 .wrapping[data-shape='keepsake'] .on-its-way { display: none; }
+/* The gift's heading is kept unseen until its lettering is in; a soft line marks its place. */
+:root[data-fonts='waiting'] .recipient h1 { position: relative; }
+:root[data-fonts='waiting'] .recipient h1::after {
+  content: '';
+  position: absolute;
+  inset: 25% 20%;
+  border-radius: 999px;
+  background: #ffffff1f;
+  visibility: visible;
+  opacity: 0;
+  animation: arrive 0.4s ease 0.35s forwards;
+}
+:root[data-waited][data-fonts='waiting'] .recipient h1::after { opacity: 1; animation: none; }
+
 .art-notice .row { width: 100%; }
 .art-notice { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; width: 100%; margin: 0.5rem 0; text-align: center; }
 .art-notice p { margin: 0; }

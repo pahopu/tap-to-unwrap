@@ -281,15 +281,15 @@ dialog[open]::backdrop { opacity: 1; }
 .broken { margin-top: 3rem; text-align: center; align-items: center; }
 .broken-mark { margin: 0; font-size: 4rem; color: var(--muted); }
 
-/* Choosing: the mark fades across and the chosen picture settles a little larger. */
+/* Choosing: the mark fades across and the chosen picture settles forward. The others sit a little
+   back, so the chosen one never outgrows its tile. */
 .choice { transition: border-color var(--move), background-color var(--move); }
-.picture { transition: transform var(--move) var(--ease); }
-.choice:has(input:checked) .picture { transform: scale(1.06); }
-.gifts .choice:has(input:checked) .picture { transform: scale(1.12); }
+.choice .picture { transform: scale(0.92); transition: transform var(--move) var(--ease); }
+.choice:has(input:checked) .picture { transform: none; }
 /* Pressing gives a little under the finger. */
 .button, .chip, .lang button { transition: transform var(--quick), background-color var(--quick); }
 .button:active, .chip:active, .lang button:active { transform: scale(0.96); }
-.choice:active .picture { transform: scale(0.95); }
+.choice:active .picture { transform: scale(0.88); }
 #choices, #extras { display: flow-root; }
 
 @media (prefers-reduced-motion: reduce) {

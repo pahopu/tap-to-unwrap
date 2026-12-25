@@ -54,6 +54,32 @@ test('a bow shows while the page itself is still on its way', async ({ page }) =
   await expect(boot).toHaveCount(0);
 });
 
+test('if the script never arrives, the visitor is told so rather than left with the logo', async ({ page }) => {
+  await page.route('**/*.js', (route) => route.abort());
+  await page.goto(address(gifts[0]));
+  const boot = page.locator('.boot');
+  await expect(boot).toHaveCSS('opacity', '1');
+  await expect(boot).toContainText('Your gift is on its way');
+  // The second line comes after ten seconds; finishing the animations stands in for waiting.
+  const later = boot.locator('.later').first();
+  await expect(later).toHaveCSS('opacity', '0');
+  await page.evaluate(() => document.getAnimations().filter((a) => a.effect.getTiming().iterations === 1).forEach((a) => a.finish()));
+  await expect(later).toHaveCSS('opacity', '1');
+  await expect(later).toContainText('Reload the page');
+});
+
+test('a soft line holds the heading’s place while the lettering is on its way', async ({ page }) => {
+  const release = await hold(page, '**/*.woff2');
+  await page.goto(address(gifts[0]), { waitUntil: 'commit' });
+  const heading = page.locator('.recipient h1');
+  const line = () => heading.evaluate((element) => Number(getComputedStyle(element, '::after').opacity));
+  await expect.poll(line, { intervals: [100] }).toBeGreaterThan(0.5);
+  release();
+  await expect(page.locator('html')).not.toHaveAttribute('data-fonts');
+  await expect(heading).toBeVisible();
+  expect(await heading.evaluate((element) => getComputedStyle(element, '::after').content)).toBe('none');
+});
+
 for (const gift of gifts) {
   test.describe(gift.id, () => {
     test('a wrapped shape holds the place, then the pictures fade in without a jump', async ({ page }) => {

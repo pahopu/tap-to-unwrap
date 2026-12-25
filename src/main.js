@@ -21,7 +21,8 @@ function route() {
   cleanup?.();
   // If the wait was long enough to be seen, the gift's own placeholder takes over without a gap.
   const boot = app.querySelector('.boot');
-  if (boot && Number(getComputedStyle(boot).opacity) > 0.1) document.documentElement.dataset.waited = '';
+  const seen = boot !== null && Number(getComputedStyle(boot).opacity) > 0.1;
+  document.documentElement.toggleAttribute('data-waited', seen);
   app.replaceChildren();
   window.scrollTo(0, 0);
   setTheme();
