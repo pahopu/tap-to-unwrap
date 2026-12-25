@@ -1,0 +1,28 @@
+// Link format: #<version>/<gift id>/<base64url of UTF-8 JSON>
+// Old links must keep working: add a new version here, never change how "1" is read.
+export const VERSION = '1';
+const MAX_HASH_LENGTH = 8000;
+
+export function encodeLink(giftId, data) {
+  const bytes = new TextEncoder().encode(JSON.stringify(data));
+  const base64 = btoa(String.fromCharCode(...bytes));
+  const payload = base64.replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
+  return `#${VERSION}/${giftId}/${payload}`;
+}
+
+export function decodeLink(hash) {
+  if (hash.length > MAX_HASH_LENGTH) return null;
+  const match = /^#1\/([a-z0-9-]+)\/([A-Za-z0-9_-]+)$/.exec(hash);
+  if (!match) return null;
+  try {
+    const binary = atob(match[2].replaceAll('-', '+').replaceAll('_', '/'));
+    const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
+    const data = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
+    return { giftId: match[1], data };
+  } catch {
+    return null;
+  }
+}
+
+export const shareUrl = (giftId, data) =>
+  new URL(import.meta.env.BASE_URL, location.origin).href + encodeLink(giftId, data);

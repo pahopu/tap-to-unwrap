@@ -1,7 +1,41 @@
 # tap-to-unwrap
 
-Small interactive gifts you send as a link. Pick a scene, write a message, share the link; the other person shakes, taps or drags to unwrap it.
+Small interactive gifts you send as a link.
 
-No server: the message lives in the link itself, so anyone with the link can read it.
+![Three snow globes after unwrapping: a snowy village, Hanoi's Old Quarter and a cat in a Santa hat](docs/screenshot.png)
 
-First gift: `snow-globe` (in progress).
+## Problem
+
+A greeting sent in a chat is read in two seconds. This makes it something to open: pick a scene, write a few words, share the link or a printed QR code. The recipient shakes, taps or drags a snow globe, and the message appears as the snow settles, along with a snowflake drawn from their name.
+
+## Approach
+
+- **Static site, no server.** The message lives in the URL fragment (after `#`), which browsers do not send to servers. It is encoded, not encrypted: **anyone with the link can read it.**
+- **Untrusted links.** Link contents are validated and rendered as text; anything else shows a friendly "broken link" page.
+- **Stable links.** `#1/snow-globe/…` carries a format version and a gift id.
+- **Made in code.** Scenes are SVG, snow is canvas, built with plain JavaScript and Vite. The Lora font (OFL) is bundled; `qrcode-generator` (MIT) draws the QR code.
+
+## Run
+
+Needs Node 22.12 or newer.
+
+```sh
+npm install
+npm run dev        # http://localhost:5173/tap-to-unwrap/
+```
+
+```sh
+npx playwright install chromium webkit   # once
+npm run test:e2e   # builds, then tests desktop, Android and iPhone profiles
+```
+
+The suite also saves screenshots to `screenshots/`.
+
+## Extending
+
+- **Language:** add `src/i18n/<code>.js` with the same keys as `en.js`.
+- **Gift:** add `src/gifts/<id>/index.js` exporting `{ id, scenes, thumbnail, limits, parse, mount }`, plus its strings in the language files. The create page currently offers `snow-globe` only; a second gift needs a picker there.
+
+## Deploy
+
+`.github/workflows/pages.yml` publishes to GitHub Pages, only when started by hand (set Pages source to "GitHub Actions" first).
