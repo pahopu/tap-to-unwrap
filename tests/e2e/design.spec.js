@@ -102,6 +102,7 @@ for (const scene of scenes) {
     await page.locator('#copy').click();
     await expect(page.locator('#status')).not.toBeEmpty();
     await passes();
+    await page.locator('#edit').click();
     await page.locator('.choice:has(input[value=draw])').click();
     await page.locator('button[type=submit]').click();
     await expect(page.locator('#error')).not.toBeEmpty();

@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import jsQR from 'jsqr';
 import { PNG } from 'pngjs';
-import { doodle, draw, expectOpened, fillForm, hashFor, keepsakes, moving, paths, pictures, sample, settled } from './helpers.js';
+import { doodle, draw, expectOpened, fillForm, hashFor, keepsakes, moving, paths, pictures, sample, settled, scrollStill } from './helpers.js';
 
 const fileName = { flake: 'snowflake.png', draw: 'drawing.png' };
 const pick = (page, kind) => page.locator(`.choice:has(input[value=${kind}])`).click();
@@ -58,6 +58,8 @@ for (const kind of keepsakes) {
     expect(requested.filter((name) => name.startsWith('keep-'))).toEqual([]);
     await open(recipient);
     await expect(recipient.locator('#keepsake')).toBeVisible();
+    // The opening's own scroll must have finished, or it can carry the keepsake away again.
+    await scrollStill(recipient);
     await recipient.locator('#keepsake').scrollIntoViewIfNeeded();
     await expect(recipient.locator('#keepsake')).not.toHaveClass(/waiting/);
     await pictures(recipient);

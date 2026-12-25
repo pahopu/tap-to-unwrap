@@ -1,4 +1,5 @@
-import { canvasBlob, downloadBlob, html, setTheme } from '../shared/dom.js';
+import { canvasBlob, downloadBlob, html, setOwnText, setTheme } from '../shared/dom.js';
+import { momentText } from '../shared/moment.js';
 import { clearDraft, readDraft, writeDraft } from '../shared/draft.js';
 import { onLanguageChange, setText, suggestions, t, translate } from '../shared/i18n.js';
 import { shareUrl } from '../shared/link.js';
@@ -57,6 +58,17 @@ export function createPage(app, sendingBack) {
             <button class="button primary" type="submit" data-i18n="create.preview"></button>
           </div>
         </form>
+
+        <section class="panel summary" id="summary" hidden>
+          <span class="picture" id="summary-picture" aria-hidden="true"></span>
+          <div class="summary-text">
+            <p><strong id="summary-gift"></strong></p>
+            <p class="summary-name"><span data-i18n="create.summaryFor"></span> <bdi id="summary-name"></bdi></p>
+            <p class="summary-message" id="summary-message"></p>
+            <p><span data-i18n="create.when"></span> <span id="summary-when"></span></p>
+          </div>
+          <button type="button" class="button" id="edit" data-i18n="create.edit"></button>
+        </section>
 
         <section class="panel share" id="share" hidden aria-labelledby="share-title">
           <h2 id="share-title" data-i18n="share.title" tabindex="-1"></h2>
@@ -175,11 +187,33 @@ export function createPage(app, sendingBack) {
     if (when === 'tet') return TET_2027;
     return when === 'custom' ? Math.floor(new Date($('at').value).getTime() / 1000) : 0;
   }
-  const whenNames = { now: 'create.whenNow', tet: 'create.whenTetShort', custom: 'create.whenCustomShort' };
-  function showWhen() {
+  // The chosen moment in words, in the reader's language.
+  function whenText() {
     const when = form.elements.when.value;
-    $('custom').hidden = when !== 'custom';
-    setText($('when-now'), whenNames[when]);
+    if (when === 'now') return t('create.whenNow');
+    const at = opening();
+    if (!(at <= MAX_OPENING)) return t('create.whenCustomShort');
+    const moment = momentText(at * 1000);
+    return when === 'tet' ? t('create.whenTetShort').replace('{moment}', moment) : moment;
+  }
+  function showWhen() {
+    $('custom').hidden = form.elements.when.value !== 'custom';
+    $('when-now').textContent = whenText();
+  }
+
+  // Once its link is made the form folds away into these few lines.
+  function fold(folded) {
+    form.hidden = folded;
+    $('summary').hidden = !folded;
+  }
+  function showSummary() {
+    const [first] = gift.choices;
+    // The chosen scene where the gift has one; its own picture otherwise.
+    $('summary-picture').innerHTML = first.after ? gift.icon() : gift.picture(first.name, form.elements[first.name].value);
+    setText($('summary-gift'), `${gift.id}.name`);
+    setOwnText($('summary-name'), clean(name.value));
+    setOwnText($('summary-message'), clean(message.value));
+    $('summary-when').textContent = whenText();
   }
   // Why the chosen time cannot be used, if it cannot.
   function timeProblem() {
@@ -263,6 +297,7 @@ export function createPage(app, sendingBack) {
   }
 
   function reset() {
+    fold(false);
     share.hidden = true;
     url = '';
     $('error').textContent = '';
@@ -399,9 +434,11 @@ export function createPage(app, sendingBack) {
     $('status').textContent = '';
     delete $('status').dataset.i18n;
     share.hidden = false;
+    showSummary();
+    fold(true);
     // Its link exists now, so "Send one back" need not bring this one up again.
     writeDraft({ ...snapshot(), sent: true });
-    share.scrollIntoView({ block: 'start' });
+    $('summary').scrollIntoView({ block: 'start' });
     $('share-title').focus({ preventScroll: true });
   });
   $('clear-draft').addEventListener('click', () => {
@@ -418,6 +455,12 @@ export function createPage(app, sendingBack) {
     fill(cleared);
     save();
     $('clear-draft').focus({ preventScroll: true });
+  });
+  // The link stays below until something is actually changed.
+  $('edit').addEventListener('click', () => {
+    fold(false);
+    window.scrollTo(0, 0);
+    form.querySelector('input[name=gift]:checked').focus({ preventScroll: true });
   });
   $('link').addEventListener('focus', () => $('link').select());
 
@@ -488,6 +531,8 @@ export function createPage(app, sendingBack) {
   };
   window.addEventListener('message', onMessage);
   const stopListening = onLanguageChange(() => {
+    showWhen();
+    if (url && form.hidden) showSummary();
     renderSuggestions();
     updateCounter();
   });

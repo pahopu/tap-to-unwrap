@@ -59,6 +59,7 @@ test('the sender previews the recipient view before a link is offered', async ({
   await expect(page.locator('#link')).toHaveValue(previewUrl);
 
   // Editing makes the shared link stale, so it is withdrawn.
+  await page.locator('#edit').click();
   await page.locator('#message').fill('Changed');
   await expect(page.locator('#share')).toBeHidden();
 });

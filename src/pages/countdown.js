@@ -2,29 +2,9 @@
 import './countdown.css';
 import { html } from '../shared/dom.js';
 import { onLanguageChange, setText, t, translate } from '../shared/i18n.js';
+import { fill, momentText } from '../shared/moment.js';
 
 const UNITS = [['days', 86400, 'day'], ['hours', 3600, 'hour'], ['minutes', 60], ['seconds', 1]];
-
-const fill = (text, values) => text.replace(/\{(\w+)\}/g, (_, key) => values[key]);
-
-// "Opens at 00:00, Saturday 6 February 2027 (your time)", in the recipient's language and time zone.
-function dueText(opensAt) {
-  const lang = document.documentElement.lang;
-  const parts = (options) =>
-    Object.fromEntries(new Intl.DateTimeFormat(lang, options).formatToParts(opensAt).map(({ type, value }) => [type, value]));
-  const { weekday, day, month, year } = parts({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-  const { month: monthNumber } = parts({ month: 'numeric' });
-  const time = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(opensAt);
-  const date = fill(t('countdown.date'), {
-    // Vietnamese writes weekdays in lower case inside a sentence, keeping the number's name.
-    weekday: weekday.replace(/^Thứ /, 'thứ ').replace('Chủ Nhật', 'Chủ nhật'),
-    day: Number(day),
-    month,
-    monthNumber: Number(monthNumber.replace(/\D/g, '')),
-    year,
-  });
-  return fill(t('countdown.due'), { time, date });
-}
 
 export function countdown(anchor, { opensAt, preview, onDue }) {
   // The slot marks where the wait sits under the gift, even when the panel stands beside it.
@@ -103,7 +83,8 @@ export function countdown(anchor, { opensAt, preview, onDue }) {
   }
 
   const redraw = () => {
-    time.textContent = dueText(opensAt);
+    // "Opens at 00:00, Saturday 6 February 2027 (your time)"
+    time.textContent = fill(t('countdown.due'), { moment: momentText(opensAt) });
     tick();
   };
   const stopListening = onLanguageChange(redraw);

@@ -141,6 +141,7 @@ test.describe('the timed opening', () => {
     await page.locator('#at').fill('2030-05-04T09:30');
     expect(data(await getLink(page, hasTouch)).o).toBe(Date.parse('2030-05-04T09:30:00+09:00') / 1000);
     // Going back to right away leaves no time in the link.
+    await press(page.locator('#edit'), hasTouch);
     await when(page, 'now', hasTouch);
     await expect(page.locator('#share')).toBeHidden();
     expect(data(await getLink(page, hasTouch)).o).toBeUndefined();
