@@ -2,12 +2,25 @@ import qrcode from 'qrcode-generator';
 
 const QUIET_ZONE = 4;
 
-export function drawQr(canvas, text, size = 1024) {
-  const qr = qrcode(0, 'M');
+function encode(text, correction) {
+  const qr = qrcode(0, correction);
   qr.addData(text);
   qr.make();
+  return qr;
+}
+
+// Returns the number of modules across, a measure of how hard the code is to scan.
+export function drawQr(canvas, text, size = 1024) {
+  let qr;
+  try {
+    qr = encode(text, 'M');
+  } catch {
+    // The very longest links only fit with less error correction.
+    qr = encode(text, 'L');
+  }
   const modules = qr.getModuleCount();
-  const cell = Math.floor(size / (modules + QUIET_ZONE * 2));
+  // Dense codes get a larger picture rather than tiny cells.
+  const cell = Math.max(6, Math.floor(size / (modules + QUIET_ZONE * 2)));
   canvas.width = canvas.height = cell * (modules + QUIET_ZONE * 2);
   const context = canvas.getContext('2d');
   context.fillStyle = '#fff';
@@ -20,4 +33,5 @@ export function drawQr(canvas, text, size = 1024) {
       }
     }
   }
+  return modules;
 }

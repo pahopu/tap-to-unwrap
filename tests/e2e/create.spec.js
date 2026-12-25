@@ -88,6 +88,7 @@ test('name and message are required', async ({ page }) => {
 
 test('a suggested message can be picked', async ({ page }) => {
   await page.goto('./');
+  await page.locator('.suggest summary').click();
   const chip = page.locator('.chip').first();
   const text = await chip.textContent();
   await chip.click();
@@ -96,6 +97,7 @@ test('a suggested message can be picked', async ({ page }) => {
 
 test('a suggestion never wipes what the sender typed', async ({ page }) => {
   await page.goto('./');
+  await page.locator('.suggest summary').click();
   const [first, second] = await page.locator('.chip').allTextContents();
   const message = page.locator('#message');
   await page.locator('.chip').nth(0).click();
@@ -146,7 +148,7 @@ test('the snowflake is unique to the name and downloads as an image', async ({ p
     await page.goto(url);
     await page.locator('.globe').click();
     await expectOpened(page, 'Hi');
-    return page.locator('#flake').innerHTML();
+    return page.locator('#keepsake').innerHTML();
   };
   const first = await flakeFor('An');
   expect(await flakeFor('Bình')).not.toBe(first);

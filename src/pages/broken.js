@@ -7,7 +7,7 @@ export function brokenPage(app) {
         <p class="broken-mark" aria-hidden="true">❄</p>
         <h1 data-i18n="broken.title"></h1>
         <p data-i18n="broken.body"></p>
-        <a class="button primary" href="${import.meta.env.BASE_URL}" data-i18n="broken.action"></a>
+        <a class="button primary" draggable="false" href="${import.meta.env.BASE_URL}" data-i18n="broken.action"></a>
       </section>
     `),
   );

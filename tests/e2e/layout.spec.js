@@ -6,7 +6,7 @@ const noOverflow = (page) =>
 
 async function smallTargets(page) {
   return page.evaluate(() =>
-    [...document.querySelectorAll('button, .button, .brand, .choice, input:not([type=radio]), textarea')]
+    [...document.querySelectorAll('button, .button, .brand, .choice, summary, input:not([type=radio]), textarea')]
       .filter((element) => element.offsetParent)
       .map((element) => ({ name: element.id || element.className, height: element.getBoundingClientRect().height }))
       .filter(({ height }) => height < 44),

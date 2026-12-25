@@ -47,27 +47,3 @@ export function snowflakeSvg(name) {
   const arms = [0, 60, 120, 180, 240, 300].map((turn) => `<g transform="rotate(${turn})">${shape}</g>`);
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-110 -110 220 220" width="800" height="800" aria-hidden="true" fill="none" stroke="#e8f4ff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${arms.join('')}${core(random)}</svg>`;
 }
-
-// A picture to keep: the flake on a night sky with the name under it.
-export async function snowflakeImage(name) {
-  const image = new Image();
-  image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(snowflakeSvg(name))}`;
-  await image.decode();
-  await document.fonts.load('600 64px Lora', name);
-
-  const canvas = document.createElement('canvas');
-  canvas.width = 1080;
-  canvas.height = 1350;
-  const context = canvas.getContext('2d');
-  const sky = context.createLinearGradient(0, 0, 0, canvas.height);
-  sky.addColorStop(0, '#0b1530');
-  sky.addColorStop(1, '#27477a');
-  context.fillStyle = sky;
-  context.fillRect(0, 0, canvas.width, canvas.height);
-  context.drawImage(image, 90, 120, 900, 900);
-  context.fillStyle = '#fff';
-  context.textAlign = 'center';
-  context.font = '600 64px Lora, serif';
-  context.fillText(name, 540, 1180, 960);
-  return canvas;
-}

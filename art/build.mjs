@@ -6,6 +6,7 @@ import { favicon, lockup } from './logo.js';
 const here = new URL('./', import.meta.url);
 const out = new URL('../src/gifts/snow-globe/art/', here);
 const MAX_SCENE_BYTES = 112 * 1024;
+const MAX_PRESENT_BYTES = 68 * 1024;
 mkdirSync(out, { recursive: true });
 
 const browser = await chromium.launch();
@@ -27,7 +28,7 @@ await page.route('http://art.test/**', (route) => {
 });
 await page.goto('http://art.test/');
 
-const pictures = await page.evaluate(async (limit) => {
+const pictures = await page.evaluate(async ([limit, presentLimit]) => {
   const load = (path) => import(`http://art.test/${path}`);
   const { createPainter } = await load('paint.js');
   const { base, finishes, BASE_SIZE } = await load('base.js');
@@ -47,6 +48,24 @@ const pictures = await page.evaluate(async (limit) => {
     thumb.getContext('2d').drawImage(canvas, 0, 0, 240, 240);
     files[`${name}-thumb`] = webp(thumb, 0.8);
   }
+  // Presents are shown small, so they are saved smaller than the scenes.
+  for (const [name, paint] of Object.entries((await load('presents.js')).presents)) {
+    const canvas = document.createElement('canvas');
+    const painter = createPainter(canvas);
+    paint(painter);
+    painter.finish();
+    const scaled = (size) => {
+      const copy = document.createElement('canvas');
+      copy.width = copy.height = size;
+      copy.getContext('2d').drawImage(canvas, 0, 0, size, size);
+      return copy;
+    };
+    const full = scaled(720);
+    let quality = 0.86;
+    while ((webp(full, quality).length * 3) / 4 > presentLimit && quality > 0.4) quality -= 0.03;
+    files[`keep-${name}`] = webp(full, quality);
+    files[`keep-${name}-thumb`] = webp(scaled(200), 0.8);
+  }
   for (const [name, finish] of Object.entries(finishes)) {
     const canvas = document.createElement('canvas');
     const painter = createPainter(canvas, ...BASE_SIZE);
@@ -54,7 +73,7 @@ const pictures = await page.evaluate(async (limit) => {
     files[`base-${name}`] = webp(canvas, 0.85);
   }
   return files;
-}, MAX_SCENE_BYTES);
+}, [MAX_SCENE_BYTES, MAX_PRESENT_BYTES]);
 await browser.close();
 
 for (const [name, data] of Object.entries(pictures)) {

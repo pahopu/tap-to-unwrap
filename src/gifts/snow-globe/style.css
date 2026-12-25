@@ -14,7 +14,9 @@
 .for { overflow-wrap: anywhere; }
 .for #who { color: var(--accent); }
 
+/* Dragging the gift never scrolls the page; pinch zoom still works (where it is not known, `none` holds). */
 .globe-wrap { display: flex; flex-direction: column; align-items: center; width: var(--globe); }
+.globe-wrap, .globe, .stand { touch-action: none; touch-action: pinch-zoom; }
 
 .globe {
   position: relative;
@@ -27,9 +29,6 @@
   border-radius: 50%;
   background: #171c4a;
   cursor: grab;
-  touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
   box-shadow: 0 0 3rem #7fb4ff55, 0 1.5rem 3rem #00000066;
 }
@@ -93,16 +92,68 @@
   scroll-margin: 1.5rem;
   overflow-wrap: anywhere;
 }
-.flake { margin: 0.5rem auto 0; width: 10rem; }
-.flake #flake { padding: 0.5rem; background: radial-gradient(circle, #33578f, #13234c); border-radius: 50%; }
-.flake svg { display: block; width: 100%; height: auto; }
-.flake figcaption { margin-top: 0.5rem; font-size: 0.8rem; color: #6b5a48; }
+.keepsake { margin: 0.5rem auto 0; width: 13rem; max-width: 100%; }
+.keepsake #keepsake { aspect-ratio: 1; overflow: hidden; background: radial-gradient(circle, #33578f, #13234c); border-radius: 50%; }
+.keepsake #keepsake > * { display: block; width: 100%; height: 100%; }
+.keepsake[data-kind='flake'] { width: 10rem; }
+.keepsake[data-kind='flake'] #keepsake { padding: 0.5rem; }
+.keepsake[data-kind='draw'] { width: 17rem; }
+.keepsake[data-kind='draw'] #keepsake { border-radius: 1rem; }
+.keepsake figcaption { margin-top: 0.5rem; font-size: 0.85rem; color: #6b5a48; }
+/* Strokes appear one after another, in the order they were drawn. */
+.waiting path { opacity: 0; }
+.drawing-in path { stroke-dasharray: 1 1; animation: draw-in var(--time) var(--delay) linear both; }
+@keyframes draw-in {
+  0% { stroke-dashoffset: 1; opacity: 0; }
+  1% { opacity: 1; }
+  100% { stroke-dashoffset: 0; opacity: 1; }
+}
+
+/* The keepsake choice, on the create page: as many to a row as have room for their names. */
+.choices:has(input[name='keepsake']) { grid-template-columns: repeat(auto-fill, minmax(4.5rem, 1fr)); gap: 0.25rem; }
+.choices:has(input[name='keepsake']) .choice { padding: 0.35rem 0; font-size: 0.72rem; overflow-wrap: anywhere; }
+.choice input[name='keepsake'] + .picture { aspect-ratio: 1; max-width: 5rem; overflow: hidden; border-radius: 50%; background: radial-gradient(circle, #33578f, #13234c); }
+.choice input:is([value='flake'], [value='draw']) + .picture { padding: 8%; }
+
+/* The drawing pad. It takes the whole touch, so the page is scrolled from around it. */
+.draw { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; }
+.draw-label { margin: 0; font-size: 0.9rem; color: var(--muted); text-align: center; }
+.pad {
+  width: min(100%, 20rem, 70dvh);
+  aspect-ratio: 1;
+  overflow: hidden;
+  background: radial-gradient(circle, #33578f, #13234c);
+  border: 2px dashed var(--line);
+  border-radius: 1rem;
+  cursor: crosshair;
+  touch-action: none;
+  touch-action: pinch-zoom;
+}
+.pad svg { display: block; width: 100%; height: 100%; }
+.meter { display: flex; align-items: center; gap: 0.5rem; width: min(100%, 20rem); font-size: 0.8rem; color: var(--muted); }
+.meter progress { flex: 1; min-width: 0; height: 0.5rem; accent-color: var(--accent); }
+.meter .counter { margin: 0; min-width: 2.75rem; }
+.draw-status { margin: 0; font-size: 0.85rem; color: var(--accent); text-align: center; }
+.draw-status:empty { display: none; }
+.draw .row { width: min(100%, 20rem); }
+.draw .row > * { flex-basis: 5rem; padding-inline: 0.5rem; }
+.draw [aria-disabled='true'] { opacity: 0.45; cursor: default; }
+
 .card .button { color: #2b2118; border-color: #bda988; background: transparent; }
 .card .button.primary { color: #fff; background: var(--action, #a92f36); border-color: var(--action, #a92f36); }
 .card :focus-visible { outline-color: #2b2118; }
 
 @keyframes appear {
   from { opacity: 0; transform: translateY(1rem); }
+}
+
+/* A phone on its side: a smaller globe and title, so the whole globe is on screen. */
+@media (max-height: 30rem) {
+  .globe-stage { --globe: min(86vw, 26rem, 44dvh); }
+  .globe-stage .for { margin: 0; font-size: 1.2rem; }
+  .globe-stage .hint { margin: 0.25rem 0; }
+  [data-state='open'] { --globe: min(64vw, 18rem, 34dvh); }
+  :root[data-page='gift'] .topbar { padding-block: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {

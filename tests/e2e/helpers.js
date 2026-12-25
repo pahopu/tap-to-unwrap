@@ -33,3 +33,27 @@ export async function expectOpened(page, message) {
   await expect(page.locator('#text')).toBeVisible();
   expect(await page.locator('#text').textContent()).toBe(message);
 }
+
+export const keepsakes = ['flake', 'cocoa', 'mittens', 'house', 'musicbox', 'flowers', 'draw'];
+
+// Draws on the pad with the mouse. Points are fractions of the pad's size.
+export async function draw(page, strokes) {
+  const pad = page.locator('#pad');
+  await pad.evaluate((element) => element.scrollIntoView({ block: 'center' }));
+  const box = await pad.boundingBox();
+  const at = ([x, y]) => [box.x + x * box.width, box.y + y * box.height];
+  for (const [first, ...rest] of strokes) {
+    await page.mouse.move(...at(first));
+    await page.mouse.down();
+    for (const point of rest) await page.mouse.move(...at(point), { steps: 3 });
+    await page.mouse.up();
+  }
+}
+
+export const doodle = [
+  [[0.5, 0.3], [0.7, 0.2], [0.85, 0.35], [0.5, 0.75], [0.15, 0.35], [0.3, 0.2], [0.5, 0.3]],
+  [[0.2, 0.85], [0.8, 0.85]],
+  [[0.5, 0.92]],
+];
+
+export const paths = (locator) => locator.locator('path').evaluateAll((all) => all.map((path) => path.getAttribute('d')));

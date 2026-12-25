@@ -1,5 +1,5 @@
 import { canvasBlob, downloadBlob, html, setTheme } from '../shared/dom.js';
-import { onLanguageChange, setText, suggestions, translate } from '../shared/i18n.js';
+import { onLanguageChange, setText, suggestions, t, translate } from '../shared/i18n.js';
 import { shareUrl } from '../shared/link.js';
 import { drawQr } from '../shared/qr.js';
 import { defaultGift as gift } from '../gifts/registry.js';
@@ -13,15 +13,21 @@ export function createPage(app) {
         <form id="form" class="panel" novalidate>
           <div id="choices"></div>
           <label for="name" data-i18n="create.name"></label>
-          <input id="name" maxlength="${gift.limits.name}" autocomplete="off" data-i18n-attr="placeholder:create.namePlaceholder" />
+          <input id="name" maxlength="${gift.limits.name}" autocomplete="off" enterkeyhint="next" data-i18n-attr="placeholder:create.namePlaceholder" />
           <label for="message" data-i18n="create.message"></label>
           <textarea id="message" rows="5" maxlength="${gift.limits.message}" data-i18n-attr="placeholder:create.messagePlaceholder" aria-describedby="privacy"></textarea>
           <p class="counter" id="counter" aria-hidden="true"></p>
-          <p class="suggest-title" data-i18n="create.suggestions"></p>
-          <div class="suggestions" id="suggestions"></div>
+          <p class="sr-only" id="left" role="status"></p>
+          <details class="suggest">
+            <summary data-i18n="create.suggestions"></summary>
+            <div class="suggestions" id="suggestions"></div>
+          </details>
+          <div id="extras"></div>
           <p class="notice" id="privacy" data-i18n="create.privacy"></p>
-          <p class="error" id="error" role="alert"></p>
-          <button class="button primary" type="submit" data-i18n="create.preview"></button>
+          <div class="submit-bar">
+            <p class="error" id="error" role="alert"></p>
+            <button class="button primary" type="submit" data-i18n="create.preview"></button>
+          </div>
         </form>
 
         <section class="panel share" id="share" hidden aria-labelledby="share-title">
@@ -35,6 +41,7 @@ export function createPage(app) {
           </div>
           <p class="status" id="status" role="status"></p>
           <canvas id="qr" role="img" data-i18n-attr="aria-label:share.qrLabel"></canvas>
+          <p class="notice" id="dense" data-i18n="share.dense" hidden></p>
           <button type="button" class="button" id="download-qr" data-i18n="share.downloadQr"></button>
         </section>
 
@@ -61,11 +68,11 @@ export function createPage(app) {
   let url = '';
 
   // Whatever the gift lets the sender pick (scene, base…) becomes a row of pictures.
-  for (const { name: field, label, values, fallback } of gift.choices) {
+  for (const { name: field, label, values, fallback, columns, after } of gift.choices) {
     const group = html(`
       <fieldset>
         <legend data-i18n="${label}"></legend>
-        <div class="choices" style="--columns: ${values.length}"></div>
+        <div class="choices" style="--columns: ${columns ?? values.length}"></div>
       </fieldset>
     `).firstElementChild;
     for (const value of values) {
@@ -79,9 +86,26 @@ export function createPage(app) {
         `),
       );
     }
-    $('choices').append(group);
+    // Choices about what comes after the message sit after it in the form too.
+    $(after ? 'extras' : 'choices').append(group);
     form.elements[field].value = fallback ?? values[0];
   }
+
+  // The snowflake's picture is made from the name, so it follows what is typed.
+  const flake = form.querySelector('input[value=flake] + .picture');
+  const paintFlake = () => {
+    if (flake) flake.innerHTML = gift.picture('keepsake', 'flake', { n: name.value });
+  };
+
+  const editor = gift.editor?.create(() => invalidate());
+  const editing = () => editor && form.elements[gift.editor.field].value === gift.editor.value;
+  if (editor) $('extras').append(editor.element);
+  const showEditor = () => {
+    if (editor) editor.element.hidden = !editing();
+  };
+
+  // Stray control characters from a paste would bloat the link; line breaks and tabs stay.
+  const clean = (text) => text.replace(/[\u0000-\u0008\u000b-\u001f\u007f]|\p{Surrogate}/gu, '').trim();
 
   // Defaults are left out, so the link stays short and matches links made before the choice existed.
   const draft = () => {
@@ -90,12 +114,15 @@ export function createPage(app) {
       const value = form.elements[field].value;
       if (value !== fallback) data[key] = value;
     }
-    return { ...data, n: name.value.trim(), m: message.value.trim() };
+    return { ...data, n: clean(name.value), m: clean(message.value) };
   };
   const paint = () => setTheme(gift.theme(draft()));
 
   function updateCounter() {
     $('counter').textContent = `${message.value.length}/${gift.limits.message}`;
+    // Screen readers only hear about the limit when it is close.
+    const left = gift.limits.message - message.value.length;
+    $('left').textContent = left <= 20 ? `${left} ${t('create.left')}` : '';
   }
 
   // Any edit makes the previewed link stale.
@@ -104,7 +131,17 @@ export function createPage(app) {
     url = '';
     $('error').textContent = '';
     delete $('error').dataset.i18n;
+    markInvalid();
     updateCounter();
+  }
+
+  function markInvalid(field) {
+    for (const input of [name, message]) {
+      input.toggleAttribute('aria-invalid', input === field);
+      const described = [input === message && 'privacy', input === field && 'error'].filter(Boolean).join(' ');
+      if (described) input.setAttribute('aria-describedby', described);
+      else input.removeAttribute('aria-describedby');
+    }
   }
 
   // A suggestion replaces an empty box or another suggestion, but is added after the sender's own words.
@@ -120,6 +157,7 @@ export function createPage(app) {
     suggested = own ? '' : text;
     invalidate();
     message.focus();
+    message.scrollIntoView({ block: 'nearest' });
   }
 
   function renderSuggestions() {
@@ -144,6 +182,14 @@ export function createPage(app) {
   form.addEventListener('input', () => {
     invalidate();
     paint();
+    paintFlake();
+    showEditor();
+  });
+  // Return on the name moves on to the message instead of trying to send.
+  name.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' || event.isComposing) return;
+    event.preventDefault();
+    message.focus();
   });
   form.addEventListener('submit', (event) => {
     event.preventDefault();
@@ -151,10 +197,18 @@ export function createPage(app) {
     const missing = !data.n ? name : !data.m ? message : null;
     if (missing) {
       setText($('error'), missing === name ? 'create.needName' : 'create.needMessage');
+      markInvalid(missing);
       missing.focus();
       return;
     }
-    url = shareUrl(gift.id, data);
+    const extra = editing() ? editor.encode() : undefined;
+    if (extra === '') {
+      setText($('error'), editor.missing);
+      editor.element.scrollIntoView({ block: 'center' });
+      editor.focus();
+      return;
+    }
+    url = shareUrl(gift.id, data, extra);
     const frame = document.createElement('iframe');
     frame.src = url;
     frame.allow = 'accelerometer; gyroscope';
@@ -172,12 +226,15 @@ export function createPage(app) {
   $('confirm').addEventListener('click', () => {
     closePreview();
     $('link').value = url;
-    drawQr($('qr'), url);
+    // Beyond this a phone camera struggles to read the code off a screen.
+    $('dense').hidden = drawQr($('qr'), url) <= 125;
     $('status').textContent = '';
     delete $('status').dataset.i18n;
     share.hidden = false;
-    $('share-title').focus();
+    share.scrollIntoView({ block: 'start' });
+    $('share-title').focus({ preventScroll: true });
   });
+  $('link').addEventListener('focus', () => $('link').select());
 
   $('copy').addEventListener('click', async () => {
     try {
@@ -194,16 +251,64 @@ export function createPage(app) {
     downloadBlob(await canvasBlob($('qr')), 'tap-to-unwrap-qr.png');
   });
 
+  // The header stays with the sender down the long form; it gets a backdrop once it floats.
+  const topbar = document.querySelector('.topbar');
+  const onScroll = () => topbar.classList.toggle('stuck', window.scrollY > 4);
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+  // The logo would reload this page and throw the gift away, so here it only goes to the top.
+  const brand = document.getElementById('brand');
+  const toTop = (event) => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+    event.preventDefault();
+    window.scrollTo(0, 0);
+  };
+  brand.addEventListener('click', toTop);
+
+  // Safari ignores scroll-padding when the keyboard moves the focus, so clear the two bars by hand.
+  let tabbing = false;
+  const onKey = (event) => {
+    tabbing ||= event.key === 'Tab';
+  };
+  const onPointer = () => {
+    tabbing = false;
+  };
+  const bar = form.querySelector('.submit-bar');
+  const onFocus = ({ target }) => {
+    if (!tabbing || bar.contains(target)) return;
+    requestAnimationFrame(() => {
+      const box = (target.type === 'radio' ? target.closest('label') : target).getBoundingClientRect();
+      const top = topbar.getBoundingClientRect().bottom + 8;
+      const floating = getComputedStyle(bar).position === 'sticky';
+      const bottom = (floating ? bar.getBoundingClientRect().top : window.innerHeight) - 8;
+      if (box.top < top) window.scrollBy(0, box.top - top);
+      else if (box.bottom > bottom) window.scrollBy(0, Math.min(box.bottom - bottom, box.top - top));
+    });
+  };
+  document.addEventListener('keydown', onKey);
+  document.addEventListener('pointerdown', onPointer);
+  form.addEventListener('focusin', onFocus);
+
   const onMessage = (event) => {
     if (event.origin === location.origin && event.data === 'close-preview') closePreview();
   };
   window.addEventListener('message', onMessage);
-  const stopListening = onLanguageChange(renderSuggestions);
+  const stopListening = onLanguageChange(() => {
+    renderSuggestions();
+    updateCounter();
+  });
   renderSuggestions();
   updateCounter();
   paint();
+  paintFlake();
+  showEditor();
 
   return () => {
+    window.removeEventListener('scroll', onScroll);
+    brand.removeEventListener('click', toTop);
+    document.removeEventListener('keydown', onKey);
+    document.removeEventListener('pointerdown', onPointer);
+    topbar.classList.remove('stuck');
     window.removeEventListener('message', onMessage);
     stopListening();
   };

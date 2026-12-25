@@ -82,6 +82,11 @@ for (const code of ['en', 'vi']) {
 
     await page.locator('button[type=submit]').click();
     expect(await untranslated(page, code)).toEqual([]);
+    await page.locator('.choice:has(input[value=draw])').click();
+    await fillForm(page, sample);
+    await page.locator('button[type=submit]').click();
+    expect(await untranslated(page, code)).toEqual([]);
+    await page.locator('.choice:has(input[value=flake])').click();
 
     await fillForm(page, sample);
     await page.locator('button[type=submit]').click();

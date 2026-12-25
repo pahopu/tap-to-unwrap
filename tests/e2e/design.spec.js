@@ -150,6 +150,7 @@ for (const scene of scenes) {
     };
     await page.goto('./');
     await page.locator(`.choice:has(input[value=${scene}])`).click();
+    await page.locator('.suggest summary').click();
     await passes();
     await page.locator('button[type=submit]').click();
     await expect(page.locator('#error')).not.toBeEmpty();
@@ -160,6 +161,10 @@ for (const scene of scenes) {
     await page.locator('#confirm').click();
     await page.locator('#copy').click();
     await expect(page.locator('#status')).not.toBeEmpty();
+    await passes();
+    await page.locator('.choice:has(input[value=draw])').click();
+    await page.locator('button[type=submit]').click();
+    await expect(page.locator('#error')).not.toBeEmpty();
     await passes();
 
     await page.goto(`./${hashFor({ ...sample, s: scene })}`);

@@ -2,8 +2,11 @@ import './style.css';
 import { canvasBlob, downloadBlob, html, prefersReducedMotion } from '../../shared/dom.js';
 import { setText } from '../../shared/i18n.js';
 import { createParticles } from '../../shared/particles.js';
-import { snowflakeImage, snowflakeSvg } from './snowflake.js';
+import { decodeDrawing } from './drawing.js';
+import { createDrawPad } from './drawpad.js';
+import { keepsakeImage, keepsakeMarkup, keepsakes, presents } from './keepsake.js';
 import { watchShake } from './shake.js';
+import { snowflakeSvg } from './snowflake.js';
 
 // Painted by `npm run art`; only the pictures a page shows are downloaded.
 const files = import.meta.glob('./art/*.webp', { eager: true, query: '?url', import: 'default' });
@@ -12,18 +15,39 @@ const art = (name) => files[`./art/${name}.webp`];
 const scenes = ['village', 'hanoi', 'cat'];
 const bases = ['walnut', 'lacquer', 'brass', 'celadon'];
 const limits = { name: 40, message: 300 };
+const pencil =
+  '<svg viewBox="0 0 64 64" fill="none" stroke="#fdf3dc" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M16 48l3-11 22-22 8 8-22 22zM36 20l8 8"/><path d="M14 56c8-6 14 3 22-1s9-4 14-2"/></svg>';
 
 const isText = (value, max) => typeof value === 'string' && value.trim() !== '' && value.length <= max;
 
 // Link data is untrusted: accept only the exact shape this gift writes.
-function parse(data) {
-  // Links made before there was a choice of base have none: they keep the walnut one.
-  const { s, b = 'walnut', n, m } = data ?? {};
-  if (!scenes.includes(s) || !bases.includes(b) || !isText(n, limits.name) || !isText(m, limits.message)) return null;
-  return { s, b, n, m };
+function parse(data, extra) {
+  // Links made before there was a choice of base or keepsake have none: walnut and the snowflake.
+  const { s, b = 'walnut', k = 'flake', n, m } = data ?? {};
+  if (!scenes.includes(s) || !bases.includes(b) || !keepsakes.includes(k) || !isText(n, limits.name) || !isText(m, limits.message)) return null;
+  // A drawing travels beside the data, and only a drawing keepsake has one.
+  const strokes = k === 'draw' ? decodeDrawing(extra) : null;
+  if (k === 'draw' ? !strokes : extra !== undefined) return null;
+  return { s, b, k, n, m, strokes };
 }
 
-function mount(container, { s, b, n, m }, { sendBackUrl, onSendBack }) {
+// A drawing draws itself once it is on screen. With Reduce motion it is simply there.
+function animateDrawing(holder, reducedMotion) {
+  if (reducedMotion) return () => {};
+  holder.classList.add('waiting');
+  const observer = new IntersectionObserver(
+    ([entry]) => {
+      if (!entry.isIntersecting) return;
+      observer.disconnect();
+      holder.classList.replace('waiting', 'drawing-in');
+    },
+    { threshold: 0.6 },
+  );
+  observer.observe(holder);
+  return () => observer.disconnect();
+}
+
+function mount(container, { s, b, k, n, m, strokes }, { sendBackUrl, onSendBack }) {
   const reducedMotion = prefersReducedMotion();
   container.append(
     html(`
@@ -31,22 +55,22 @@ function mount(container, { s, b, n, m }, { sendBackUrl, onSendBack }) {
         <h1 class="for"><span data-i18n="snow-globe.for"></span> <span id="who"></span></h1>
         <div class="globe-wrap">
           <button type="button" class="globe" data-i18n-attr="aria-label:snow-globe.globeLabel">
-            <span class="scene"><img src="${art(s)}" alt="" /></span>
+            <span class="scene"><img src="${art(s)}" alt="" draggable="false" /></span>
             <canvas aria-hidden="true"></canvas>
             <span class="glass" aria-hidden="true"></span>
           </button>
-          <img class="stand" src="${art(`base-${b}`)}" alt="" />
+          <img class="stand" src="${art(`base-${b}`)}" alt="" draggable="false" />
         </div>
         <p class="hint" id="hint" role="status"></p>
         <button type="button" class="button" id="motion" data-i18n="snow-globe.enableShake" hidden></button>
         <article class="card" id="card" hidden tabindex="-1">
           <p class="message" id="text"></p>
-          <figure class="flake">
-            <div id="flake"></div>
-            <figcaption data-i18n="snow-globe.flakeCaption"></figcaption>
+          <figure class="keepsake">
+            <div id="keepsake" role="img"></div>
+            <figcaption data-i18n="snow-globe.caption.${k}"></figcaption>
           </figure>
-          <button type="button" class="button" id="download" data-i18n="snow-globe.downloadFlake"></button>
-          <a class="button primary" id="send-back" data-i18n="snow-globe.sendBack"></a>
+          <button type="button" class="button" id="download" data-i18n="snow-globe.save.${k}"></button>
+          <a class="button primary" id="send-back" draggable="false" data-i18n="snow-globe.sendBack"></a>
         </article>
       </div>
     `),
@@ -59,16 +83,26 @@ function mount(container, { s, b, n, m }, { sendBackUrl, onSendBack }) {
   const hint = $('#hint');
   $('#who').textContent = n;
   $('#text').textContent = m;
-  $('#flake').innerHTML = snowflakeSvg(n);
+  const keepsake = $('#keepsake');
+  const extras = { name: n, strokes, art };
+  keepsake.parentElement.dataset.kind = k;
+  keepsake.dataset.i18nAttr = `aria-label:snow-globe.caption.${k}`;
+  // A painting is only fetched once the gift is opened.
+  let stopDrawing = () => {};
+  const reveal = () => {
+    keepsake.innerHTML = keepsakeMarkup(k, extras);
+    if (k === 'draw') stopDrawing = animateDrawing(keepsake, reducedMotion);
+  };
   $('#send-back').href = sendBackUrl;
   $('#send-back').addEventListener('click', onSendBack);
   $('#download').addEventListener('click', async () => {
-    downloadBlob(await canvasBlob(await snowflakeImage(n)), 'snowflake.png');
+    downloadBlob(await canvasBlob(await keepsakeImage(k, extras)), `${k === 'flake' ? 'snowflake' : k === 'draw' ? 'drawing' : k}.png`);
   });
 
   function open() {
     if (stage.dataset.state === 'open') return;
     stage.dataset.state = 'open';
+    reveal();
     card.hidden = false;
     hint.hidden = true;
     $('#motion').hidden = true;
@@ -89,6 +123,8 @@ function mount(container, { s, b, n, m }, { sendBackUrl, onSendBack }) {
 
   // Taps and Enter/Space arrive as clicks; dragging is followed separately.
   globe.addEventListener('click', () => stir(1));
+  // A mouse drag that starts on the gift must not sweep up the text around it.
+  $('.globe-wrap').addEventListener('mousedown', (event) => event.preventDefault());
   let last = null;
   globe.addEventListener('pointerdown', (event) => {
     last = { x: event.clientX, y: event.clientY };
@@ -123,6 +159,7 @@ function mount(container, { s, b, n, m }, { sendBackUrl, onSendBack }) {
   });
 
   return () => {
+    stopDrawing();
     stopShake();
     particles.destroy();
     window.removeEventListener('pointerup', endDrag);
@@ -135,8 +172,16 @@ export default {
   choices: [
     { key: 's', name: 'scene', label: 'create.scene', values: scenes },
     { key: 'b', name: 'base', label: 'snow-globe.base', values: bases, fallback: 'walnut' },
+    { key: 'k', name: 'keepsake', label: 'create.keepsake', values: keepsakes, fallback: 'flake', columns: 4, after: true },
   ],
-  picture: (field, value) => `<img src="${art(field === 'base' ? `base-${value}` : `${value}-thumb`)}" alt="" />`,
+  picture(field, value, { n = '' } = {}) {
+    if (value === 'flake') return snowflakeSvg(n);
+    if (value === 'draw') return pencil;
+    const file = field === 'base' ? `base-${value}` : presents.includes(value) ? `keep-${value}-thumb` : `${value}-thumb`;
+    return `<img src="${art(file)}" alt="" draggable="false" />`;
+  },
+  // The one choice with something of its own to fill in, sent in the link beside the data.
+  editor: { field: 'keepsake', value: 'draw', create: createDrawPad },
   theme: (data) => data.s,
   limits,
   parse,
