@@ -1,0 +1,48 @@
+/* What stands in for a gift's pictures. The bow and its sway are styled in index.html. */
+[data-art='loading'] > .art, [data-art='failed'] > .art { opacity: 0; }
+[data-art='in'] > .art { animation: art-in 0.6s ease both; }
+@keyframes art-in { from { opacity: 0; } }
+
+.wrapping {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+  pointer-events: none;
+  opacity: 0;
+  animation: arrive 0.4s ease 0.35s forwards;
+}
+/* The page was already showing its bow, so this one is there from the start. */
+:root[data-waited] .wrapping { opacity: 1; animation: none; }
+[data-art='in'] > .wrapping { transition: opacity 0.4s; opacity: 0 !important; animation: none; }
+[data-art='failed'] .on-its-way { visibility: hidden; }
+
+/* The shape of what is coming. */
+.parcel { position: relative; display: block; background: #ffffff14; border: 2px solid #ffffff38; }
+.parcel .bow { position: absolute; left: 50%; width: 45%; margin-left: -22.5%; }
+.wrapping[data-shape='globe'] { justify-content: flex-start; }
+.wrapping[data-shape='globe'] .parcel { width: 100%; aspect-ratio: 1; border-radius: 50%; }
+.wrapping[data-shape='globe'] .bow { top: 34%; }
+.wrapping[data-shape='envelope'] .parcel { width: 62%; aspect-ratio: 26 / 35; border-radius: 6cqw; background: #a92f36; border-color: #e9b552; }
+.wrapping[data-shape='envelope'] .bow { top: 28%; }
+
+/* A present under the message already sits on its own round sky, which is placeholder enough. */
+#keepsake { position: relative; }
+.keepsake #keepsake > .wrapping { display: flex; }
+.wrapping[data-shape='keepsake'] .parcel { width: 40%; aspect-ratio: 1; border-radius: 50%; border: 0; background: none; }
+.wrapping[data-shape='keepsake'] .bow { top: 18%; width: 100%; margin-left: -50%; }
+.wrapping[data-shape='keepsake'] .on-its-way { display: none; }
+.art-notice .row { width: 100%; }
+.art-notice { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; width: 100%; margin: 0.5rem 0; text-align: center; }
+.art-notice p { margin: 0; }
+.art-notice .row { justify-content: center; }
+.art-notice .row > * { flex: 0 1 auto; }
+
+@media (prefers-reduced-motion: reduce) {
+  [data-art='in'] > .wrapping { transition: none; }
+}

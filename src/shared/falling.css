@@ -1,0 +1,14 @@
+/* Small text on the page is a shade lighter while something passes behind it, to stay easy to read. */
+:root[data-theme][data-falling] { --muted: #e4eef4; }
+
+/* Buttons that are otherwise see-through close up, so nothing passes under their words. */
+:root[data-falling] :is(#motion, .motion, .art-notice .button) { background: var(--panel); }
+
+/* Behind everything on the page, above only its background, and never in the way of a finger. */
+.falling { position: fixed; inset: 0; z-index: -1; overflow: hidden; contain: strict; pointer-events: none; }
+.falling span { position: absolute; top: 0; width: 0; height: 100%; animation: fall linear infinite; transition: opacity 2s; }
+.falling b { position: absolute; top: -1rem; animation: sway ease-in-out infinite alternate; }
+.falling[data-calm] span:nth-child(even) { opacity: 0; }
+.falling[data-paused], .falling[data-paused] * { animation-play-state: paused; }
+@keyframes fall { to { transform: translateY(calc(100% + 2rem)); } }
+@keyframes sway { from { transform: translateX(-1.25rem) rotate(-40deg); } to { transform: translateX(1.25rem) rotate(50deg); } }

@@ -140,7 +140,8 @@ legend { margin-bottom: 0.5rem; padding: 0; }
 .choice:has(input:checked) { border-color: var(--accent); background: #ffffff12; }
 .choice:has(input:focus-visible) { outline: 3px solid var(--ink); outline-offset: 2px; }
 .picture { display: block; width: 100%; }
-.picture img { display: block; width: 100%; height: auto; }
+.picture img { display: block; width: 100%; height: auto; aspect-ratio: 1; }
+.picture img:not([data-loaded]) { background: #ffffff14; border-radius: 0.5rem; }
 .picture svg { display: block; width: 100%; height: auto; }
 
 input:not([type='radio']), textarea {

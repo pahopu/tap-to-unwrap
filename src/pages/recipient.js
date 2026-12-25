@@ -1,4 +1,5 @@
 import { inPreview, setTheme } from '../shared/dom.js';
+import { createFalling } from '../shared/falling.js';
 import { translate } from '../shared/i18n.js';
 import { countdown } from './countdown.js';
 
@@ -22,7 +23,14 @@ export function recipientPage(app, gift, data, opensAt = 0) {
   const early = opensAt > Date.now();
   let stopCountdown;
   let peek;
-  const cleanup = gift.mount(stage, data, { sendBackUrl: `${import.meta.env.BASE_URL}#new/${gift.id}`, onSendBack, locked: early, onPeek: () => peek?.() });
+  const falling = gift.falling && createFalling(gift.falling);
+  const cleanup = gift.mount(stage, data, {
+    sendBackUrl: `${import.meta.env.BASE_URL}#new/${gift.id}`,
+    onSendBack,
+    locked: early,
+    onPeek: () => peek?.(),
+    onOpen: () => falling?.calm(),
+  });
   translate(stage);
   if (early) {
     ({ stop: stopCountdown, peek } = countdown(stage.querySelector('.hint'), {
@@ -34,6 +42,7 @@ export function recipientPage(app, gift, data, opensAt = 0) {
 
   return () => {
     stopCountdown?.();
+    falling?.destroy();
     cleanup();
   };
 }

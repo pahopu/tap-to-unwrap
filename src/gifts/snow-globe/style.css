@@ -3,6 +3,8 @@
 :root[data-theme='hanoi'] { --top: #54283f; --night: #1e0d19; --panel: #401e31; --line: #a3728a; --accent: #ffb566; --muted: #e6c7d3; --action: #9a2f38; }
 :root[data-theme='cat'] { --top: #20503f; --night: #0a211b; --panel: #183d30; --line: #6b9a88; --accent: #ffad96; --muted: #c0ddd0; --action: #1f6a4d; }
 .choice .picture img[src*='thumb'] { border-radius: 50%; }
+/* The stands are wide and low. */
+.choice .picture img[src*='base-'] { aspect-ratio: 24 / 5; }
 
 .globe-stage {
   --globe: min(86vw, 26rem, 54dvh);
@@ -104,6 +106,9 @@
 @keyframes flare { 0% { opacity: 0.2; } 25% { opacity: 0.85; } 100% { opacity: 0.25; } }
 /* It starts and ends clear, so nothing is left lying on the glass. */
 @keyframes glint { 0% { opacity: 0; transform: translateX(-60%); } 15%, 85% { opacity: 1; } 100% { opacity: 0; transform: translateX(60%); } }
+
+/* Behind the page: snow, faint enough that text over a flake stays easy to read. */
+.falling[data-kind='snow'] b { border-radius: 50%; background: radial-gradient(closest-side, #ffffff 40%, #ffffff00); opacity: 0.18; }
 
 /* Idle life. */
 .lamp {

@@ -1,6 +1,7 @@
 import './style.css';
 import { html, prefersReducedMotion, setOwnText } from '../../shared/dom.js';
 import { setText } from '../../shared/i18n.js';
+import { holdPictures } from '../../shared/loading.js';
 import { createParticles } from '../../shared/particles.js';
 import { decodeDrawing } from './drawing.js';
 import { createDrawPad } from './drawpad.js';
@@ -35,7 +36,7 @@ function parse(data, extra) {
 }
 
 // `locked` is the gift before its time: it can be played with, but holds no message and will not open.
-function mount(container, { s, b, k, n, m, strokes }, { sendBackUrl, onSendBack, locked = false, onPeek }) {
+function mount(container, { s, b, k, n, m, strokes }, { sendBackUrl, onSendBack, locked = false, onPeek, onOpen }) {
   const reducedMotion = prefersReducedMotion();
   container.append(
     html(`
@@ -51,7 +52,7 @@ function mount(container, { s, b, k, n, m, strokes }, { sendBackUrl, onSendBack,
             <span class="glint" aria-hidden="true"></span>
             <span class="glass" aria-hidden="true"></span>
           </button>
-          <img class="stand" src="${art(`base-${b}`)}" alt="" draggable="false" />
+          <img class="stand" src="${art(`base-${b}`)}" width="720" height="150" alt="" draggable="false" />
         </div>
         <p class="hint" id="hint" role="status"></p>
         <button type="button" class="button" id="motion" data-i18n="snow-globe.enableShake" hidden></button>
@@ -72,6 +73,18 @@ function mount(container, { s, b, k, n, m, strokes }, { sendBackUrl, onSendBack,
   const hint = $('#hint');
   setOwnText($('#who'), n);
   const keepsake = bindKeepsake(card, k, { name: n, strokes, art }, reducedMotion);
+  // The globe and its stand come in together; until then a wrapped shape stands in for them.
+  const waiting = holdPictures($('.globe-wrap'), {
+    art: [globe, $('.stand')],
+    shape: 'globe',
+    after: $('.globe-wrap'),
+    // Straight to the message, for when the pictures will not come.
+    onSkip: () => {
+      stage.dataset.state = 'stirring';
+      open();
+    },
+  });
+  waiting.allowSkip(!locked);
   // A tap or a key press shows the whole letter at once.
   let showAll = () => {};
   $('#send-back').href = sendBackUrl;
@@ -80,6 +93,8 @@ function mount(container, { s, b, k, n, m, strokes }, { sendBackUrl, onSendBack,
     // Only a stirred globe opens: snow still settling from before the unlock does not count.
     if (stage.dataset.state !== 'stirring') return;
     stage.dataset.state = 'open';
+    waiting.allowSkip(false);
+    onOpen?.();
     // A drawing starts once the words are all there, so the two never compete.
     keepsake.reveal({ later: true });
     card.hidden = false;
@@ -159,6 +174,7 @@ function mount(container, { s, b, k, n, m, strokes }, { sendBackUrl, onSendBack,
   // Also what turns a waiting gift into the real one, where it stands.
   function unlock() {
     locked = false;
+    waiting.allowSkip(true);
     setOwnText($('#text'), m);
     hint.hidden = false;
     // Only promise shaking once the device has shown it can.
@@ -180,6 +196,7 @@ function mount(container, { s, b, k, n, m, strokes }, { sendBackUrl, onSendBack,
 
   const cleanup = () => {
     watcher.disconnect();
+    waiting.stop();
     document.removeEventListener('visibilitychange', rest);
     keepsake.stop();
     stopShake();
@@ -211,6 +228,8 @@ export default {
   // The one choice with something of its own to fill in, sent in the link beside the data.
   editor: { field: 'keepsake', value: 'draw', create: createDrawPad },
   theme: (data) => data.s,
+  // What falls across the page behind it.
+  falling: { kind: 'snow', size: [6, 13], seconds: [18, 32] },
   limits,
   parse,
   mount,

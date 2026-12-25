@@ -3,6 +3,10 @@ export default {
   strings: {
     'common.title': 'tap-to-unwrap: a gift in a link',
     'common.language': 'Language',
+    'common.onItsWay': 'Your gift is on its way…',
+    'common.pictureFailed': 'The picture did not arrive.',
+    'common.retry': 'Try again',
+    'common.openAnyway': 'Open without the picture',
     'create.title': 'Send a little snow globe',
     'create.lead': 'Pick a scene, write a few words and get a link. They shake it, the snow settles, your message appears.',
     'create.scene': 'Scene',

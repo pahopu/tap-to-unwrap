@@ -11,13 +11,34 @@
     />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>tap-to-unwrap</title>
+    <style>
+      /* Shown while the page is on its way. It waits a moment first, so a quick visit never sees it. */
+      .boot { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; margin-top: 18vh; text-align: center; opacity: 0; animation: arrive 0.4s ease 0.35s forwards; }
+      .boot p { margin: 0; font-size: 0.9rem; }
+      .boot .later { opacity: 0; animation: arrive 0.4s ease 10s forwards; }
+      .bow { display: block; height: auto; overflow: visible; transform-origin: 50% 40%; animation: sway-bow 2.4s ease-in-out infinite; }
+      @keyframes arrive { to { opacity: 1; } }
+      @keyframes sway-bow { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg) scale(1.04); } }
+      @media (prefers-reduced-motion: reduce) { .bow { animation: none; } }
+    </style>
   </head>
   <body>
     <header class="topbar">
       <a class="brand" id="brand" href="./" draggable="false"><img src="/src/shared/logo.svg" alt="tap-to-unwrap" width="180" height="40" draggable="false" /></a>
       <div class="lang" id="lang" role="group" data-i18n-attr="aria-label:common.language"></div>
     </header>
-    <main id="app"></main>
+    <main id="app">
+      <div class="boot">
+        <svg class="bow" width="112" viewBox="0 0 100 64" fill="none" stroke="#ff7a59" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M50 28C36 4 8 4 10 24C12 42 36 40 50 28C64 4 92 4 90 24C88 42 64 40 50 28M48 32C42 44 36 52 24 60M52 32C58 44 66 50 78 58"/>
+          <circle cx="50" cy="28" r="6" fill="#ff7a59"/>
+        </svg>
+        <p lang="en">Your gift is on its way…</p>
+        <p lang="vi">Quà đang trên đường tới…</p>
+        <p class="later" lang="en">Still nothing? Reload the page.</p>
+        <p class="later" lang="vi">Chưa thấy gì? Hãy tải lại trang.</p>
+      </div>
+    </main>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

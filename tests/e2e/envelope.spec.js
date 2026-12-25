@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { hashFor, lettered, lowContrast, pictures } from './helpers.js';
+import { hashFor, lettered, lowContrast, pictures, settled } from './helpers.js';
 
 // Invented people only.
 const letter = { z: 'goat', n: 'Bé Thử Nghiệm', m: 'Năm mới an khang!\nĐường hoa đã nở, nhớ về sớm nhé — ạ ặ ữ ỹ ợ ễ.' };
@@ -9,7 +9,6 @@ const stage = (page) => page.locator('.envelope-stage');
 const state = (page, value) => expect(stage(page)).toHaveAttribute('data-state', value);
 const button = (page, part) => page.locator(`.hit-${part}`);
 const noOverflow = (page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-const settled = (page) => page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
 const transform = (page, part) => page.locator(`.${part}`).first().evaluate((element) => element.style.transform);
 
 async function expectMessage(page) {

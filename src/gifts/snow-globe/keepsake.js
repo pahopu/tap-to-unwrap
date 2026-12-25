@@ -1,5 +1,6 @@
 // What the recipient finds under the message, and the picture they can save of it.
 import { canvasBlob, downloadBlob } from '../../shared/dom.js';
+import { holdPictures } from '../../shared/loading.js';
 import { setText } from '../../shared/i18n.js';
 import { drawingSvg } from './drawing.js';
 import { snowflakeSvg } from './snowflake.js';
@@ -85,6 +86,7 @@ export function bindKeepsake(card, kind, extras, reducedMotion) {
   const holder = card.querySelector('#keepsake');
   let stop = () => {};
   const status = card.querySelector('.save-status');
+  let waiting;
   card.querySelector('#download').addEventListener('click', async () => {
     const file = { flake: 'snowflake', draw: 'drawing' }[kind] ?? kind;
     try {
@@ -98,7 +100,7 @@ export function bindKeepsake(card, kind, extras, reducedMotion) {
   // A painting that failed to arrive is asked for again once the network is back.
   const retry = () => {
     const image = holder.querySelector('img');
-    if (image?.complete && !image.naturalWidth) holder.innerHTML = keepsakeMarkup(kind, extras);
+    if (image?.complete && !image.naturalWidth) waiting?.retry();
   };
   window.addEventListener('online', retry);
   let ahead;
@@ -115,12 +117,17 @@ export function bindKeepsake(card, kind, extras, reducedMotion) {
     // With `later`, a drawing waits unseen until `draw` is called.
     reveal({ later = false } = {}) {
       holder.innerHTML = keepsakeMarkup(kind, extras);
+      // Only a painting has to be fetched.
+      if (presents.includes(kind)) {
+        waiting = holdPictures(holder, { art: [holder.firstElementChild], shape: 'keepsake', after: holder.nextElementSibling });
+      }
       if (!later) draw();
       else if (kind === 'draw' && !reducedMotion) holder.classList.add('waiting');
     },
     draw,
     stop: () => {
       stop();
+      waiting?.stop();
       window.removeEventListener('online', retry);
     },
   };

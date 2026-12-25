@@ -45,6 +45,9 @@
 .hit-letter { left: 26%; top: 17%; width: 48%; height: 30%; z-index: 9; border-radius: 2cqw; touch-action: none; cursor: grab; }
 .hit:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 
+/* Behind the page: peach petals, faint enough that text over one stays easy to read. */
+.falling[data-kind='petals'] b { border-radius: 90% 10% 70% 30% / 90% 30% 70% 10%; background: #ff9db2; opacity: 0.29; }
+
 .petals { position: absolute; inset: 0; z-index: 10; pointer-events: none; }
 .petals img { position: absolute; width: 7%; height: auto; }
 

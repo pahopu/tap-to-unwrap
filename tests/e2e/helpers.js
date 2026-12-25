@@ -32,6 +32,8 @@ export const lettered = (page) => expect(page.locator('html')).not.toHaveAttribu
 export const pictures = async (page) => {
   await lettered(page);
   await page.evaluate(() => Promise.all([...document.images].map((image) => image.decode())));
+  // And for any fade from the placeholder to have finished.
+  await expect(page.locator('[data-art]')).toHaveCount(0);
 };
 
 // Waits until the page has stopped scrolling, as after a smooth scroll.
@@ -102,10 +104,10 @@ export const moving = (page) =>
 
 // WCAG contrast of every visible piece of text against what is painted behind it. Where that
 // is the page gradient, both of its ends are tried and the worse one counts.
-export const lowContrast = async (page) => {
+export const lowContrast = async (page, { flake } = {}) => {
   await lettered(page);
   await settled(page);
-  return page.evaluate(async () => {
+  return page.evaluate(async (flake) => {
     const context = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
     const rgba = (color) => {
       context.clearRect(0, 0, 1, 1);
@@ -121,7 +123,9 @@ export const lowContrast = async (page) => {
     };
     const ratio = (a, b) => (Math.max(light(a), light(b)) + 0.05) / (Math.min(light(a), light(b)) + 0.05);
     const root = getComputedStyle(document.documentElement);
-    const pageEnds = ['--top', '--night'].map((name) => rgba(root.getPropertyValue(name)));
+    let pageEnds = ['--top', '--night'].map((name) => rgba(root.getPropertyValue(name)));
+    // Something falling behind the page: a flake of this colour and strength under the text.
+    if (flake) pageEnds = pageEnds.map((end) => over([...rgba(flake.color).slice(0, 3), flake.alpha], end));
     const backgrounds = (element) => {
       const layers = [];
       for (let node = element; node && node !== document.body; node = node.parentElement) {
@@ -142,7 +146,9 @@ export const lowContrast = async (page) => {
         checked++;
         const value = ratio(over([r, g, b, a * opacity], background), background);
         lowest = Math.min(lowest, value);
-        if (value < 4.5) failures.push(`${label}: ${value.toFixed(2)}`);
+        // With a flake behind it, headings are held to the bar WCAG sets for large text.
+        const bar = flake && parseFloat(getComputedStyle(element).fontSize) >= 24 ? 3 : 4.5;
+        if (value < bar) failures.push(`${label}: ${value.toFixed(2)}`);
       }
     };
     for (const element of document.querySelectorAll('body *')) {
@@ -159,5 +165,5 @@ export const lowContrast = async (page) => {
       }
     }
     return { checked, lowest, failures };
-  });
+  }, flake);
 };

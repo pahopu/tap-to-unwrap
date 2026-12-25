@@ -3,6 +3,7 @@ import './style.css';
 import { BOXES, HINGE, LETTER, SEAL_LIFT, SEAL_Y, STAGE } from '../../../art/envelope-layout.js';
 import { html, prefersReducedMotion, setOwnText } from '../../shared/dom.js';
 import { onLanguageChange, setText, t } from '../../shared/i18n.js';
+import { holdPictures } from '../../shared/loading.js';
 import { decodeDrawing } from '../snow-globe/drawing.js';
 import { createDrawPad } from '../snow-globe/drawpad.js';
 import { bindKeepsake, keepsakeCard, tetKeepsakes as keepsakes } from '../snow-globe/keepsake.js';
@@ -47,7 +48,7 @@ const place = (x, y, width, height) =>
 const layer = (name, box, file = name) => `<img class="${name}" src="${art(file)}" style="${place(...BOXES[box])}" alt="" draggable="false" />`;
 
 // `locked` is the gift before its time: it can be played with, but holds no message and will not open.
-function mount(container, { z, k, n, m, strokes }, { sendBackUrl, onSendBack, locked = false, onPeek }) {
+function mount(container, { z, k, n, m, strokes }, { sendBackUrl, onSendBack, locked = false, onPeek, onOpen }) {
   const reducedMotion = prefersReducedMotion();
   container.append(
     html(`
@@ -104,6 +105,21 @@ function mount(container, { z, k, n, m, strokes }, { sendBackUrl, onSendBack, lo
   greet();
   $('.send-back').href = sendBackUrl;
   $('.send-back').addEventListener('click', onSendBack);
+  // The painted layers come in together; until then a wrapped shape stands in for them.
+  const waiting = holdPictures(envelope, {
+    art: [stack],
+    shape: 'envelope',
+    after: envelope,
+    // Straight to the message, for when the pictures will not come.
+    onSkip: () => {
+      cancelAnimationFrame(frame);
+      stage.dataset.state = 'lifted';
+      setFlap(1);
+      sealButton.hidden = true;
+      open();
+    },
+  });
+  waiting.allowSkip(!locked);
 
   // 0 is shut, 1 is wide open. The seal moves with the finger and the flap's tip goes with it.
   let lifted = 0;
@@ -185,6 +201,8 @@ function mount(container, { z, k, n, m, strokes }, { sendBackUrl, onSendBack, lo
         stage.dataset.state = 'open';
         for (const element of [bodyButton, letterButton, hint, $('.motion')]) element.hidden = true;
       });
+      waiting.allowSkip(false);
+      onOpen?.();
       keepsake.reveal();
       note.hidden = false;
       note.focus({ preventScroll: true });
@@ -255,6 +273,7 @@ function mount(container, { z, k, n, m, strokes }, { sendBackUrl, onSendBack, lo
   // Also what turns a waiting gift into the real one, where it stands.
   function unlock() {
     locked = false;
+    waiting.allowSkip(true);
     setOwnText($('.message'), m);
     sealButton.hidden = false;
     hint.hidden = false;
@@ -279,6 +298,7 @@ function mount(container, { z, k, n, m, strokes }, { sendBackUrl, onSendBack, lo
 
   const cleanup = () => {
     cancelAnimationFrame(frame);
+    waiting.stop();
     stopShake();
     stopGreeting();
     keepsake.stop();
@@ -301,6 +321,8 @@ export default {
   picture: (field, value) => (value === 'draw' ? pencil : `<img src="${present(`keep-${value}-thumb`)}" alt="" draggable="false" />`),
   editor: { field: 'keepsake', value: 'draw', create: createDrawPad },
   theme: () => 'tet',
+  // What falls across the page behind it.
+  falling: { kind: 'petals', size: [11, 18], seconds: [16, 28] },
   limits,
   parse,
   mount,

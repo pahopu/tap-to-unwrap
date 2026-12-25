@@ -86,6 +86,10 @@ export function createPage(app, sendingBack) {
     `),
   );
 
+  // A picture tile keeps a quiet mark in its place until the picture is in.
+  const onLoad = ({ target }) => target.setAttribute('data-loaded', '');
+  app.addEventListener('load', onLoad, true);
+
   const $ = (id) => app.querySelector(`#${id}`);
   const form = $('form');
   const name = $('name');
@@ -477,6 +481,7 @@ export function createPage(app, sendingBack) {
   showDraft();
 
   return () => {
+    app.removeEventListener('load', onLoad, true);
     window.removeEventListener('scroll', onScroll);
     brand.removeEventListener('click', toTop);
     document.removeEventListener('keydown', onKey);

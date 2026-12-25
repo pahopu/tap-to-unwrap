@@ -3,6 +3,10 @@ export default {
   strings: {
     'common.title': 'tap-to-unwrap: món quà trong một đường link',
     'common.language': 'Ngôn ngữ',
+    'common.onItsWay': 'Quà đang trên đường tới…',
+    'common.pictureFailed': 'Hình chưa tải được.',
+    'common.retry': 'Thử lại',
+    'common.openAnyway': 'Mở mà không cần hình',
     'create.title': 'Gửi một quả cầu tuyết',
     'create.lead': 'Chọn một khung cảnh, viết vài dòng rồi lấy link. Người nhận lắc quả cầu, tuyết lắng xuống và lời nhắn hiện ra.',
     'create.scene': 'Khung cảnh',
