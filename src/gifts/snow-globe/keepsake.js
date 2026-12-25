@@ -27,7 +27,7 @@ const svgSource = (svg) => `data:image/svg+xml;charset=utf-8,${encodeURIComponen
 export async function keepsakeImage(kind, { name, strokes, art, sky: [top, bottom] = ['#0b1530', '#27477a'] }) {
   const painted = presents.includes(kind);
   const image = await load(painted ? art(`keep-${kind}`) : svgSource(kind === 'draw' ? drawingSvg(strokes) : snowflakeSvg(name)));
-  await document.fonts.load('600 64px Lora', name);
+  await document.fonts.load('72px "Patrick Hand"', name);
 
   const canvas = document.createElement('canvas');
   canvas.width = 1080;
@@ -48,7 +48,7 @@ export async function keepsakeImage(kind, { name, strokes, art, sky: [top, botto
   context.restore();
   context.fillStyle = '#fff';
   context.textAlign = 'center';
-  context.font = '600 64px Lora, serif';
+  context.font = '72px "Patrick Hand", system-ui, sans-serif';
   context.fillText(name, 540, 1180, 960);
   return canvas;
 }
@@ -86,11 +86,17 @@ export function bindKeepsake(card, kind, extras, reducedMotion) {
     const file = { flake: 'snowflake', draw: 'drawing' }[kind] ?? kind;
     downloadBlob(await canvasBlob(await keepsakeImage(kind, extras)), `${file}.png`);
   });
+  const draw = () => {
+    if (kind === 'draw') stop = animateDrawing(holder, reducedMotion);
+  };
   return {
-    reveal() {
+    // With `later`, a drawing waits unseen until `draw` is called.
+    reveal({ later = false } = {}) {
       holder.innerHTML = keepsakeMarkup(kind, extras);
-      if (kind === 'draw') stop = animateDrawing(holder, reducedMotion);
+      if (!later) draw();
+      else if (kind === 'draw' && !reducedMotion) holder.classList.add('waiting');
     },
+    draw,
     stop: () => stop(),
   };
 }

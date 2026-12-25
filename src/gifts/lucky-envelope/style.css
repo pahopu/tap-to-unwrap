@@ -2,7 +2,7 @@
 :root[data-theme='tet'] { --top: #245a47; --night: #0a211b; --panel: #183d30; --line: #6b9a88; --accent: #ffd27d; --muted: #c0ddd0; --action: #8c1f2e; }
 
 .envelope-stage { display: flex; flex-direction: column; align-items: center; text-align: center; }
-.envelope-stage :is(h1, .letter, .note) { font-family: 'Patrick Hand', 'Segoe Print', cursive; font-weight: 400; }
+.envelope-stage :is(h1, .letter, .note) { font-family: var(--hand); font-weight: 400; }
 .envelope-stage h1 { max-width: 100%; font-size: clamp(1.8rem, 8vw, 2.4rem); overflow-wrap: anywhere; }
 .envelope-stage h1 .who { color: var(--accent); }
 

@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import { PNG } from 'pngjs';
-import { doodle, draw, fillForm, lowContrast, paths, pictures, sample } from './helpers.js';
+import { doodle, draw, fillForm, lowContrast, paths, pictures, sample, settled } from './helpers.js';
 
 const TET = Date.parse('2027-02-06T00:00:00+07:00') / 1000;
 const data = (url) => JSON.parse(Buffer.from(url.split('#')[1].split('/')[2], 'base64url'));
@@ -100,7 +100,7 @@ for (const kind of ['blossom', 'flowers', 'draw']) {
     await expect(recipient.locator('#keepsake')).not.toHaveClass(/waiting/);
     if (drawn) expect(await paths(recipient.locator('#keepsake'))).toEqual(drawn);
     await pictures(recipient);
-    await recipient.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
+    await settled(recipient);
     expect((await lowContrast(recipient)).failures).toEqual([]);
     await recipient.locator('.note').screenshot({ path: `screenshots/envelope/${testInfo.project.name}-card-${kind}.png` });
 

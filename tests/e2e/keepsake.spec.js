@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import jsQR from 'jsqr';
 import { PNG } from 'pngjs';
-import { doodle, draw, expectOpened, fillForm, hashFor, keepsakes, paths, pictures, sample } from './helpers.js';
+import { doodle, draw, expectOpened, fillForm, hashFor, keepsakes, moving, paths, pictures, sample, settled } from './helpers.js';
 
 const fileName = { flake: 'snowflake.png', draw: 'drawing.png' };
 const pick = (page, kind) => page.locator(`.choice:has(input[value=${kind}])`).click();
@@ -12,7 +12,6 @@ const open = async (page) => {
   await page.locator('.globe').click();
   await expectOpened(page, sample.m);
 };
-const settled = (page) => page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
 
 async function getLink(page) {
   await page.locator('button[type=submit]').click();
@@ -190,7 +189,7 @@ test.describe('with Reduce motion', () => {
     await page.goto(`./${hashFor({ ...sample, k: 'draw' })}/${segment([2, 10, 10, 200, 200])}`);
     await open(page);
     await expect(page.locator('#keepsake path')).toHaveCSS('opacity', '1');
-    expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+    expect(await moving(page)).toEqual([]);
   });
 });
 

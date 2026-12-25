@@ -1,5 +1,4 @@
 // A Tet lucky envelope: shake it, swipe the seal up to lift the flap, draw the letter out.
-import '@fontsource/patrick-hand/400.css';
 import './style.css';
 import { BOXES, HINGE, LETTER, SEAL_LIFT, SEAL_Y, STAGE } from '../../../art/envelope-layout.js';
 import { html, prefersReducedMotion } from '../../shared/dom.js';
@@ -38,7 +37,8 @@ function parse(data, extra) {
   // A drawing travels beside the data, and only a drawing keepsake has one.
   const strokes = k === 'draw' ? decodeDrawing(extra) : null;
   if (k === 'draw' ? !strokes : extra !== undefined) return null;
-  return { z, k, n, m, strokes };
+  // One Unicode form for display: the font has whole Vietnamese letters, not every separate mark.
+  return { z, k, n: n.normalize('NFC'), m: m.normalize('NFC'), strokes };
 }
 
 const percent = (value, whole) => `${(value / whole) * 100}%`;
@@ -249,8 +249,7 @@ function mount(container, { z, k, n, m, strokes }, { sendBackUrl, onSendBack, lo
   // Also what turns a waiting gift into the real one, where it stands.
   function unlock() {
     locked = false;
-    // Some keyboards send accents as separate marks; joined up, the handwriting font has them all.
-    $('.message').textContent = m.normalize('NFC');
+    $('.message').textContent = m;
     sealButton.hidden = false;
     hint.hidden = false;
     // Only promise shaking once the device has shown it can.

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { hashFor, lowContrast, sample, stage } from './helpers.js';
+import { hashFor, lowContrast, moving, sample, settled, stage } from './helpers.js';
 
 // Midnight in Vietnam as Tết 2027 begins, written out here rather than taken from the app.
 const TET = Date.UTC(2027, 1, 5, 17, 0, 0);
@@ -80,7 +80,7 @@ for (const [gift, id, url, stageOf, touch, picture, text] of gifts) {
     await expect(page.locator(stageOf)).toHaveAttribute('data-state', 'closed');
 
     // Let the playful wobble finish, so the picture is measured at rest.
-    await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
+    await settled(page);
     const before = await page.locator(picture).boundingBox();
     await page.evaluate((selector) => (window.waiting = document.querySelector(selector)), picture);
     await page.clock.runFor(1300);
@@ -148,10 +148,7 @@ for (const [gift, id, url, stageOf, touch, picture, text] of gifts) {
       await page.goto(url);
       await page.locator(touch).click(gift === 'envelope' ? { position: { x: 20, y: 150 } } : {});
       await expect(page.locator('.countdown .note-line')).toHaveText('Not yet! It stays wrapped until then.');
-      const moving = await page.evaluate(() =>
-        document.getAnimations().filter((animation) => animation.effect.getKeyframes().some((k, i, all) => k.transform !== all[0].transform)).length,
-      );
-      expect(moving).toBe(0);
+      expect(await moving(page)).toEqual([]);
       await page.screenshot({ path: `screenshots/countdown/${testInfo.project.name}-${id}-reduced-motion.png` });
     });
   });

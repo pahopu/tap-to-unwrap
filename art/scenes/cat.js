@@ -31,7 +31,8 @@ function pine(p, x, y, s) {
   }
 }
 
-export function cat(p) {
+// `behind` takes the tail, so idle life can move it on a layer of its own.
+export function cat(p, behind = p) {
   seed(41);
   p.sky();
   p.moon(230, 190, 40);
@@ -48,9 +49,9 @@ export function cat(p) {
 
   // Tail.
   const tail = bezier([630, 830], [800, 866], [792, 700], [728, 678], 26);
-  p.stroke(tail, FUR, 62, { taper: 0.25, vary: 0.12 });
-  p.stroke(tail.slice(19), CREAM, 46, { taper: 0.5, vary: 0.15 });
-  for (const i of [8, 13]) p.stroke([tail[i], [tail[i][0] - 26, tail[i][1] - 30]], '#c46c28', 13);
+  behind.stroke(tail, FUR, 62, { taper: 0.25, vary: 0.12 });
+  behind.stroke(tail.slice(19), CREAM, 46, { taper: 0.5, vary: 0.15 });
+  for (const i of [8, 13]) behind.stroke([tail[i], [tail[i][0] - 26, tail[i][1] - 30]], '#c46c28', 13);
 
   // Body and chest.
   p.painted([[348, 850], [322, 726], [366, 610], [436, 548], [566, 546], [640, 606], [684, 724], [658, 850], [502, 872]], FUR, { rough: 6, size: 30 });
@@ -108,4 +109,16 @@ export function cat(p) {
   gift(p, 190, 802, 122, 92, '#b83a47', '#ffd25e');
   gift(p, 708, 834, 94, 66, '#3f7fa8', '#f4f1fa');
   for (let i = 0; i < 5; i++) p.print(360 - i * 30 + (i % 2) * 18, 912 + i * 16, 1.2);
+}
+
+// Closed eyes, painted over the open ones for a blink.
+export function catBlink(p) {
+  seed(5);
+  p.g.translate(500, 600);
+  p.g.rotate(-0.13);
+  p.g.translate(-500, -600);
+  for (const [x, y, rx, ry] of [[428, 468, 36, 44], [576, 472, 33, 40]]) {
+    p.painted(oval(x, y, rx, ry), FUR, { rough: 1.5, size: 16, tone: 0.08, light: false });
+    p.stroke(bezier([x - rx * 0.8, y + 6], [x - rx * 0.3, y + 26], [x + rx * 0.3, y + 26], [x + rx * 0.8, y + 6], 12), INK, 8);
+  }
 }

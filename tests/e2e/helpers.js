@@ -57,11 +57,31 @@ export const doodle = [
 ];
 
 export const paths = (locator) => locator.locator('path').evaluateAll((all) => all.map((path) => path.getAttribute('d')));
+// Waits out every animation that ends. Idle life loops for ever, so it is left out.
+export const settled = (page) =>
+  page.evaluate(async () => {
+    const ending = () => document.getAnimations().filter((animation) => animation.effect.getTiming().iterations !== Infinity);
+    while (ending().some((animation) => animation.playState !== 'finished')) {
+      await Promise.all(ending().map((animation) => animation.finished.catch(() => {})));
+    }
+  });
+
+// Animations that change anything besides how see-through something is.
+export const moving = (page) =>
+  page.evaluate(() =>
+    document
+      .getAnimations()
+      .filter((animation) =>
+        animation.effect.getKeyframes().some((frame) => Object.keys(frame).some((key) => !['offset', 'computedOffset', 'easing', 'composite', 'opacity'].includes(key))),
+      )
+      .map((animation) => animation.animationName ?? animation.transitionProperty),
+  );
+
 // WCAG contrast of every visible piece of text against what is painted behind it. Where that
 // is the page gradient, both of its ends are tried and the worse one counts.
-export const lowContrast = (page) =>
-  page.evaluate(async () => {
-    await Promise.all(document.getAnimations().map((animation) => animation.finished));
+export const lowContrast = async (page) => {
+  await settled(page);
+  return page.evaluate(async () => {
     const context = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
     const rgba = (color) => {
       context.clearRect(0, 0, 1, 1);
@@ -116,3 +136,4 @@ export const lowContrast = (page) =>
     }
     return { checked, lowest, failures };
   });
+};

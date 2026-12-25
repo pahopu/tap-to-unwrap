@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { fillForm, hashFor, pictures, sample } from './helpers.js';
+import { fillForm, hashFor, pictures, sample, settled } from './helpers.js';
 
 const top = (page) => page.locator('.topbar').evaluate((bar) => bar.getBoundingClientRect().top);
 const toBottom = (page) => page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
@@ -83,7 +83,7 @@ test('on the gift page the header scrolls away, so it never lies over the globe 
   await page.goto(`./${hashFor({ ...sample, m: 'A long line.\n'.repeat(20).trim() })}`);
   await page.locator('.globe').click();
   await expect(page.locator('#card')).toBeVisible();
-  await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
+  await settled(page);
   await toBottom(page);
   expect(await top(page)).toBeLessThan(0);
 });

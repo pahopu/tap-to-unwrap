@@ -7,6 +7,7 @@
   --panel: #15234a;
   --line: #5a709f;
   --accent: #ffd27d;
+  --hand: 'Patrick Hand', system-ui, -apple-system, 'Segoe UI', sans-serif;
   font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
   line-height: 1.5;
 }
@@ -21,9 +22,9 @@ body {
   background: radial-gradient(120% 80% at 50% 0%, var(--top) 0%, var(--night) 70%) fixed var(--night);
 }
 
-h1, h2 { font-family: Lora, Georgia, serif; font-weight: 600; line-height: 1.25; text-wrap: balance; }
-h1 { font-size: clamp(1.5rem, 5vw, 2.1rem); margin: 0.5rem 0; }
-h2 { font-size: 1.25rem; margin: 0 0 0.75rem; }
+h1, h2 { font-family: var(--hand); font-weight: 400; line-height: 1.25; text-wrap: balance; }
+h1 { font-size: clamp(1.8rem, 6vw, 2.5rem); margin: 0.5rem 0; }
+h2 { font-size: 1.5rem; margin: 0 0 0.75rem; }
 
 /* Where people tap, drag, shake or draw, a touch must not highlight text, open a long-press menu
    or pick up a picture. Everything people may want to copy stays selectable, including the message. */

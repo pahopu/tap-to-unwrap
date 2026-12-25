@@ -6,7 +6,7 @@ Small interactive gifts you send as a link.
 
 ## Problem
 
-A greeting sent in a chat is read in two seconds. This makes it something to open: pick a scene and a globe stand, write a few words, choose what they get to keep, share the link or a printed QR code. The recipient shakes, taps or drags a snow globe, and the message appears as the snow settles. Under it is the keepsake, which they can save as a picture: a snowflake drawn from their name (the default), one of five painted presents, or a drawing the sender made by hand.
+A greeting sent in a chat is read in two seconds. This makes it something to open: pick a scene and a globe stand, write a few words, choose what they get to keep, share the link or a printed QR code. The recipient shakes, taps or drags a snow globe: the snow spins, the glass warms, and as it settles the message unfolds like a letter, word by word (a tap shows all of it). Lamps flicker and the cat swishes their tail. Under it is the keepsake, which they can save as a picture: a snowflake drawn from their name (the default), one of five painted presents, or a drawing the sender made by hand.
 
 The second gift is a Tết lucky envelope: swipe its zodiac seal up, draw the letter out and it unfolds into the message, with a sprig of peach blossom (the default), a bouquet or the sender's drawing to keep.
 
@@ -19,7 +19,9 @@ Either gift can be set to open at a chosen moment, with Tết 2027 (midnight in 
 - **Untrusted links.** Link contents are validated and rendered as text; anything else shows a friendly "broken link" page.
 - **Stable links.** `#1/snow-globe/…` carries a format version and a gift id. Choices left at their default are not written, so older links open unchanged.
 - **Drawings in the link.** A drawing is simplified to straight runs on a 256 × 256 grid and added as a further `/…` part, two bytes a point. It is capped at 900 bytes, so the longest message plus a full drawing (about 2,700 characters) still fits one QR code.
-- **Painted in code.** The scenes, stands and presents are drawn by the brush scripts in `art/` and saved as WebP (about 105 KB a scene and 55 KB a present; a visit loads only its own). Snow is canvas, built with plain JavaScript and Vite. The Lora and Patrick Hand fonts (OFL) are bundled; the envelope is painted in layers so it can open, with its zodiac seal as a layer of its own. `qrcode-generator` (MIT) draws the QR code.
+- **Painted in code.** The scenes, stands, presents and envelope are drawn by the brush scripts in `art/` and saved as WebP (about 105 KB a scene and 55 KB a present; a gift loads only its own). The envelope is painted in layers so it can open, with its zodiac seal as a layer of its own. Snow is canvas and the other effects are CSS, built with plain JavaScript and Vite; all of them have a still version for Reduce motion and rest while nobody can see them.
+- **Fonts.** Headings, the recipient's name and the message are in [Patrick Hand](public/patrick-hand-OFL.txt) (OFL), trimmed to about 17 KB by `art/fonts.sh` and served from the site, one copy for both gifts; text is normalised to NFC so every Vietnamese mark is drawn. The interface uses the system font.
+- **QR code.** `qrcode-generator` (MIT) draws it.
 
 ## Run
 
@@ -38,6 +40,7 @@ npm run test:e2e   # builds, then tests desktop, Android and iPhone profiles
 The suite also saves screenshots to `screenshots/`. If port 4321 is taken, set `E2E_PORT`.
 
 ```sh
+sh art/fonts.sh    # trim Patrick Hand again (needs uv)
 npm run art        # repaint the scenes, stands, presents, envelope, logo and favicon after editing art/
 ```
 

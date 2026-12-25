@@ -213,12 +213,15 @@ test('each gift downloads only its own art and fonts', async ({ page }) => {
   await page.evaluate(() => document.fonts.ready);
   const art = loaded().filter((name) => name.endsWith('.webp'));
   expect(art.sort()).toEqual(['back.webp', 'base.webp', 'flap.webp', 'lining.webp', 'pocket.webp', 'seal-goat.webp']);
-  expect(loaded().some((name) => name.startsWith('patrick-hand'))).toBe(true);
+  // Both gifts share one trimmed copy of Patrick Hand.
+  const fonts = () => loaded().filter((name) => name.includes('.woff')).sort();
+  expect(fonts()).toEqual(['patrick-hand-latin.woff2', 'patrick-hand-vietnamese.woff2']);
 
   requested.length = 0;
   await page.goto('about:blank');
   await page.goto(`./${hashFor({ s: 'village', n: 'An', m: 'Hi' })}`, { waitUntil: 'networkidle' });
-  expect(loaded().filter((name) => name.startsWith('patrick-hand') || ['pocket.webp', 'flap.webp'].includes(name))).toEqual([]);
+  expect(loaded().filter((name) => ['pocket.webp', 'flap.webp'].includes(name))).toEqual([]);
+  expect(fonts()).toEqual(['patrick-hand-latin.woff2', 'patrick-hand-vietnamese.woff2']);
 });
 
 const broken = {

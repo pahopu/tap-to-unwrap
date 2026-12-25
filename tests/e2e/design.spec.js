@@ -1,6 +1,6 @@
 import { stat } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
-import { createLink, expectOpened, fillForm, hashFor, lowContrast, pictures, sample, scenes } from './helpers.js';
+import { createLink, expectOpened, fillForm, hashFor, lowContrast, pictures, sample, scenes, settled } from './helpers.js';
 
 const bases = ['walnut', 'lacquer', 'brass', 'celadon'];
 const stand = (page) => page.locator('.stand');

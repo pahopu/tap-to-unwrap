@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { expectOpened, hashFor, pictures, sample, scenes, stage } from './helpers.js';
+import { expectOpened, hashFor, moving, pictures, sample, scenes, settled, stage } from './helpers.js';
 
 const noOverflow = (page) =>
   page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -81,15 +81,15 @@ for (const s of scenes) {
     expect(globe.y + globe.height).toBeLessThan(viewport.height);
     expect(await noOverflow(page)).toBe(0);
     await pictures(page);
-    // At rest nothing glides or slides into place.
-    expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+    // At rest nothing glides or slides into place; only idle life loops.
+    expect(await page.evaluate(() => document.getAnimations().filter((a) => a.effect.getTiming().iterations !== Infinity).length)).toBe(0);
     await page.screenshot({ path: `screenshots/${testInfo.project.name}-${s}-closed.png` });
 
     await page.locator('.globe').click();
     await expectOpened(page, sample.m);
     await expect(page.locator('#text')).toBeInViewport();
     // Wait for the reveal and the shrinking globe to finish.
-    await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
+    await settled(page);
     await expect(page.locator('#text')).toBeInViewport({ ratio: 0.95 });
     // The scene stays on screen next to the words.
     await expect(page.locator('.globe')).toBeInViewport({ ratio: 0.8 });
@@ -119,7 +119,7 @@ test.describe('with Reduce motion', () => {
     expect(await snowMovement(page)).toBe(0);
     await page.locator('.globe').click();
     await expect(stage(page)).toHaveAttribute('data-state', 'open', { timeout: 500 });
-    expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+    expect(await moving(page)).toEqual([]);
     expect(await snowMovement(page)).toBe(0);
     await expect(page.locator('#text')).toBeInViewport();
     expect(await noOverflow(page)).toBe(0);

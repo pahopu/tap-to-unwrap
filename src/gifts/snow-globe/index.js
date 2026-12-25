@@ -5,6 +5,8 @@ import { createParticles } from '../../shared/particles.js';
 import { decodeDrawing } from './drawing.js';
 import { createDrawPad } from './drawpad.js';
 import { bindKeepsake, keepsakeCard, presents, winterKeepsakes as keepsakes } from './keepsake.js';
+import { unfoldLetter } from './letter.js';
+import { idleLife, styleLife } from './life.js';
 import { watchShake } from './shake.js';
 import { snowflakeSvg } from './snowflake.js';
 
@@ -28,7 +30,8 @@ function parse(data, extra) {
   // A drawing travels beside the data, and only a drawing keepsake has one.
   const strokes = k === 'draw' ? decodeDrawing(extra) : null;
   if (k === 'draw' ? !strokes : extra !== undefined) return null;
-  return { s, b, k, n, m, strokes };
+  // One Unicode form for display: the font has whole Vietnamese letters, not every separate mark.
+  return { s, b, k, n: n.normalize('NFC'), m: m.normalize('NFC'), strokes };
 }
 
 // `locked` is the gift before its time: it can be played with, but holds no message and will not open.
@@ -39,9 +42,13 @@ function mount(container, { s, b, k, n, m, strokes }, { sendBackUrl, onSendBack,
       <div class="globe-stage" data-state="closed">
         <h1 class="for"><span data-i18n="snow-globe.for"></span> <span id="who"></span></h1>
         <div class="globe-wrap">
+          <span class="halo" aria-hidden="true"></span>
           <button type="button" class="globe" data-i18n-attr="aria-label:snow-globe.globeLabel">
             <span class="scene"><img src="${art(s)}" alt="" draggable="false" /></span>
+            ${idleLife(s, art)}
+            <span class="warm" aria-hidden="true"></span>
             <canvas aria-hidden="true"></canvas>
+            <span class="glint" aria-hidden="true"></span>
             <span class="glass" aria-hidden="true"></span>
           </button>
           <img class="stand" src="${art(`base-${b}`)}" alt="" draggable="false" />
@@ -49,7 +56,7 @@ function mount(container, { s, b, k, n, m, strokes }, { sendBackUrl, onSendBack,
         <p class="hint" id="hint" role="status"></p>
         <button type="button" class="button" id="motion" data-i18n="snow-globe.enableShake" hidden></button>
         <article class="card" id="card" hidden tabindex="-1">
-          <p class="message" id="text"></p>
+          <div class="sheet"><p class="message" id="text"></p></div>
           ${keepsakeCard(k)}
           <a class="button primary" id="send-back" draggable="false" data-i18n="snow-globe.sendBack"></a>
         </article>
@@ -60,26 +67,50 @@ function mount(container, { s, b, k, n, m, strokes }, { sendBackUrl, onSendBack,
   const $ = (selector) => container.querySelector(selector);
   const stage = $('.globe-stage');
   const globe = $('.globe');
+  styleLife(globe);
   const card = $('#card');
   const hint = $('#hint');
   $('#who').textContent = n;
   const keepsake = bindKeepsake(card, k, { name: n, strokes, art }, reducedMotion);
+  // A tap or a key press shows the whole letter at once.
+  let showAll = () => {};
   $('#send-back').href = sendBackUrl;
   $('#send-back').addEventListener('click', onSendBack);
   function open() {
     // Only a stirred globe opens: snow still settling from before the unlock does not count.
     if (stage.dataset.state !== 'stirring') return;
     stage.dataset.state = 'open';
-    keepsake.reveal();
+    // A drawing starts once the words are all there, so the two never compete.
+    keepsake.reveal({ later: true });
     card.hidden = false;
     hint.hidden = true;
     $('#motion').hidden = true;
     card.focus({ preventScroll: true });
+    if (reducedMotion) keepsake.draw();
+    else showAll = unfoldLetter(card, $('#text'), keepsake.draw);
     // Only as far as the message, so the scene stays on screen with it.
     $('#text').scrollIntoView({ block: 'nearest', behavior: reducedMotion ? 'auto' : 'smooth' });
   }
 
   const particles = createParticles($('canvas'), { reducedMotion, onSettle: open });
+  const skip = () => showAll();
+  stage.addEventListener('click', skip);
+  stage.addEventListener('keydown', skip);
+
+  // Nothing moves while the page is hidden, nor the globe once the reader has scrolled past it.
+  let offScreen = false;
+  const rest = () => {
+    const resting = document.hidden || offScreen;
+    stage.toggleAttribute('data-paused', resting);
+    particles.pause(document.hidden || (offScreen && stage.dataset.state === 'open'));
+  };
+  const watcher = new IntersectionObserver(([entry]) => {
+    offScreen = !entry.isIntersecting;
+    rest();
+  });
+  watcher.observe(globe);
+  document.addEventListener('visibilitychange', rest);
+  rest();
 
   function stir(strength, pushX, pushY) {
     if (locked) {
@@ -147,6 +178,8 @@ function mount(container, { s, b, k, n, m, strokes }, { sendBackUrl, onSendBack,
   else unlock();
 
   const cleanup = () => {
+    watcher.disconnect();
+    document.removeEventListener('visibilitychange', rest);
     keepsake.stop();
     stopShake();
     particles.destroy();

@@ -1,6 +1,5 @@
-import '@fontsource/lora/400.css';
-import '@fontsource/lora/600.css';
 import './style.css';
+import { loadFonts } from './shared/fonts.js';
 import { initI18n, translate } from './shared/i18n.js';
 import { decodeLink } from './shared/link.js';
 import { parseOpening } from './shared/opening.js';
@@ -13,19 +12,26 @@ import { brokenPage } from './pages/broken.js';
 const app = document.getElementById('app');
 let cleanup;
 
-function route() {
+let visit = 0;
+
+async function route() {
+  const hash = location.hash;
+  const link = hash === '' || hash === '#' ? null : decodeLink(hash);
+  // A newer address may arrive while the font is on its way; only the last one is shown.
+  const mine = ++visit;
+  await loadFonts(JSON.stringify(link?.data ?? ''));
+  if (mine !== visit) return;
+
   cleanup?.();
   app.replaceChildren();
   window.scrollTo(0, 0);
   setTheme();
 
-  const hash = location.hash;
   const root = document.documentElement;
   if (hash === '' || hash === '#') {
     root.dataset.page = 'create';
     cleanup = createPage(app);
   } else {
-    const link = decodeLink(hash);
     const gift = link && getGift(link.giftId);
     const data = gift?.parse(link.data, link.extra);
     const opensAt = data && parseOpening(link.data.o);

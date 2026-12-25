@@ -48,6 +48,31 @@ const pictures = await page.evaluate(async ([limit, presentLimit]) => {
     thumb.getContext('2d').drawImage(canvas, 0, 0, 240, 240);
     files[`${name}-thumb`] = webp(thumb, 0.8);
   }
+  // The cat again, in the layers that move: the scene without its tail, the tail, and shut eyes.
+  const { cat, catBlink } = await load('scenes/cat.js');
+  const layer = () => {
+    const canvas = document.createElement('canvas');
+    return [canvas, createPainter(canvas)];
+  };
+  const [back, painter] = layer();
+  const [tail, behind] = layer();
+  cat(painter, behind);
+  painter.finish();
+  behind.g.globalCompositeOperation = 'source-atop';
+  behind.finish();
+  let quality = 0.86;
+  while ((webp(back, quality).length * 3) / 4 > limit && quality > 0.4) quality -= 0.03;
+  files.cat = webp(back, quality);
+  const [eyes, lids] = layer();
+  catBlink(lids);
+  // Cut to the part each layer covers; the page places them by the same numbers.
+  for (const [name, source, x, y, w, h] of [['cat-tail', tail, 580, 620, 280, 280], ['cat-blink', eyes, 370, 400, 270, 150]]) {
+    const cut = document.createElement('canvas');
+    cut.width = w;
+    cut.height = h;
+    cut.getContext('2d').drawImage(source, x, y, w, h, 0, 0, w, h);
+    files[name] = webp(cut, 0.85);
+  }
   // Presents are shown small, so they are saved smaller than the scenes.
   for (const [name, paint] of Object.entries((await load('presents.js')).presents)) {
     const canvas = document.createElement('canvas');

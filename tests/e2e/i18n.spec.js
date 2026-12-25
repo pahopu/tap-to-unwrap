@@ -34,7 +34,7 @@ async function untranslated(page, code) {
     while (walker.nextNode()) {
       const node = walker.currentNode;
       const text = node.textContent.trim();
-      if (!text || node.parentElement.closest('svg, script, .counter')) continue;
+      if (!text || node.parentElement.closest('svg, script, .counter, .ink')) continue;
       if (!allowed.includes(text)) found.push(text);
     }
     for (const element of document.querySelectorAll('[placeholder], [aria-label], [title]')) {
