@@ -11,6 +11,10 @@
   align-items: center;
   text-align: center;
 }
+/* A short phone keeps room under the globe for what waits there, such as a countdown. */
+@media (orientation: portrait) and (max-height: 36rem) {
+  .globe-stage:not([data-state='open']) { --globe: min(86vw, 26rem, 44dvh); }
+}
 .for { overflow-wrap: anywhere; }
 .for #who { color: var(--accent); }
 

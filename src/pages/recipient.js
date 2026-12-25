@@ -27,14 +27,22 @@ export function recipientPage(app, gift, data, opensAt = 0) {
     }
   };
 
-  let cleanup;
-  const unwrap = () => {
-    stage.replaceChildren();
-    cleanup = gift.mount(stage, data, { sendBackUrl: import.meta.env.BASE_URL, onSendBack });
-    translate(stage);
-  };
-  if (opensAt > Date.now()) cleanup = countdown(stage, { name: data.n, opensAt, preview: inPreview(), onDue: unwrap });
-  else unwrap();
+  // Before its time the gift is already there, shut, with the countdown under it.
+  const early = opensAt > Date.now();
+  let stopCountdown;
+  let peek;
+  const cleanup = gift.mount(stage, data, { sendBackUrl: import.meta.env.BASE_URL, onSendBack, locked: early, onPeek: () => peek?.() });
+  translate(stage);
+  if (early) {
+    ({ stop: stopCountdown, peek } = countdown(stage.querySelector('.hint'), {
+      opensAt,
+      preview: inPreview(),
+      onDue: () => cleanup.unlock(),
+    }));
+  }
 
-  return () => cleanup?.();
+  return () => {
+    stopCountdown?.();
+    cleanup();
+  };
 }

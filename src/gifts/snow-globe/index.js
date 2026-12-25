@@ -47,7 +47,8 @@ function animateDrawing(holder, reducedMotion) {
   return () => observer.disconnect();
 }
 
-function mount(container, { s, b, k, n, m, strokes }, { sendBackUrl, onSendBack }) {
+// `locked` is the gift before its time: it can be played with, but holds no message and will not open.
+function mount(container, { s, b, k, n, m, strokes }, { sendBackUrl, onSendBack, locked = false, onPeek }) {
   const reducedMotion = prefersReducedMotion();
   container.append(
     html(`
@@ -82,7 +83,6 @@ function mount(container, { s, b, k, n, m, strokes }, { sendBackUrl, onSendBack 
   const card = $('#card');
   const hint = $('#hint');
   $('#who').textContent = n;
-  $('#text').textContent = m;
   const keepsake = $('#keepsake');
   const extras = { name: n, strokes, art };
   keepsake.parentElement.dataset.kind = k;
@@ -100,7 +100,8 @@ function mount(container, { s, b, k, n, m, strokes }, { sendBackUrl, onSendBack 
   });
 
   function open() {
-    if (stage.dataset.state === 'open') return;
+    // Only a stirred globe opens: snow still settling from before the unlock does not count.
+    if (stage.dataset.state !== 'stirring') return;
     stage.dataset.state = 'open';
     reveal();
     card.hidden = false;
@@ -114,6 +115,17 @@ function mount(container, { s, b, k, n, m, strokes }, { sendBackUrl, onSendBack 
   const particles = createParticles($('canvas'), { reducedMotion, onSettle: open });
 
   function stir(strength, pushX, pushY) {
+    if (locked) {
+      particles.stir(strength, pushX, pushY);
+      if (!reducedMotion && !$('.globe-wrap').getAnimations().length) {
+        $('.globe-wrap').animate(
+          ['0deg', '-3deg', '2.5deg', '-1deg', '0deg'].map((angle) => ({ transform: `rotate(${angle})` })),
+          { duration: 700, easing: 'ease-in-out' },
+        );
+      }
+      onPeek?.();
+      return;
+    }
     if (stage.dataset.state === 'closed') {
       stage.dataset.state = 'stirring';
       setText(hint, 'snow-globe.settling');
@@ -144,27 +156,38 @@ function mount(container, { s, b, k, n, m, strokes }, { sendBackUrl, onSendBack 
   window.addEventListener('pointerup', endDrag);
   window.addEventListener('pointercancel', endDrag);
 
-  // Only promise shaking once the device has shown it can.
-  const touch = window.matchMedia('(pointer: coarse)').matches;
-  const setHint = (key) => {
-    if (stage.dataset.state === 'closed') setText(hint, key);
-  };
-  setHint('snow-globe.hint');
-  const stopShake = watchShake({
-    button: $('#motion'),
-    touch,
-    onShake: () => stir(0.6),
-    onReady: () => setHint(touch ? 'snow-globe.hintShake' : 'snow-globe.hint'),
-    onDenied: () => setHint('snow-globe.shakeDenied'),
-  });
+  let stopShake = () => {};
+  // Also what turns a waiting gift into the real one, where it stands.
+  function unlock() {
+    locked = false;
+    $('#text').textContent = m;
+    hint.hidden = false;
+    // Only promise shaking once the device has shown it can.
+    const touch = window.matchMedia('(pointer: coarse)').matches;
+    const setHint = (key) => {
+      if (stage.dataset.state === 'closed') setText(hint, key);
+    };
+    setHint('snow-globe.hint');
+    stopShake = watchShake({
+      button: $('#motion'),
+      touch,
+      onShake: () => stir(0.6),
+      onReady: () => setHint(touch ? 'snow-globe.hintShake' : 'snow-globe.hint'),
+      onDenied: () => setHint('snow-globe.shakeDenied'),
+    });
+  }
+  if (locked) hint.hidden = true;
+  else unlock();
 
-  return () => {
+  const cleanup = () => {
     stopDrawing();
     stopShake();
     particles.destroy();
     window.removeEventListener('pointerup', endDrag);
     window.removeEventListener('pointercancel', endDrag);
   };
+  cleanup.unlock = unlock;
+  return cleanup;
 }
 
 export default {

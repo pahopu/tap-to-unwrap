@@ -35,7 +35,8 @@ const place = (x, y, width, height) =>
   `left:${percent(x, STAGE[0])};top:${percent(y, STAGE[1])};width:${percent(width, STAGE[0])};height:${percent(height, STAGE[1])}`;
 const layer = (name, box, file = name) => `<img class="${name}" src="${art(file)}" style="${place(...BOXES[box])}" alt="" />`;
 
-function mount(container, { z, n, m }, { sendBackUrl, onSendBack }) {
+// `locked` is the gift before its time: it can be played with, but holds no message and will not open.
+function mount(container, { z, n, m }, { sendBackUrl, onSendBack, locked = false, onPeek }) {
   const reducedMotion = prefersReducedMotion();
   container.append(
     html(`
@@ -83,8 +84,6 @@ function mount(container, { z, n, m }, { sendBackUrl, onSendBack }) {
   };
   const stopGreeting = onLanguageChange(greet);
   greet();
-  // Some keyboards send accents as separate marks; joined up, the handwriting font has them all.
-  $('.message').textContent = m.normalize('NFC');
   $('.send-back').href = sendBackUrl;
   $('.send-back').addEventListener('click', onSendBack);
 
@@ -177,7 +176,8 @@ function mount(container, { z, n, m }, { sendBackUrl, onSendBack }) {
   const petals = $('.petals');
   function shake() {
     if (stage.dataset.state !== 'closed' && stage.dataset.state !== 'lifted') return;
-    if (stage.dataset.state === 'closed') setText(hint, 'lucky-envelope.hintSeal');
+    if (locked) onPeek?.();
+    else if (stage.dataset.state === 'closed') setText(hint, 'lucky-envelope.hintSeal');
     if (petals.childElementCount > 40) return;
     if (!reducedMotion) {
       stack.animate(
@@ -231,25 +231,40 @@ function mount(container, { z, n, m }, { sendBackUrl, onSendBack }) {
     },
   });
 
-  // Only promise shaking once the device has shown it can.
-  const touch = window.matchMedia('(pointer: coarse)').matches;
-  const setHint = (key) => {
-    if (stage.dataset.state === 'closed') setText(hint, key);
-  };
-  setHint('lucky-envelope.hint');
-  const stopShake = watchShake({
-    button: $('.motion'),
-    touch,
-    onShake: shake,
-    onReady: () => setHint(touch ? 'lucky-envelope.hintShake' : 'lucky-envelope.hint'),
-    onDenied: () => setHint('lucky-envelope.shakeDenied'),
-  });
+  let stopShake = () => {};
+  // Also what turns a waiting gift into the real one, where it stands.
+  function unlock() {
+    locked = false;
+    // Some keyboards send accents as separate marks; joined up, the handwriting font has them all.
+    $('.message').textContent = m.normalize('NFC');
+    sealButton.hidden = false;
+    hint.hidden = false;
+    // Only promise shaking once the device has shown it can.
+    const touch = window.matchMedia('(pointer: coarse)').matches;
+    const setHint = (key) => {
+      if (stage.dataset.state === 'closed') setText(hint, key);
+    };
+    setHint('lucky-envelope.hint');
+    stopShake = watchShake({
+      button: $('.motion'),
+      touch,
+      onShake: shake,
+      onReady: () => setHint(touch ? 'lucky-envelope.hintShake' : 'lucky-envelope.hint'),
+      onDenied: () => setHint('lucky-envelope.shakeDenied'),
+    });
+  }
+  if (locked) {
+    sealButton.hidden = true;
+    hint.hidden = true;
+  } else unlock();
 
-  return () => {
+  const cleanup = () => {
     cancelAnimationFrame(frame);
     stopShake();
     stopGreeting();
   };
+  cleanup.unlock = unlock;
+  return cleanup;
 }
 
 export default {

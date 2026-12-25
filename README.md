@@ -13,7 +13,7 @@ A second gift, a Tết lucky envelope, is opened by swiping its zodiac seal up a
 ## Approach
 
 - **Static site, no server.** The message lives in the URL fragment (after `#`), which browsers do not send to servers. It is encoded, not encrypted: **anyone with the link can read it.**
-- **Timed opening.** A link may carry the moment its gift opens (`o`, in seconds since 1970). Until then the recipient sees a countdown in their own time zone. It is for fun, not a lock: the message is already in the link.
+- **Timed opening.** A link may carry the moment its gift opens (`o`, in seconds since 1970). Until then the recipient sees the shut gift with a countdown in their own time zone, and it opens by itself. It is for fun, not a lock: the message is already in the link.
 - **Untrusted links.** Link contents are validated and rendered as text; anything else shows a friendly "broken link" page.
 - **Stable links.** `#1/snow-globe/…` carries a format version and a gift id. Choices left at their default are not written, so older links open unchanged.
 - **Drawings in the link.** A drawing is simplified to straight runs on a 256 × 256 grid and added as a further `/…` part, two bytes a point. It is capped at 900 bytes, so the longest message plus a full drawing (about 2,700 characters) still fits one QR code.

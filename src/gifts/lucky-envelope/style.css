@@ -7,7 +7,11 @@
 .envelope-stage h1 .who { color: var(--accent); }
 
 /* The stage keeps the painting's 4 : 5 shape; everything on it is placed in percentages. */
-.envelope { position: relative; width: min(92vw, 25rem, 50dvh); aspect-ratio: 4 / 5; container-type: inline-size; }
+.envelope { position: relative; width: min(92vw, 25rem, 46dvh); aspect-ratio: 4 / 5; container-type: inline-size; }
+@media (orientation: portrait) and (max-height: 36rem) {
+  .envelope-stage:not([data-state='open']) .envelope { width: min(92vw, 25rem, 42dvh); }
+  .envelope-stage h1 { font-size: 1.5rem; }
+}
 .picture-stack, .picture-stack > * { position: absolute; }
 .picture-stack { inset: 0; }
 .picture-stack img { display: block; pointer-events: none; user-select: none; -webkit-user-select: none; }
