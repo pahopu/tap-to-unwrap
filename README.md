@@ -2,18 +2,18 @@
 
 Small interactive gifts you send as a link.
 
-![Three snow globes after unwrapping: a snowy village, Hanoi's Old Quarter and a cat in a Santa hat](docs/screenshot.png)
+![Three painted snow globes after unwrapping: a snowy village, Hanoi's Old Quarter and a cat in a Santa hat, each with its own page colours and stand](docs/screenshot.png)
 
 ## Problem
 
-A greeting sent in a chat is read in two seconds. This makes it something to open: pick a scene, write a few words, share the link or a printed QR code. The recipient shakes, taps or drags a snow globe, and the message appears as the snow settles, along with a snowflake drawn from their name.
+A greeting sent in a chat is read in two seconds. This makes it something to open: pick a scene and a globe stand, write a few words, share the link or a printed QR code. The recipient shakes, taps or drags a snow globe, and the message appears as the snow settles, along with a snowflake drawn from their name.
 
 ## Approach
 
 - **Static site, no server.** The message lives in the URL fragment (after `#`), which browsers do not send to servers. It is encoded, not encrypted: **anyone with the link can read it.**
 - **Untrusted links.** Link contents are validated and rendered as text; anything else shows a friendly "broken link" page.
 - **Stable links.** `#1/snow-globe/…` carries a format version and a gift id.
-- **Made in code.** Scenes are SVG, snow is canvas, built with plain JavaScript and Vite. The Lora font (OFL) is bundled; `qrcode-generator` (MIT) draws the QR code.
+- **Painted in code.** The scenes and stands are drawn by the brush scripts in `art/` and saved as WebP (about 105 KB a scene; a visit loads only its own). Snow is canvas, built with plain JavaScript and Vite. The Lora font (OFL) is bundled; `qrcode-generator` (MIT) draws the QR code.
 
 ## Run
 
@@ -31,10 +31,14 @@ npm run test:e2e   # builds, then tests desktop, Android and iPhone profiles
 
 The suite also saves screenshots to `screenshots/`.
 
+```sh
+npm run art        # repaint the scenes, stands, logo and favicon after editing art/
+```
+
 ## Extending
 
 - **Language:** add `src/i18n/<code>.js` with the same keys as `en.js`.
-- **Gift:** add `src/gifts/<id>/index.js` exporting `{ id, scenes, thumbnail, limits, parse, mount }`, plus its strings in the language files. The create page currently offers `snow-globe` only; a second gift needs a picker there.
+- **Gift:** add `src/gifts/<id>/index.js` exporting `{ id, choices, picture, theme, limits, parse, mount }`, plus its strings in the language files. The create page currently offers `snow-globe` only; a second gift needs a picker there.
 
 ## Deploy
 

@@ -1,3 +1,9 @@
+/* The page takes its colours from the scene in the globe. */
+:root[data-theme='village'] { --top: #1f4a5c; --night: #0a1c29; --panel: #173a4a; --line: #6d93a3; --accent: #ffd98a; --muted: #bdd5e0; --action: #1d5a72; }
+:root[data-theme='hanoi'] { --top: #54283f; --night: #1e0d19; --panel: #401e31; --line: #a3728a; --accent: #ffb566; --muted: #e6c7d3; --action: #9a2f38; }
+:root[data-theme='cat'] { --top: #20503f; --night: #0a211b; --panel: #183d30; --line: #6b9a88; --accent: #ffad96; --muted: #c0ddd0; --action: #1f6a4d; }
+.choice .picture img[src*='thumb'] { border-radius: 50%; }
+
 .globe-stage {
   --globe: min(86vw, 26rem, 54dvh);
   display: flex;
@@ -19,7 +25,7 @@
   overflow: hidden;
   border: 0;
   border-radius: 50%;
-  background: #122451;
+  background: #171c4a;
   cursor: grab;
   touch-action: none;
   user-select: none;
@@ -31,6 +37,8 @@
 /* Safari needs this to keep clipping the children to the circle while they move. */
 .globe { isolation: isolate; -webkit-mask-image: -webkit-radial-gradient(white, black); }
 .globe .scene, .globe canvas, .globe .glass { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.globe .scene img { display: block; width: 100%; height: 100%; }
+.globe .glass { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .globe .scene svg { display: block; width: 100%; height: 100%; }
 .globe .glass {
   border-radius: 50%;
@@ -43,14 +51,11 @@
 .stand {
   position: relative;
   z-index: 1;
+  display: block;
   width: 72%;
-  height: calc(var(--globe) * 0.14);
+  height: auto;
   margin-top: calc(var(--globe) * -0.045);
-  background: linear-gradient(90deg, #4a2414, #9a5a34 35%, #7a4224 65%, #3d1d10);
-  clip-path: polygon(9% 0, 91% 0, 100% 100%, 0 100%);
-  border-radius: 0.4rem;
 }
-.stand::after { content: ''; position: absolute; inset: 42% 4% auto; height: 12%; background: #e9bd6a; }
 
 [data-state='stirring'] .globe-wrap { animation: wobble 0.7s ease-in-out 2; }
 @keyframes wobble {
@@ -62,7 +67,8 @@
 .hint { min-height: 1.5em; margin: 1rem 0 0.75rem; color: var(--muted); }
 
 [data-state='open'] { --globe: min(64vw, 18rem, 34dvh); }
-.globe, .globe-wrap, .stand { transition: width 0.8s ease, height 0.8s ease, margin 0.8s ease; }
+/* Only the opening glides. On a resting page a late viewport size must not set the stand sliding. */
+[data-state='open'] :is(.globe, .globe-wrap, .stand) { transition: width 0.8s ease, height 0.8s ease, margin 0.8s ease; }
 
 .card {
   display: flex;
@@ -92,7 +98,7 @@
 .flake svg { display: block; width: 100%; height: auto; }
 .flake figcaption { margin-top: 0.5rem; font-size: 0.8rem; color: #6b5a48; }
 .card .button { color: #2b2118; border-color: #bda988; background: transparent; }
-.card .button.primary { color: #fff; background: #a92f36; border-color: #a92f36; }
+.card .button.primary { color: #fff; background: var(--action, #a92f36); border-color: var(--action, #a92f36); }
 .card :focus-visible { outline-color: #2b2118; }
 
 @keyframes appear {
@@ -101,6 +107,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   [data-state='stirring'] .globe-wrap { animation: none; }
-  .globe, .globe-wrap, .stand { transition: none; }
+  [data-state='open'] :is(.globe, .globe-wrap, .stand) { transition: none; }
   .card { animation: none; }
 }

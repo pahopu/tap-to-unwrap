@@ -1,12 +1,12 @@
 import { expect, test } from '@playwright/test';
-import { expectOpened, hashFor, sample, scenes, stage } from './helpers.js';
+import { expectOpened, hashFor, pictures, sample, scenes, stage } from './helpers.js';
 
 const noOverflow = (page) =>
   page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
 async function smallTargets(page) {
   return page.evaluate(() =>
-    [...document.querySelectorAll('button, .button, .brand, .scene-option, input:not([type=radio]), textarea')]
+    [...document.querySelectorAll('button, .button, .brand, .choice, input:not([type=radio]), textarea')]
       .filter((element) => element.offsetParent)
       .map((element) => ({ name: element.id || element.className, height: element.getBoundingClientRect().height }))
       .filter(({ height }) => height < 44),
@@ -43,11 +43,17 @@ test('the create page fits the screen with comfortable touch targets', async ({ 
 
 test('the preview and share steps fit the screen', async ({ page }, testInfo) => {
   await page.goto('./');
+  await pictures(page);
   await page.screenshot({ path: `screenshots/${testInfo.project.name}-create.png`, fullPage: true });
+  await page.locator('#lang button[lang=vi]').click();
+  expect(await noOverflow(page)).toBe(0);
+  await page.screenshot({ path: `screenshots/${testInfo.project.name}-create-vi.png`, fullPage: true });
+  await page.locator('#lang button[lang=en]').click();
   await page.locator('#name').fill(sample.n);
   await page.locator('#message').fill(sample.m);
   await page.locator('button[type=submit]').click();
   await expect(page.frameLocator('#preview iframe').locator('.globe')).toBeVisible();
+  await page.frameLocator('#preview iframe').locator('.scene img').evaluate((image) => image.decode());
   await expect(page.locator('#confirm')).toBeInViewport({ ratio: 1 });
   await expect(page.locator('#back')).toBeInViewport({ ratio: 1 });
   await page.screenshot({ path: `screenshots/${testInfo.project.name}-preview.png` });
@@ -74,6 +80,9 @@ for (const s of scenes) {
     expect(Math.abs(globe.x + globe.width / 2 - viewport.width / 2)).toBeLessThan(2);
     expect(globe.y + globe.height).toBeLessThan(viewport.height);
     expect(await noOverflow(page)).toBe(0);
+    await pictures(page);
+    // At rest nothing glides or slides into place.
+    expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
     await page.screenshot({ path: `screenshots/${testInfo.project.name}-${s}-closed.png` });
 
     await page.locator('.globe').click();

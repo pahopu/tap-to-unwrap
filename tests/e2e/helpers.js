@@ -24,6 +24,10 @@ export async function createLink(page, data) {
 
 export const stage = (page) => page.locator('.globe-stage');
 
+// Pictures load after the page does; wait before looking at them.
+export const pictures = (page) =>
+  page.evaluate(() => Promise.all([...document.images].map((image) => image.decode())));
+
 export async function expectOpened(page, message) {
   await expect(stage(page)).toHaveAttribute('data-state', 'open');
   await expect(page.locator('#text')).toBeVisible();

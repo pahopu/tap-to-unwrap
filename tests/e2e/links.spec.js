@@ -20,6 +20,7 @@ const broken = {
   'missing fields': hashFor({ s: 'village' }),
   'wrong types': hashFor({ s: 'village', n: ['a'], m: { b: 1 } }),
   'unknown scene': hashFor({ ...sample, s: 'constructor' }),
+  'unknown base': hashFor({ ...sample, b: 'gold' }),
   'message too long': hashFor({ ...sample, m: 'a'.repeat(301) }),
   'huge link': hashFor({ ...sample, m: 'a'.repeat(20000) }),
   'unknown gift': hashFor(sample, 'nope'),

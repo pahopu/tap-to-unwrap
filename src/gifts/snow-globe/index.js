@@ -2,22 +2,28 @@ import './style.css';
 import { canvasBlob, downloadBlob, html, prefersReducedMotion } from '../../shared/dom.js';
 import { setText } from '../../shared/i18n.js';
 import { createParticles } from '../../shared/particles.js';
-import { scenes } from './scenes.js';
 import { snowflakeImage, snowflakeSvg } from './snowflake.js';
 import { watchShake } from './shake.js';
 
+// Painted by `npm run art`; only the pictures a page shows are downloaded.
+const files = import.meta.glob('./art/*.webp', { eager: true, query: '?url', import: 'default' });
+const art = (name) => files[`./art/${name}.webp`];
+
+const scenes = ['village', 'hanoi', 'cat'];
+const bases = ['walnut', 'lacquer', 'brass', 'celadon'];
 const limits = { name: 40, message: 300 };
 
 const isText = (value, max) => typeof value === 'string' && value.trim() !== '' && value.length <= max;
 
 // Link data is untrusted: accept only the exact shape this gift writes.
 function parse(data) {
-  const { s, n, m } = data ?? {};
-  if (!Object.hasOwn(scenes, s) || !isText(n, limits.name) || !isText(m, limits.message)) return null;
-  return { s, n, m };
+  // Links made before there was a choice of base have none: they keep the walnut one.
+  const { s, b = 'walnut', n, m } = data ?? {};
+  if (!scenes.includes(s) || !bases.includes(b) || !isText(n, limits.name) || !isText(m, limits.message)) return null;
+  return { s, b, n, m };
 }
 
-function mount(container, { s, n, m }, { sendBackUrl, onSendBack }) {
+function mount(container, { s, b, n, m }, { sendBackUrl, onSendBack }) {
   const reducedMotion = prefersReducedMotion();
   container.append(
     html(`
@@ -25,11 +31,11 @@ function mount(container, { s, n, m }, { sendBackUrl, onSendBack }) {
         <h1 class="for"><span data-i18n="snow-globe.for"></span> <span id="who"></span></h1>
         <div class="globe-wrap">
           <button type="button" class="globe" data-i18n-attr="aria-label:snow-globe.globeLabel">
-            <span class="scene">${scenes[s]}</span>
+            <span class="scene"><img src="${art(s)}" alt="" /></span>
             <canvas aria-hidden="true"></canvas>
             <span class="glass" aria-hidden="true"></span>
           </button>
-          <span class="stand" aria-hidden="true"></span>
+          <img class="stand" src="${art(`base-${b}`)}" alt="" />
         </div>
         <p class="hint" id="hint" role="status"></p>
         <button type="button" class="button" id="motion" data-i18n="snow-globe.enableShake" hidden></button>
@@ -65,6 +71,7 @@ function mount(container, { s, n, m }, { sendBackUrl, onSendBack }) {
     stage.dataset.state = 'open';
     card.hidden = false;
     hint.hidden = true;
+    $('#motion').hidden = true;
     card.focus({ preventScroll: true });
     // Only as far as the message, so the scene stays on screen with it.
     $('#text').scrollIntoView({ block: 'nearest', behavior: reducedMotion ? 'auto' : 'smooth' });
@@ -125,8 +132,12 @@ function mount(container, { s, n, m }, { sendBackUrl, onSendBack }) {
 
 export default {
   id: 'snow-globe',
-  scenes: Object.keys(scenes),
-  thumbnail: (scene) => scenes[scene],
+  choices: [
+    { key: 's', name: 'scene', label: 'create.scene', values: scenes },
+    { key: 'b', name: 'base', label: 'snow-globe.base', values: bases, fallback: 'walnut' },
+  ],
+  picture: (field, value) => `<img src="${art(field === 'base' ? `base-${value}` : `${value}-thumb`)}" alt="" />`,
+  theme: (data) => data.s,
   limits,
   parse,
   mount,

@@ -36,7 +36,7 @@ test('the sender previews the recipient view before a link is offered', async ({
   await page.goto('./');
   await expect(page.locator('#share')).toBeHidden();
   await fillForm(page, sample);
-  await page.locator('.scene-option:has(input[value=cat])').click();
+  await page.locator('.choice:has(input[value=cat])').click();
   await expect(page.locator('input[value=cat]')).toBeChecked();
   await page.locator('button[type=submit]').click();
 

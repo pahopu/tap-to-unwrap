@@ -62,7 +62,7 @@ for (const [locale, code] of [['vi-VN', 'vi'], ['en-US', 'en'], ['fr-FR', 'en']]
 test('switching keeps the typed text, translates everything and is remembered', async ({ page }) => {
   await page.goto('./');
   await fillForm(page, sample);
-  await page.locator('.scene-option:has(input[value=hanoi])').click();
+  await page.locator('.choice:has(input[value=hanoi])').click();
   await expect(page.locator('input[value=hanoi]')).toBeChecked();
   await page.locator('#lang button[lang=vi]').click();
   await expect(page.locator('#name')).toHaveValue(sample.n);

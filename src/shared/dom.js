@@ -16,6 +16,14 @@ export function downloadBlob(blob, filename) {
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
+// Lets a gift colour the whole page; no name gives the default night.
+export function setTheme(name) {
+  const root = document.documentElement;
+  if (name) root.dataset.theme = name;
+  else delete root.dataset.theme;
+  document.querySelector('meta[name="theme-color"]').content = getComputedStyle(root).getPropertyValue('--top').trim();
+}
+
 export const canvasBlob = (canvas) => new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
 
 export const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;

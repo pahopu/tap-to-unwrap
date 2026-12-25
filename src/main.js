@@ -4,6 +4,7 @@ import './style.css';
 import { initI18n, translate } from './shared/i18n.js';
 import { decodeLink } from './shared/link.js';
 import { getGift } from './gifts/registry.js';
+import { setTheme } from './shared/dom.js';
 import { createPage } from './pages/create.js';
 import { recipientPage } from './pages/recipient.js';
 import { brokenPage } from './pages/broken.js';
@@ -15,6 +16,7 @@ function route() {
   cleanup?.();
   app.replaceChildren();
   window.scrollTo(0, 0);
+  setTheme();
 
   const hash = location.hash;
   if (hash === '' || hash === '#') {

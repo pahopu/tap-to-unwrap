@@ -82,6 +82,15 @@ test.describe('motion', () => {
       await expectOpened(page, sample.m);
     });
 
+    test('the shaking button is gone once the gift is open, however it was opened', async ({ page }) => {
+      await fakePermission(page, 'granted');
+      await page.goto(url);
+      await expect(page.locator('#motion')).toBeVisible();
+      await page.locator('.globe').tap();
+      await expectOpened(page, sample.m);
+      await expect(page.locator('#motion')).toBeHidden();
+    });
+
     test('a refused permission still leaves tapping', async ({ page }) => {
       await fakePermission(page, 'denied');
       await page.goto(url);

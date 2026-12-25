@@ -1,9 +1,12 @@
+import { setTheme } from '../shared/dom.js';
+
 // The frame around any gift: the gift draws itself, this adds what comes after.
 export function recipientPage(app, gift, data) {
   const stage = document.createElement('div');
   stage.className = 'recipient';
   app.append(stage);
 
+  setTheme(gift.theme(data));
   const embedded = window.parent !== window;
   const onSendBack = (event) => {
     // Inside the preview, "send one back" returns to the sender's form.

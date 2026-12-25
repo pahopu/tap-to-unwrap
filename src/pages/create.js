@@ -1,4 +1,4 @@
-import { canvasBlob, downloadBlob, html } from '../shared/dom.js';
+import { canvasBlob, downloadBlob, html, setTheme } from '../shared/dom.js';
 import { onLanguageChange, setText, suggestions, translate } from '../shared/i18n.js';
 import { shareUrl } from '../shared/link.js';
 import { drawQr } from '../shared/qr.js';
@@ -11,10 +11,7 @@ export function createPage(app) {
         <h1 data-i18n="create.title"></h1>
         <p class="lead" data-i18n="create.lead"></p>
         <form id="form" class="panel" novalidate>
-          <fieldset>
-            <legend data-i18n="create.scene"></legend>
-            <div class="scenes" id="scenes"></div>
-          </fieldset>
+          <div id="choices"></div>
           <label for="name" data-i18n="create.name"></label>
           <input id="name" maxlength="${gift.limits.name}" autocomplete="off" data-i18n-attr="placeholder:create.namePlaceholder" />
           <label for="message" data-i18n="create.message"></label>
@@ -63,23 +60,39 @@ export function createPage(app) {
   const share = $('share');
   let url = '';
 
-  for (const scene of gift.scenes) {
-    const option = html(`
-      <label class="scene-option">
-        <input type="radio" name="scene" value="${scene}" />
-        <span class="thumb" aria-hidden="true">${gift.thumbnail(scene)}</span>
-        <span data-i18n="${gift.id}.scene.${scene}"></span>
-      </label>
-    `);
-    $('scenes').append(option);
+  // Whatever the gift lets the sender pick (scene, base…) becomes a row of pictures.
+  for (const { name: field, label, values, fallback } of gift.choices) {
+    const group = html(`
+      <fieldset>
+        <legend data-i18n="${label}"></legend>
+        <div class="choices" style="--columns: ${values.length}"></div>
+      </fieldset>
+    `).firstElementChild;
+    for (const value of values) {
+      group.lastElementChild.append(
+        html(`
+          <label class="choice">
+            <input type="radio" name="${field}" value="${value}" />
+            <span class="picture" aria-hidden="true">${gift.picture(field, value)}</span>
+            <span data-i18n="${gift.id}.${field}.${value}"></span>
+          </label>
+        `),
+      );
+    }
+    $('choices').append(group);
+    form.elements[field].value = fallback ?? values[0];
   }
-  form.elements.scene[0].checked = true;
 
-  const draft = () => ({
-    s: form.elements.scene.value,
-    n: name.value.trim(),
-    m: message.value.trim(),
-  });
+  // Defaults are left out, so the link stays short and matches links made before the choice existed.
+  const draft = () => {
+    const data = {};
+    for (const { key, name: field, fallback } of gift.choices) {
+      const value = form.elements[field].value;
+      if (value !== fallback) data[key] = value;
+    }
+    return { ...data, n: name.value.trim(), m: message.value.trim() };
+  };
+  const paint = () => setTheme(gift.theme(draft()));
 
   function updateCounter() {
     $('counter').textContent = `${message.value.length}/${gift.limits.message}`;
@@ -128,7 +141,10 @@ export function createPage(app) {
     $('frame-holder').replaceChildren();
   }
 
-  form.addEventListener('input', invalidate);
+  form.addEventListener('input', () => {
+    invalidate();
+    paint();
+  });
   form.addEventListener('submit', (event) => {
     event.preventDefault();
     const data = draft();
@@ -185,6 +201,7 @@ export function createPage(app) {
   const stopListening = onLanguageChange(renderSuggestions);
   renderSuggestions();
   updateCounter();
+  paint();
 
   return () => {
     window.removeEventListener('message', onMessage);
