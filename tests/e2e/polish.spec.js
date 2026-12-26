@@ -45,7 +45,7 @@ test('once the link is made the form folds into a summary, and Edit brings it al
   await expect(summary).toContainText('Mở được ngay');
   await page.locator('#lang button[lang=en]').click();
 
-  await page.getByRole('button', { name: 'Edit' }).press('Enter');
+  await page.getByRole('button', { name: 'Edit', exact: true }).press('Enter');
   await expect(summary).toBeHidden();
   await expect(page.locator('#form')).toBeVisible();
   await expect(page.locator('#name')).toHaveValue(sample.n);

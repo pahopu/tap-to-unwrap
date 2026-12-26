@@ -96,6 +96,29 @@ const strongest = (page) =>
     return { color: layer.dataset.kind === 'snow' ? '#ffffff' : flake.backgroundColor, alpha: Number(flake.opacity) };
   });
 
+// Pink mixed into the dark green turns grey-brown unless there is enough of it, and strong enough.
+test('lucky envelope: a petal still reads as blossom pink against the green', async ({ page }) => {
+  await page.goto(envelopeLink);
+  await arrived(page);
+  const [r, g, b] = await falling(page).evaluate((layer) => {
+    const context = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+    const flake = getComputedStyle(layer.querySelector('b'));
+    context.fillStyle = getComputedStyle(document.body).getPropertyValue('--night');
+    context.fillRect(0, 0, 1, 1);
+    context.fillStyle = flake.backgroundColor;
+    context.globalAlpha = Number(flake.opacity);
+    context.fillRect(0, 0, 1, 1);
+    return [...context.getImageData(0, 0, 1, 1).data];
+  });
+  // The blossoms on the branch are a rose red leaning to blue, around 345 degrees of hue.
+  const chroma = Math.max(r, g, b) - Math.min(r, g, b);
+  const hue = 360 - (60 * (b - g)) / chroma;
+  expect(Math.max(r, g, b)).toBe(r);
+  expect(chroma).toBeGreaterThan(55);
+  expect(hue).toBeGreaterThan(330);
+  expect(hue).toBeLessThan(355);
+});
+
 for (const [name, id, data, open] of [
   ...scenes.map((s) => [s, 'snow-globe', { ...sample, s }, openGlobe]),
   ['tet', 'lucky-envelope', envelope, openEnvelope],

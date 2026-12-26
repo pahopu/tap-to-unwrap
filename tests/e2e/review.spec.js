@@ -21,6 +21,8 @@ test('what was typed survives a reload and leaving the page, and can be cleared'
   await expect(page.locator('#clear-draft')).toBeHidden();
   await page.locator('input[value=lucky-envelope]').check({ force: true });
   await fillForm(page, { n: 'Bé Na', m: 'Chưa viết xong' });
+  // The keepsakes glide to their place after the gift changes; a forced click does not wait for that.
+  await settled(page);
   await page.locator('input[value=flowers]').check({ force: true });
   await page.locator('#timed summary').click();
   await page.locator('input[value=custom]').check();
