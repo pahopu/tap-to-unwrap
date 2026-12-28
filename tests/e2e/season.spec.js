@@ -10,9 +10,14 @@ const outside = '2026-12-20T12:00:00+07:00';
 for (const [moment, gift] of [
   ['2027-01-14T23:59:59+07:00', 'snow-globe'],
   ['2027-01-15T00:00:00+07:00', 'lucky-envelope'],
+  ['2027-02-09T23:59:59+07:00', 'lucky-envelope'],
+  ['2027-02-10T00:00:00+07:00', 'chocolate-box'],
+  ['2027-02-14T23:59:59+07:00', 'chocolate-box'],
+  ['2027-02-15T00:00:00+07:00', 'lucky-envelope'],
   ['2027-02-15T23:59:59+07:00', 'lucky-envelope'],
   ['2027-02-16T00:00:00+07:00', 'snow-globe'],
   ['2028-01-20T12:00:00+07:00', 'snow-globe'],
+  ['2028-02-14T12:00:00+07:00', 'snow-globe'],
 ]) {
   test(`at ${moment} the form starts with the ${gift}`, once, async ({ page }) => {
     await at(page, moment);
@@ -51,6 +56,18 @@ test('a gift the sender picked stays picked during Tet', async ({ page }) => {
 test('"send one back" keeps the gift that was received during Tet', async ({ page }) => {
   await at(page, inTet);
   await page.goto('./#new/snow-globe');
+  await expect(chosen(page)).toHaveValue('snow-globe');
+});
+
+test('a draft, a choice and "send one back" win on Valentine’s days too', once, async ({ page }) => {
+  await at(page, '2027-02-12T12:00:00+07:00');
+  await page.goto('./#new/lucky-envelope');
+  await expect(chosen(page)).toHaveValue('lucky-envelope');
+  await page.goto('./');
+  await page.reload();
+  await expect(chosen(page)).toHaveValue('lucky-envelope');
+  await page.locator('.choice:has(input[value=snow-globe])').click();
+  await page.reload();
   await expect(chosen(page)).toHaveValue('snow-globe');
 });
 

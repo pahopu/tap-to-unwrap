@@ -36,20 +36,20 @@ body {
   background: radial-gradient(120% 80% at 50% 0%, var(--top) 0%, var(--night) 70%) fixed var(--night);
 }
 
-:root[data-fonts='waiting'] :is(h1, h2, .message, .letter, .note) { visibility: hidden; }
+:root[data-fonts='waiting'] :is(h1, h2, .message, .letter, .note, .slip) { visibility: hidden; }
 h1, h2 { font-family: var(--hand); font-weight: 400; line-height: 1.25; text-wrap: balance; }
 h1 { font-size: clamp(1.8rem, 6vw, 2.5rem); margin: 0.5rem 0; }
 h2 { font-size: 1.5rem; margin: 0 0 0.75rem; }
 
 /* Where people tap, drag, shake or draw, a touch must not highlight text, open a long-press menu
    or pick up a picture. Everything people may want to copy stays selectable, including the message. */
-.topbar, button, .button, summary, .choices, legend, label[for], .draw, .globe-wrap, .hint, .for, .when, .envelope, .envelope-stage h1, .countdown {
+.topbar, button, .button, summary, .choices, legend, label[for], .draw, .globe-wrap, .hint, .for, .when, .envelope, .envelope-stage h1, .box, .box-stage h1, .countdown {
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
 }
-.for #who, .envelope-stage h1 .who, input, textarea { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
-:is(.topbar, .choices, .globe-wrap, .envelope) img, .brand, .button { -webkit-user-drag: none; }
+.for #who, .envelope-stage h1 .who, .box-stage h1 .who, input, textarea { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+:is(.topbar, .choices, .globe-wrap, .envelope, .box) img, .brand, .button { -webkit-user-drag: none; }
 
 .topbar {
   display: flex;
@@ -189,10 +189,9 @@ textarea { resize: vertical; }
 
 .counter { margin: -0.25rem 0 0; text-align: right; font-size: 0.75rem; color: var(--muted); }
 .suggest summary, .timed summary { min-height: 44px; padding: 0.6rem 0; font-size: 0.9rem; color: var(--muted); cursor: pointer; }
-/* The gift picker: two wide tiles, picture beside name, so the form starts short. */
-.gifts { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); }
-.gifts .choice { flex-direction: row; gap: 0.5rem; text-align: left; }
-.gifts .picture { flex: none; width: 3rem; }
+/* The gift picker: a tile each, side by side while their names fit. */
+.gifts { grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.5rem), 1fr)); }
+.gifts .picture { flex: none; width: 3.5rem; }
 .gifts .picture img { border-radius: 0.5rem; }
 /* Opening at a set time is folded away until wanted. */
 .timed > fieldset { display: flex; flex-direction: column; gap: 0.25rem; margin: 0; }

@@ -4,11 +4,11 @@ import { BOXES, HINGE, LETTER, SEAL_LIFT, SEAL_Y, STAGE } from '../../../art/env
 import { html, prefersReducedMotion, setOwnText } from '../../shared/dom.js';
 import { onLanguageChange, setText, t } from '../../shared/i18n.js';
 import { holdPictures } from '../../shared/loading.js';
+import { drag } from '../../shared/drag.js';
 import { decodeDrawing } from '../snow-globe/drawing.js';
 import { createDrawPad } from '../snow-globe/drawpad.js';
 import { bindKeepsake, keepsakeCard, tetKeepsakes as keepsakes } from '../snow-globe/keepsake.js';
 import { watchShake } from '../snow-globe/shake.js';
-import { drag } from './drag.js';
 
 // Painted by `npm run art`; only the pictures a page shows are downloaded.
 const files = import.meta.glob('./art/*.webp', { eager: true, query: '?url', import: 'default' });

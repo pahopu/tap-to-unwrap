@@ -20,6 +20,12 @@ const openEnvelope = async (page) => {
   await page.locator('.hit-letter').click();
   await expect(page.locator('.envelope-stage')).toHaveAttribute('data-state', 'open');
 };
+const openBox = async (page) => {
+  await page.locator('.hit-ribbon').click();
+  await page.locator('.hit-lid').click();
+  await page.locator('.read-all').click();
+  await expect(page.locator('.box-stage')).toHaveAttribute('data-state', 'open');
+};
 const animations = (page) =>
   falling(page).evaluate((layer) =>
     layer.getAnimations({ subtree: true }).filter((animation) => ['fall', 'sway'].includes(animation.animationName)).map(({ playState, playbackRate }) => `${playState} ${playbackRate}`),
@@ -29,6 +35,7 @@ const kinds = async (page) => [...new Set(await animations(page))];
 for (const [name, link, kind, open] of [
   ['snow globe', globeLink(), 'snow', openGlobe],
   ['lucky envelope', envelopeLink, 'petals', openEnvelope],
+  ['chocolate box', `./${hashFor({ n: sample.n, m: sample.m }, 'chocolate-box')}`, 'confetti', openBox],
 ]) {
   test(`${name}: ${kind} fall behind the page and never take a touch`, async ({ page }) => {
     await page.goto(link);
@@ -122,6 +129,7 @@ test('lucky envelope: a petal still reads as blossom pink against the green', as
 for (const [name, id, data, open] of [
   ...scenes.map((s) => [s, 'snow-globe', { ...sample, s }, openGlobe]),
   ['tet', 'lucky-envelope', envelope, openEnvelope],
+  ...['blossom', 'midnight', 'sunny'].map((b) => [`${b} box`, 'chocolate-box', { b, n: sample.n, m: sample.m }, openBox]),
 ]) {
   test(`${name}: text still meets AA with a flake behind it`, async ({ page }) => {
     const passes = async () => {

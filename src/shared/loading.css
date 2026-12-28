@@ -30,6 +30,8 @@
 .wrapping[data-shape='globe'] .bow { top: 34%; }
 .wrapping[data-shape='envelope'] .parcel { width: 62%; aspect-ratio: 26 / 35; border-radius: 6cqw; background: #a92f36; border-color: #e9b552; }
 .wrapping[data-shape='envelope'] .bow { top: 28%; }
+.wrapping[data-shape='box'] .parcel { width: 82%; aspect-ratio: 1; border-radius: 6cqw; }
+.wrapping[data-shape='box'] .bow { top: 34%; }
 
 /* A present under the message already sits on its own round sky, which is placeholder enough. */
 #keepsake { position: relative; }

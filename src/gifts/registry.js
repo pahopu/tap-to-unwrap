@@ -6,9 +6,14 @@ const gifts = new Map(Object.values(modules).map((gift) => [gift.id, gift]));
 export const getGift = (id) => gifts.get(id);
 export const defaultGift = gifts.get('snow-globe');
 
-// Around Tết 2027 a blank form starts with the lucky envelope instead. Both ends are Vietnam time.
-const TET_SEASON = [Date.parse('2027-01-15T00:00:00+07:00'), Date.parse('2027-02-16T00:00:00+07:00')];
-export const startGift = (now = Date.now()) => (now >= TET_SEASON[0] && now < TET_SEASON[1] ? gifts.get('lucky-envelope') : defaultGift);
+// Some days a blank form starts with another gift. The first season that holds now wins, and each
+// ends at the start of its second day. All in Vietnam time.
+const SEASONS = [
+  // Valentine's Day 2027, inside the weeks of Tết.
+  ['chocolate-box', '2027-02-10', '2027-02-15'],
+  ['lucky-envelope', '2027-01-15', '2027-02-16'],
+].map(([id, ...days]) => [id, ...days.map((day) => Date.parse(`${day}T00:00:00+07:00`))]);
+export const startGift = (now = Date.now()) => gifts.get(SEASONS.find(([, from, to]) => now >= from && now < to)?.[0]) ?? defaultGift;
 
-// For the sender's picker: the default first.
-export const allGifts = [defaultGift, ...[...gifts.values()].filter((gift) => gift !== defaultGift)];
+// For the sender's picker: the default first, then in the order they arrived.
+export const allGifts = ['snow-globe', 'lucky-envelope', 'chocolate-box'].map(getGift);

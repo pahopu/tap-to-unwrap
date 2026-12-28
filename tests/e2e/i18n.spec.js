@@ -13,7 +13,7 @@ test('every language has every string, and none is left as a copy', once, () => 
   const { en } = dictionaries;
   for (const [code, dictionary] of Object.entries(dictionaries)) {
     expect(Object.keys(dictionary.strings).sort(), code).toEqual(Object.keys(en.strings).sort());
-    for (const gift of ['snow-globe', 'lucky-envelope']) expect(dictionary.suggestions[gift]?.length, `${code} ${gift}`).toBeGreaterThan(0);
+    for (const gift of ['snow-globe', 'lucky-envelope', 'chocolate-box']) expect(dictionary.suggestions[gift]?.length, `${code} ${gift}`).toBeGreaterThan(0);
     for (const [key, value] of Object.entries(dictionary.strings)) {
       expect(value.trim(), `${code} ${key}`).not.toBe('');
       if (code !== 'en') expect(value, `${code} ${key}`).not.toBe(en.strings[key]);
