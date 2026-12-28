@@ -171,6 +171,10 @@ export default {
     'lucky-envelope.lead.thanks': 'Write a few lines and get a link. They swipe the seal up, draw the letter out, and your thank-you unfolds.',
     'lucky-envelope.lead.anyday': 'Write a few lines and get a link. They swipe the seal up, draw the letter out, and your wish unfolds.',
     'snow-globe.caption.blossom.other': 'Peach blossom, just for you',
+    'snow-globe.keepsake.mai': 'Yellow mai',
+    'snow-globe.caption.mai': 'Yellow mai, for a bright new year',
+    'snow-globe.caption.mai.other': 'Yellow mai, just for you',
+    'snow-globe.save.mai': 'Save my mai',
   },
   suggestions: {
     'chocolate-box': [

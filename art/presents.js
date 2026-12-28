@@ -1,4 +1,4 @@
-// The small presents under the message: one table, one lamp, five things to be given.
+// The small presents under the message: one table, one lamp, six things to be given.
 import { between, bezier, oval, rnd, seed } from './brush.js';
 import { INK, shade } from './paint.js';
 
@@ -206,4 +206,56 @@ function blossom(p) {
   for (const [x, y] of [[268, 846], [318, 900], [700, 866], [748, 912], [640, 924]]) p.painted(oval(x, y, 22, 13, 9, 0.15), '#f7a8ba', { rough: 1, size: 8, light: false });
 }
 
-export const presents = { cocoa, mittens, house, musicbox, flowers, blossom };
+// The southern Tet: a branch of yellow mai in a blue-and-white jar. Five round petals to a flower and
+// glossy leaves between them, where the peach has neither.
+function yellow(p, x, y, r) {
+  const turn = between(0, 6);
+  for (let i = 0; i < 5; i++) {
+    const a = turn + (i / 5) * Math.PI * 2;
+    p.painted(oval(x + Math.cos(a) * r * 0.6, y + Math.sin(a) * r * 0.6, r * 0.5, r * 0.5, 12, 0.1), i % 2 ? '#ffd93d' : '#ffc919', { rough: 1, size: 10, tone: 0.1, light: false });
+  }
+  p.fill(oval(x, y, r * 0.24, r * 0.24, 9), '#e8811a');
+  for (let i = 0; i < 7; i++) {
+    const a = turn + i * 0.9;
+    const tip = [x + Math.cos(a) * r * 0.46, y + Math.sin(a) * r * 0.46];
+    p.stroke([[x, y], tip], '#a5560f', Math.max(2.5, r * 0.06));
+    p.fill(oval(...tip, r * 0.08, r * 0.08, 8), '#a5560f');
+  }
+}
+function leaf(p, x, y, len, angle) {
+  const tip = [x + Math.cos(angle) * len, y + Math.sin(angle) * len];
+  const side = [-Math.sin(angle) * len * 0.28, Math.cos(angle) * len * 0.28];
+  const mid = (t, k) => [x + (tip[0] - x) * t + side[0] * k, y + (tip[1] - y) * t + side[1] * k];
+  p.painted([[x, y], mid(0.3, 0.9), mid(0.65, 0.8), tip, mid(0.65, -0.8), mid(0.3, -0.9)], GREEN, { rough: 1.5, size: 12, angle, light: false });
+  p.stroke([[x, y], mid(0.8, 0)], '#b7d98f', 4);
+}
+
+function mai(p) {
+  seed(103);
+  table(p, '#8c2632');
+  p.shadow(505, 872, 220, 30);
+  const branch = (pts, w) => p.stroke(pts, '#7a5132', w, { taper: 0.7, vary: 0.3 });
+  // Crooked, as a mai is trained to grow.
+  branch(bezier([500, 700], [420, 560], [600, 460], [520, 160], 28), 32);
+  branch(bezier([494, 590], [400, 540], [320, 470], [222, 396], 20), 18);
+  branch(bezier([524, 484], [640, 470], [650, 340], [770, 300], 18), 17);
+  branch(bezier([478, 636], [610, 624], [660, 540], [772, 530], 18), 14);
+  branch(bezier([534, 330], [450, 320], [400, 250], [316, 244], 14), 12);
+  for (const [x, y, a] of [[528, 196, -0.5], [252, 420, 2.3], [306, 250, -2.4], [742, 312, 0.7], [748, 528, -0.5], [404, 500, -1.9], [612, 420, -2.2], [486, 300, 2.8], [590, 604, 1.2], [410, 270, 1.6]]) leaf(p, x, y, 76, a);
+  for (const [x, y, r] of [[522, 164, 54], [228, 390, 58], [766, 298, 56], [322, 240, 48], [762, 528, 50], [494, 374, 52], [358, 470, 42], [636, 392, 42], [644, 574, 40], [446, 564, 36], [570, 262, 32]]) yellow(p, x, y, r);
+  // Round buds on their short green stalks.
+  for (const [x, y] of [[460, 122], [178, 356], [826, 270], [272, 214], [824, 556], [604, 196]]) {
+    p.stroke([[x, y + 14], [x + 10, y + 34]], GREEN, 7);
+    p.painted(oval(x, y, 15, 16, 10), '#d9c13a', { rough: 1, size: 7, light: false });
+  }
+  // The jar: white porcelain banded in blue.
+  p.painted([[436, 686], [564, 686], [558, 722], [622, 770], [612, 846], [560, 882], [440, 882], [388, 846], [378, 770], [442, 722]], '#e9eef0', { rough: 3, size: 30, tone: 0.08 });
+  p.stroke([[430, 688], [500, 694], [570, 686]], '#2f5796', 22, { taper: 0.05 });
+  p.stroke([[392, 776], [500, 792], [610, 772]], '#2f5796', 14, { taper: 0.1 });
+  p.stroke([[402, 848], [500, 862], [600, 846]], '#2f5796', 14, { taper: 0.1 });
+  for (const x of [436, 500, 564]) yellow(p, x, 824, 17);
+  // Fallen petals.
+  for (const [x, y] of [[268, 846], [318, 900], [700, 866], [748, 912], [640, 924]]) p.painted(oval(x, y, 22, 14, 9, 0.15), '#ffd42e', { rough: 1, size: 8, light: false });
+}
+
+export const presents = { cocoa, mittens, house, musicbox, flowers, blossom, mai };

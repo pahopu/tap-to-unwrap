@@ -43,7 +43,7 @@ jobs:
           # How many tests each runner takes, so they finish at about the same time: the later ones
           # are iPhone's, which are slower. Every test is run whatever these say; they only set
           # where one runner's share ends. Read by Playwright, though its documentation leaves it out.
-          PWTEST_SHARD_WEIGHTS: '163:153:137:100:127:98:64:110'
+          PWTEST_SHARD_WEIGHTS: '164:125:156:109:121:104:73:112'
   # The one overall result: green only if every shard was.
   e2e:
     needs: shard

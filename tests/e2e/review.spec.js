@@ -214,7 +214,7 @@ test('every picture on the create page sits in the middle of its circle', async 
 const drawing = Buffer.from([3, 10, 10, 200, 10, 100, 200]).toString('base64url');
 const cards = [
   ...keepsakes.map((k) => ['snow-globe', k]),
-  ...['blossom', 'flowers', 'draw'].map((k) => ['lucky-envelope', k]),
+  ...['blossom', 'mai', 'flowers', 'draw'].map((k) => ['lucky-envelope', k]),
 ];
 for (const [gift, k] of cards) {
   test(`the ${k} sits in the middle of the ${gift} card`, async ({ page }) => {

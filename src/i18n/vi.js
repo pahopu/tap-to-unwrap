@@ -171,6 +171,10 @@ export default {
     'lucky-envelope.lead.thanks': 'Viết vài dòng rồi lấy link. Người nhận vuốt con dấu, rút lá thư ra và lời cảm ơn mở ra.',
     'lucky-envelope.lead.anyday': 'Viết vài dòng rồi lấy link. Người nhận vuốt con dấu, rút lá thư ra và lời chúc của bạn mở ra.',
     'snow-globe.caption.blossom.other': 'Cành đào dành tặng riêng bạn',
+    'snow-globe.keepsake.mai': 'Cành mai',
+    'snow-globe.caption.mai': 'Cành mai chúc bạn năm mới tươi vui',
+    'snow-globe.caption.mai.other': 'Cành mai dành tặng riêng bạn',
+    'snow-globe.save.mai': 'Lưu cành mai',
   },
   suggestions: {
     'chocolate-box': [

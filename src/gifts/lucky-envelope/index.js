@@ -7,7 +7,7 @@ import { holdPictures } from '../../shared/loading.js';
 import { drag } from '../../shared/drag.js';
 import { decodeDrawing } from '../snow-globe/drawing.js';
 import { createDrawPad } from '../snow-globe/drawpad.js';
-import { anyDayKeepsakes, bindKeepsake, keepsakeCard, tetKeepsakes } from '../snow-globe/keepsake.js';
+import { anyDayKeepsakes, bindKeepsake, keepsakeCard, maiKeepsakes, tetKeepsakes } from '../snow-globe/keepsake.js';
 import { watchShake } from '../snow-globe/shake.js';
 
 // Painted by `npm run art`; only the pictures a page shows are downloaded.
@@ -23,11 +23,13 @@ const pencil =
 const seals = ['goat'];
 const newestSeal = seals.at(-1);
 // The envelopes a sender can choose, the default first. A sent link names its envelope, so only ever
-// add. `greeting` is what the form suggests for it, `sky` what a saved keepsake is painted on.
+// add. `greeting` and the first of `keepsakes` are what the form suggests for it, `sky` what a saved
+// keepsake is painted on. A link that names no keepsake means the first one, or `unnamed`.
 const styles = {
   red: { theme: 'tet', greeting: 'newyear', keepsakes: tetKeepsakes, sky: ['#4a0f18', '#a92f36'] },
   lotus: { theme: 'envelope-lotus', greeting: 'anyday', keepsakes: anyDayKeepsakes, sky: ['#123c34', '#2f7a69'] },
-  mai: { theme: 'envelope-mai', greeting: 'newyear', keepsakes: tetKeepsakes, sky: ['#4a0f18', '#a92f36'] },
+  // Links sent before the mai branch was painted name no keepsake and mean peach blossom: never change that.
+  mai: { theme: 'envelope-mai', greeting: 'newyear', keepsakes: maiKeepsakes, unnamed: 'blossom', sky: ['#4a0f18', '#a92f36'] },
   blush: { theme: 'envelope-blush', greeting: 'wedding', keepsakes: anyDayKeepsakes, sky: ['#3d1b32', '#8a3d68'] },
 };
 const styleNames = Object.keys(styles);
@@ -36,6 +38,7 @@ const greetings = ['newyear', 'birthday', 'wedding', 'thanks', 'anyday'];
 const DEFAULT_GREETING = greetings[0];
 // What the form holds, or a parsed link: the red envelope and New Year unless it says otherwise.
 const styleOf = (data) => styles[data.e ?? styleNames[0]];
+const unnamedKeepsake = (style) => style.unnamed ?? style.keepsakes[0];
 const wordsFor = (key, data) => ((data.g ?? DEFAULT_GREETING) === DEFAULT_GREETING ? key : `${key}.${data.g}`);
 // The red envelope's pictures have bare names and its seal is the year's; the others start with their own.
 const picture = (style, part, z) => (style === 'red' ? art(part === 'seal' ? `seal-${z}` : part) : art(`${style}-${part}`));
@@ -54,7 +57,7 @@ function parse(data, extra) {
   if (!styleNames.includes(e) || !greetings.includes(g) || !isText(n, limits.name) || !isText(m, limits.message)) return null;
   // Only the red envelope wears a zodiac seal.
   if (e === 'red' ? !seals.includes(z) : z !== undefined) return null;
-  const { k = styles[e].keepsakes[0] } = data;
+  const { k = unnamedKeepsake(styles[e]) } = data;
   if (!styles[e].keepsakes.includes(k)) return null;
   // A drawing travels beside the data, and only a drawing keepsake has one.
   const strokes = k === 'draw' ? decodeDrawing(extra) : null;
@@ -73,8 +76,8 @@ function mount(container, { e, z, g, k, n, m, strokes }, { sendBackUrl, onSendBa
   const reducedMotion = prefersReducedMotion();
   const part = (name) => picture(e, name, z);
   const greeting = wordsFor('lucky-envelope.greeting', { g });
-  // Peach blossom wishes a happy new year, so under any other greeting it is simply for them.
-  const caption = k === 'blossom' && g !== DEFAULT_GREETING ? 'snow-globe.caption.blossom.other' : undefined;
+  // The Tet branches wish a happy new year, so under any other greeting they are simply for them.
+  const caption = (k === 'blossom' || k === 'mai') && g !== DEFAULT_GREETING ? `snow-globe.caption.${k}.other` : undefined;
   container.append(
     html(`
       <div class="envelope-stage" data-state="closed">
@@ -343,7 +346,7 @@ export default {
     // `suggest` fills the form until the sender picks for themselves; `fallback` is what a link leaves out.
     { key: 'g', name: 'greeting', label: 'lucky-envelope.occasion', strings: 'lucky-envelope.occasion', values: greetings, fallback: DEFAULT_GREETING, suggest: (data) => styleOf(data).greeting, words: true },
     // `strings` names the labels, which the gifts share.
-    { key: 'k', name: 'keepsake', label: 'create.keepsake', strings: 'snow-globe.keepsake', values: (data) => styleOf(data).keepsakes, fallback: (data) => styleOf(data).keepsakes[0], after: true },
+    { key: 'k', name: 'keepsake', label: 'create.keepsake', strings: 'snow-globe.keepsake', values: (data) => styleOf(data).keepsakes, fallback: (data) => unnamedKeepsake(styleOf(data)), suggest: (data) => styleOf(data).keepsakes[0], after: true },
   ],
   // What the link carries without the sender choosing it.
   stamp: (data) => (styleOf(data) === styles.red ? { z: newestSeal } : {}),

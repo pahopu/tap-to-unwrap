@@ -35,7 +35,7 @@ test('each gift shows only its own choices, title and suggestions, and typed wor
   await expect(page.locator('h1')).toHaveText('Send a lucky envelope');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'tet');
   await expect(page.locator('input[name=scene], input[name=base]')).toHaveCount(0);
-  expect(await page.locator('input[name=keepsake]').evaluateAll((all) => all.map((input) => input.value))).toEqual(['blossom', 'flowers', 'draw']);
+  expect(await page.locator('input[name=keepsake]').evaluateAll((all) => all.map((input) => input.value))).toEqual(['blossom', 'mai', 'flowers', 'draw']);
   await expect(page.locator('input[value=blossom]')).toBeChecked();
   await expect(page.locator('#name')).toHaveValue(sample.n);
   await expect(page.locator('#message')).toHaveValue(sample.m);
@@ -72,12 +72,13 @@ for (const lang of ['en', 'vi']) {
   });
 }
 
-for (const kind of ['blossom', 'flowers', 'draw']) {
+for (const kind of ['blossom', 'mai', 'flowers', 'draw']) {
   test(`envelope with ${kind}: previewed, linked, opened and saved`, async ({ page, browser, hasTouch }, testInfo) => {
     await page.goto('./');
     await fillForm(page, sample);
     await choose(page, 'lucky-envelope', hasTouch);
-    await choose(page, kind, hasTouch);
+    // By its row too: the yellow mai envelope is called `mai` as well.
+    await press(page.locator(`.choice:has(input[name=keepsake][value=${kind}])`), hasTouch);
     if (kind === 'draw') await draw(page, doodle);
     const drawn = kind === 'draw' ? await paths(page.locator('#pad')) : null;
     await press(page.locator('button[type=submit]'), hasTouch);

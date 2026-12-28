@@ -5,10 +5,12 @@ import { setText } from '../../shared/i18n.js';
 import { drawingSvg } from './drawing.js';
 import { snowflakeSvg } from './snowflake.js';
 
-export const presents = ['cocoa', 'mittens', 'house', 'musicbox', 'flowers', 'blossom'];
+export const presents = ['cocoa', 'mittens', 'house', 'musicbox', 'flowers', 'blossom', 'mai'];
 // What each gift offers, its default first.
 export const winterKeepsakes = ['flake', 'cocoa', 'mittens', 'house', 'musicbox', 'flowers', 'draw'];
-export const tetKeepsakes = ['blossom', 'flowers', 'draw'];
+export const tetKeepsakes = ['blossom', 'mai', 'flowers', 'draw'];
+// The southern Tet's own flower first.
+export const maiKeepsakes = ['mai', 'blossom', 'flowers', 'draw'];
 // For an envelope that may be sent any day of the year.
 export const anyDayKeepsakes = ['flowers', 'cocoa', 'musicbox', 'draw'];
 

@@ -49,7 +49,7 @@ test('titles, wishes and keepsakes follow the choice', async ({ page, hasTouch }
   await page.goto(CREATE);
   await expect(page.locator('#lead')).toContainText('New Year');
   await expect(page.locator('#suggestions')).toContainText('Happy Lunar New Year');
-  expect(await values(page, 'keepsake')).toEqual(['blossom', 'flowers', 'draw']);
+  expect(await values(page, 'keepsake')).toEqual(['blossom', 'mai', 'flowers', 'draw']);
   await choose(page, 'envelope', 'lotus', hasTouch);
   expect(await values(page, 'keepsake')).toEqual(['flowers', 'cocoa', 'musicbox', 'draw']);
   await expect(picked(page, 'keepsake')).toHaveValue('flowers');
@@ -65,6 +65,45 @@ test('titles, wishes and keepsakes follow the choice', async ({ page, hasTouch }
   await expect(picked(page, 'keepsake')).toHaveValue('blossom');
   await choose(page, 'envelope', 'blush', hasTouch);
   await expect(picked(page, 'keepsake')).toHaveValue('musicbox');
+});
+
+test('the yellow mai envelope picks the mai branch, unless the sender chose another', async ({ page, hasTouch }) => {
+  await page.goto(CREATE);
+  await choose(page, 'envelope', 'mai', hasTouch);
+  expect(await values(page, 'keepsake')).toEqual(['mai', 'blossom', 'flowers', 'draw']);
+  await expect(picked(page, 'keepsake')).toHaveValue('mai');
+  await choose(page, 'envelope', 'red', hasTouch);
+  await expect(picked(page, 'keepsake')).toHaveValue('blossom');
+  await choose(page, 'keepsake', 'flowers', hasTouch);
+  await choose(page, 'envelope', 'mai', hasTouch);
+  await expect(picked(page, 'keepsake')).toHaveValue('flowers');
+});
+
+// A link without a keepsake means peach blossom on this envelope, so the mai branch is always named.
+test('a new mai link names its mai branch', once, async ({ page, hasTouch }) => {
+  await page.goto(CREATE);
+  await fillForm(page, sample);
+  await choose(page, 'envelope', 'mai', hasTouch);
+  expect(data(await getLink(page, hasTouch))).toEqual({ e: 'mai', k: 'mai', n: sample.n, m: sample.m });
+  await press(page.locator('#edit'), hasTouch);
+  await choose(page, 'keepsake', 'blossom', hasTouch);
+  expect(data(await getLink(page, hasTouch))).toEqual({ e: 'mai', n: sample.n, m: sample.m });
+});
+
+test('a mai link sent before the mai branch still opens with peach blossom', once, async ({ page }) => {
+  // Written out whole, as the site wrote it: {"e":"mai","n":"An","m":"Hi"}
+  await page.goto('./#1/lucky-envelope/eyJlIjoibWFpIiwibiI6IkFuIiwibSI6IkhpIn0');
+  await page.locator('.hit-seal').click();
+  await page.locator('.hit-letter').click();
+  await expect(page.locator('.keepsake')).toHaveAttribute('data-kind', 'blossom');
+  await expect(page.locator('.keepsake figcaption')).toHaveText('Peach blossom, for a bright new year');
+});
+
+test('the mai branch under another greeting does not wish a new year', once, async ({ page }) => {
+  await page.goto(`./${hashFor({ e: 'mai', g: 'birthday', k: 'mai', n: sample.n, m: sample.m }, 'lucky-envelope')}`);
+  await page.locator('.hit-seal').click();
+  await page.locator('.hit-letter').click();
+  await expect(page.locator('.keepsake figcaption')).toHaveText('Yellow mai, just for you');
 });
 
 test('the link carries only what differs from the defaults', once, async ({ page, hasTouch }) => {
@@ -105,9 +144,9 @@ for (const style of ['red', ...styles]) {
   });
 }
 
-for (const [style, greeting, heading] of [
+for (const [style, greeting, heading, keepsake] of [
   ['lotus', 'birthday', 'Chúc mừng sinh nhật'],
-  ['mai', undefined, 'Chúc mừng năm mới'],
+  ['mai', undefined, 'Chúc mừng năm mới', 'mai'],
   ['blush', 'wedding', 'Trăm năm hạnh phúc'],
 ]) {
   test(`${style}: shut, the letter coming out and the whole message`, async ({ page, hasTouch }, testInfo) => {
@@ -116,7 +155,7 @@ for (const [style, greeting, heading] of [
     await page.addInitScript(() => localStorage.setItem('tap-to-unwrap:lang', 'vi'));
     const shot = (name) => page.screenshot({ path: `screenshots/envelope-styles/${testInfo.project.name}-${style}-${name}.png` });
     const passes = async () => expect((await lowContrast(page)).failures).toEqual([]);
-    await page.goto(`./${hashFor({ e: style, g: greeting, n: sample.n, m: sample.m }, 'lucky-envelope')}`, { waitUntil: 'networkidle' });
+    await page.goto(`./${hashFor({ e: style, g: greeting, k: keepsake, n: sample.n, m: sample.m }, 'lucky-envelope')}`, { waitUntil: 'networkidle' });
     await pictures(page);
     await passes();
     await shot('1-shut');
@@ -134,6 +173,8 @@ for (const [style, greeting, heading] of [
     await pictures(page);
     await passes();
     await page.screenshot({ path: `screenshots/envelope-styles/${testInfo.project.name}-${style}-3-message.png`, fullPage: true });
+    const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#download').click()]);
+    await download.saveAs(`screenshots/envelope-styles/${testInfo.project.name}-${style}-4-saved.png`);
   });
 }
 
