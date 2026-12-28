@@ -8,7 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "test:e2e": "playwright test",
-    "art": "node art/build.mjs && node art/build-envelope.mjs"
+    "art": "node art/build.mjs && node art/build-envelope.mjs && node art/build-preview.mjs"
   },
   "dependencies": {
     "@fontsource/lora": "^5.3.1",
