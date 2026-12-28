@@ -20,7 +20,24 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium webkit
+      # This takes about half a minute, but now and then Ubuntu's mirror on Azure slows to a crawl.
+      # An attempt that takes too long is stopped and made again without that mirror.
+      - name: Install the browsers
+        timeout-minutes: 12
+        run: |
+          for attempt in 1 2 3; do
+            # The system packages are installed as root, so the time limit must run as root too,
+            # or apt would outlive it and keep its lock.
+            sudo env "PATH=$PATH" timeout -k 10 180 npx playwright install-deps chromium webkit &&
+              timeout -k 10 120 npx playwright install chromium webkit &&
+              exit 0
+            echo "::warning::Installing the browsers: attempt $attempt of 3 failed or ran out of time."
+            # Finish whatever the stopped attempt left half done, and move on from the slow mirror.
+            sudo timeout -k 10 60 dpkg --configure -a || true
+            sudo sed -i '/azure\.archive\.ubuntu\.com/d' /etc/apt/apt-mirrors.txt || true
+          done
+          echo "::error::The browsers could not be installed in 3 attempts, so no test was run."
+          exit 1
       - run: npm run test:e2e -- --shard=${{ matrix.shard }}/8
         env:
           # How many tests each runner takes, so they finish at about the same time: the later ones
