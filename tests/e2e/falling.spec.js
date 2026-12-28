@@ -10,7 +10,10 @@ const falling = (page) => page.locator('.falling');
 const keepWhateverItCosts = (page) =>
   page.addInitScript(() => addEventListener('DOMContentLoaded', () => document.documentElement.style.setProperty('--falling-tolerance', '1000')));
 test.beforeEach(({ page }) => keepWhateverItCosts(page));
-const arrived = (page) => expect(falling(page)).toHaveAttribute('data-kept', '');
+// Kept is decided by frames drawn, not by the clock: the page counts at least five gaps without the
+// falling and five with it, a dozen frames in all. A cold WebKit with no graphics processor, sharing
+// its machine, can take a second over one, far past the usual 5 s. So allow for a dozen such frames.
+const arrived = (page) => expect(falling(page)).toHaveAttribute('data-kept', '', { timeout: 15_000 });
 const openGlobe = async (page) => {
   await page.locator('.globe').click();
   await expect(page.locator('.globe-stage')).toHaveAttribute('data-state', 'open');
