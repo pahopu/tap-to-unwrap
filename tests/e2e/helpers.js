@@ -9,13 +9,16 @@ export const sample = { s: 'village', n: 'Bé Thử Nghiệm', m: 'Chúc mừng 
 
 export const scenes = ['village', 'hanoi', 'cat'];
 
+// A blank form starts with a different gift around Tết, so a test that wants the snow globe says so.
+export const CREATE = './#new/snow-globe';
+
 export async function fillForm(page, { n, m }) {
   await page.locator('#name').fill(n);
   await page.locator('#message').fill(m);
 }
 
 export async function createLink(page, data) {
-  await page.goto('./');
+  await page.goto(CREATE);
   await fillForm(page, data);
   await page.locator('button[type=submit]').click();
   await page.locator('#confirm').click();

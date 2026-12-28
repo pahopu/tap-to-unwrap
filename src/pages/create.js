@@ -6,11 +6,11 @@ import { shareUrl } from '../shared/link.js';
 import { glide, glideDetails, moveMs } from '../shared/motion.js';
 import { MAX_OPENING, TET_2027 } from '../shared/opening.js';
 import { drawQr } from '../shared/qr.js';
-import { allGifts, defaultGift, getGift } from '../gifts/registry.js';
+import { allGifts, getGift, startGift } from '../gifts/registry.js';
 
 // `sendingBack` is the gift the person has just received and wants to return.
 export function createPage(app, sendingBack) {
-  let gift = defaultGift;
+  let gift = startGift();
   app.append(
     html(`
       <section class="create">
@@ -259,7 +259,7 @@ export function createPage(app, sendingBack) {
   // Fills the form from a kept draft. Storage is not trusted: anything odd falls back to blank.
   function fill(saved) {
     const text = (value, max) => (typeof value === 'string' ? value.slice(0, max) : '');
-    gift = getGift(saved.gift) ?? defaultGift;
+    gift = getGift(saved.gift) ?? startGift();
     picked = saved.picked && typeof saved.picked === 'object' ? { ...saved.picked } : {};
     form.elements.gift.value = gift.id;
     name.value = text(saved.name, gift.limits.name);

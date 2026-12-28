@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import jsQR from 'jsqr';
 import { PNG } from 'pngjs';
-import { doodle, draw, expectOpened, fillForm, hashFor, keepsakes, moving, once, paths, pictures, readNow, sample, scrollStill, settled } from './helpers.js';
+import { CREATE, doodle, draw, expectOpened, fillForm, hashFor, keepsakes, moving, once, paths, pictures, readNow, sample, scrollStill, settled } from './helpers.js';
 
 const fileName = { flake: 'snowflake.png', draw: 'drawing.png' };
 const pick = (page, kind) => page.locator(`.choice:has(input[value=${kind}])`).click();
@@ -20,7 +20,7 @@ async function getLink(page) {
 }
 
 test('the snowflake is the default and every keepsake is offered', async ({ page }, testInfo) => {
-  await page.goto('./');
+  await page.goto(CREATE);
   await expect(page.locator('input[name=keepsake]')).toHaveCount(keepsakes.length);
   await expect(page.locator('input[name=keepsake][value=flake]')).toBeChecked();
   await expect(page.locator('.draw')).toBeHidden();
@@ -38,7 +38,7 @@ test('the snowflake is the default and every keepsake is offered', async ({ page
 
 for (const kind of keepsakes) {
   test(`${kind}: chosen, previewed, opened in a fresh browser and saved`, async ({ page, browser }, testInfo) => {
-    await page.goto('./');
+    await page.goto(CREATE);
     await fillForm(page, sample);
     await pick(page, kind);
     if (kind === 'draw') await draw(page, doodle);
@@ -85,7 +85,7 @@ for (const kind of keepsakes) {
 }
 
 test('a drawing looks the same to the sender and the recipient', async ({ page }, testInfo) => {
-  await page.goto('./');
+  await page.goto(CREATE);
   await fillForm(page, sample);
   await pick(page, 'draw');
   await draw(page, doodle);
@@ -100,7 +100,7 @@ test('a drawing looks the same to the sender and the recipient', async ({ page }
 });
 
 test('undo takes back a line, clear empties the pad and can itself be undone', async ({ page }) => {
-  await page.goto('./');
+  await page.goto(CREATE);
   await pick(page, 'draw');
   const lines = page.locator('#pad path');
   await expect(page.locator('#undo')).toHaveAttribute('aria-disabled', 'true');
@@ -120,7 +120,7 @@ test('undo takes back a line, clear empties the pad and can itself be undone', a
 });
 
 test('an empty drawing is asked for, not sent', async ({ page }) => {
-  await page.goto('./');
+  await page.goto(CREATE);
   await fillForm(page, sample);
   await pick(page, 'draw');
   await page.locator('button[type=submit]').click();
@@ -132,7 +132,7 @@ test('an empty drawing is asked for, not sent', async ({ page }) => {
 test('a full drawing says so while drawing, and still fits the link and QR with the longest message', async ({ page }, testInfo) => {
   test.setTimeout(120_000);
   const data = { n: 'ữ'.repeat(40), m: 'ữ'.repeat(300) };
-  await page.goto('./');
+  await page.goto(CREATE);
   await fillForm(page, data);
   await pick(page, 'celadon');
   await pick(page, 'draw');
@@ -169,7 +169,7 @@ test('a full drawing says so while drawing, and still fits the link and QR with 
 });
 
 test('control characters pasted into a message are left out of the link', async ({ page }) => {
-  await page.goto('./');
+  await page.goto(CREATE);
   await fillForm(page, { n: 'An', m: `Hi${'\u0001'.repeat(200)}\nthere` });
   expect(payload(await getLink(page)).m).toBe('Hi\nthere');
 });

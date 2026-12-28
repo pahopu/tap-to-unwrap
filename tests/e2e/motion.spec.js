@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { fillForm, lowContrast, pictures, sample, scenes, settled } from './helpers.js';
+import { CREATE, fillForm, lowContrast, pictures, sample, scenes, settled } from './helpers.js';
 
 const bar = (page, selector) => page.locator(selector).evaluate((element) => Number(getComputedStyle(element, '::before').opacity));
 const toBottom = (page) => page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
@@ -9,7 +9,7 @@ const running = (page) => page.evaluate(() => document.getAnimations().filter((a
 const colour = (page) => page.evaluate(() => getComputedStyle(document.body).getPropertyValue('--top'));
 
 test('the header bar fades in once the page runs under it, and out again at the top', async ({ page }) => {
-  await page.goto('./');
+  await page.goto(CREATE);
   await pictures(page);
   const header = page.locator('.topbar');
   const at = () => header.boundingBox();
@@ -24,7 +24,7 @@ test('the header bar fades in once the page runs under it, and out again at the 
 });
 
 test('resting on the edge of the header bar does not make it flicker', async ({ page }) => {
-  await page.goto('./');
+  await page.goto(CREATE);
   await pictures(page);
   const header = page.locator('.topbar');
   const stuckAt = async (y) => {
@@ -40,7 +40,7 @@ test('resting on the edge of the header bar does not make it flicker', async ({ 
 });
 
 test('the docked button has an edge only while the form runs on under it', async ({ page }) => {
-  await page.goto('./');
+  await page.goto(CREATE);
   await pictures(page);
   const docked = page.locator('.submit-bar');
   await expect(docked).toHaveClass(/floating/);
@@ -51,7 +51,7 @@ test('the docked button has an edge only while the form runs on under it', async
 });
 
 test('the page fades from one theme to the next, and stays easy to read on the way', async ({ page }) => {
-  await page.goto('./');
+  await page.goto(CREATE);
   await pictures(page);
   await page.locator('.suggest summary').click();
   for (const scene of [...scenes.slice(1), scenes[0]]) {
@@ -77,7 +77,7 @@ test('the page fades from one theme to the next, and stays easy to read on the w
 });
 
 test('the chosen picture settles forward of the rest', async ({ page }) => {
-  await page.goto('./');
+  await page.goto(CREATE);
   const size = (value) => page.locator(`input[value=${value}] + .picture`).evaluate((element) => new DOMMatrix(getComputedStyle(element).transform).a);
   await pick(page, 'hanoi');
   await expect.poll(() => size('hanoi')).toBe(1);
@@ -85,7 +85,7 @@ test('the chosen picture settles forward of the rest', async ({ page }) => {
 });
 
 test('switching gift eases the form to its new height, and quick second taps still count', async ({ page }) => {
-  await page.goto('./');
+  await page.goto(CREATE);
   await pictures(page);
   const choices = page.locator('#choices');
   const height = () => choices.evaluate((element) => element.offsetHeight);
@@ -103,7 +103,7 @@ test('switching gift eases the form to its new height, and quick second taps sti
 });
 
 test('folded sections and the drawing pad open and shut, however quickly they are tapped', async ({ page }) => {
-  await page.goto('./');
+  await page.goto(CREATE);
   await pictures(page);
   for (const [summary, inside, details] of [['.suggest summary', '.chip >> nth=0', '.suggest'], ['#timed summary', '#tet', '#timed']]) {
     const closed = await page.locator(details).evaluate((element) => element.offsetHeight);
@@ -123,7 +123,7 @@ test('folded sections and the drawing pad open and shut, however quickly they ar
 });
 
 test('the preview eases in and out without holding anything up', async ({ page }) => {
-  await page.goto('./');
+  await page.goto(CREATE);
   await fillForm(page, sample);
   await page.locator('button[type=submit]').click();
   const dialog = page.locator('#preview');
@@ -144,7 +144,7 @@ test.describe('with Reduce motion', () => {
   test.use({ contextOptions: { reducedMotion: 'reduce' } });
 
   test('everything changes at once', async ({ page }) => {
-    await page.goto('./');
+    await page.goto(CREATE);
     await pictures(page);
     await pick(page, 'hanoi');
     expect(await running(page)).toBe(0);

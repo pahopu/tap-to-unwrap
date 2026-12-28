@@ -1,13 +1,13 @@
 import { stat } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
-import { createLink, expectOpened, fillForm, hashFor, lowContrast, once, pictures, readNow, sample, scenes } from './helpers.js';
+import { CREATE, createLink, expectOpened, fillForm, hashFor, lowContrast, once, pictures, readNow, sample, scenes } from './helpers.js';
 
 const bases = ['walnut', 'lacquer', 'brass', 'celadon'];
 const stand = (page) => page.locator('.stand');
 const payload = (url) => JSON.parse(Buffer.from(url.split('/').pop(), 'base64url'));
 
 test('the sender picks a base, sees it in the preview, and the recipient gets it', async ({ page }) => {
-  await page.goto('./');
+  await page.goto(CREATE);
   await expect(page.locator('input[name=base][value=walnut]')).toBeChecked();
   await fillForm(page, sample);
   await page.locator('.choice:has(input[value=celadon])').click();
@@ -56,7 +56,7 @@ test('each scene stays light enough for a phone', once, async () => {
 
 test('the page takes its colours from the scene, on both pages', async ({ page }) => {
   const theme = (scene) => expect(page.locator('html')).toHaveAttribute('data-theme', scene);
-  await page.goto('./');
+  await page.goto(CREATE);
   await theme('village');
   for (const scene of scenes) {
     await page.locator(`.choice:has(input[value=${scene}])`).click();
@@ -71,7 +71,7 @@ test('the page takes its colours from the scene, on both pages', async ({ page }
 });
 
 test('the logo has a name and the favicon loads', async ({ page, request, baseURL }) => {
-  await page.goto('./');
+  await page.goto(CREATE);
   await expect(page.getByRole('link', { name: 'tap-to-unwrap' })).toBeVisible();
   await pictures(page);
   const href = await page.locator('link[rel=icon]').getAttribute('href');
@@ -88,7 +88,7 @@ for (const scene of scenes) {
       expect(checked).toBeGreaterThan(4);
       expect(failures).toEqual([]);
     };
-    await page.goto('./');
+    await page.goto(CREATE);
     await page.locator(`.choice:has(input[value=${scene}])`).click();
     await page.locator('.suggest summary').click();
     await passes();
@@ -119,7 +119,7 @@ for (const scene of scenes) {
 }
 
 test('the contrast measure does catch faint text', async ({ page }) => {
-  await page.goto('./');
+  await page.goto(CREATE);
   await page.addStyleTag({ content: '.lead { color: #3a5a6a !important }' });
   expect((await lowContrast(page)).failures).toHaveLength(2);
 });

@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import jsQR from 'jsqr';
 import { PNG } from 'pngjs';
-import { createLink, expectOpened, fillForm, once, sample, stage } from './helpers.js';
+import { CREATE, createLink, expectOpened, fillForm, once, sample, stage } from './helpers.js';
 
 test('a created link shows the exact message in a fresh browser profile', async ({ page, browser }) => {
   const url = await createLink(page, sample);
@@ -33,7 +33,7 @@ test('every request stays on our own origin and never carries the message', asyn
 });
 
 test('the sender previews the recipient view before a link is offered', async ({ page }) => {
-  await page.goto('./');
+  await page.goto(CREATE);
   await expect(page.locator('#share')).toBeHidden();
   await fillForm(page, sample);
   await page.locator('.choice:has(input[value=cat])').click();
@@ -65,7 +65,7 @@ test('the sender previews the recipient view before a link is offered', async ({
 });
 
 test('closing the preview with Escape keeps the form', async ({ page }) => {
-  await page.goto('./');
+  await page.goto(CREATE);
   await fillForm(page, sample);
   await page.locator('button[type=submit]').click();
   await expect(page.locator('#preview')).toBeVisible();
@@ -76,7 +76,7 @@ test('closing the preview with Escape keeps the form', async ({ page }) => {
 });
 
 test('name and message are required', async ({ page }) => {
-  await page.goto('./');
+  await page.goto(CREATE);
   await page.locator('button[type=submit]').click();
   await expect(page.locator('#error')).toHaveText('Please add their name.');
   await expect(page.locator('#name')).toBeFocused();
@@ -88,7 +88,7 @@ test('name and message are required', async ({ page }) => {
 });
 
 test('a suggested message can be picked', async ({ page }) => {
-  await page.goto('./');
+  await page.goto(CREATE);
   await page.locator('.suggest summary').click();
   const chip = page.locator('.chip').first();
   const text = await chip.textContent();
@@ -97,7 +97,7 @@ test('a suggested message can be picked', async ({ page }) => {
 });
 
 test('a suggestion never wipes what the sender typed', once, async ({ page }) => {
-  await page.goto('./');
+  await page.goto(CREATE);
   await page.locator('.suggest summary').click();
   const [first, second] = await page.locator('.chip').allTextContents();
   const message = page.locator('#message');

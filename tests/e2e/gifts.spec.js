@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import { PNG } from 'pngjs';
-import { doodle, draw, fillForm, lowContrast, once, paths, pictures, sample, settled } from './helpers.js';
+import { CREATE, doodle, draw, fillForm, lowContrast, once, paths, pictures, sample, settled } from './helpers.js';
 
 const TET = Date.parse('2027-02-06T00:00:00+07:00') / 1000;
 const data = (url) => JSON.parse(Buffer.from(url.split('#')[1].split('/')[2], 'base64url'));
@@ -26,7 +26,7 @@ async function openEnvelope(frame, touch) {
 }
 
 test('each gift shows only its own choices, title and suggestions, and typed words stay', async ({ page, hasTouch }, testInfo) => {
-  await page.goto('./');
+  await page.goto(CREATE);
   await fillForm(page, sample);
   await choose(page, 'hanoi', hasTouch);
   await choose(page, 'house', hasTouch);

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { expectOpened, hashFor, lettered, moving, pictures, readNow, sample, scenes, scrollStill, stage } from './helpers.js';
+import { CREATE, expectOpened, hashFor, lettered, moving, pictures, readNow, sample, scenes, scrollStill, stage } from './helpers.js';
 
 const noOverflow = (page) =>
   page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -37,14 +37,14 @@ const snowMovement = async (page) => {
 };
 
 test('the create page fits the screen with comfortable touch targets', async ({ page }) => {
-  await page.goto('./');
+  await page.goto(CREATE);
   await page.locator('#lang button[lang=vi]').click();
   expect(await noOverflow(page)).toBe(0);
   expect(await smallTargets(page)).toEqual([]);
 });
 
 test('the preview and share steps fit the screen', async ({ page }, testInfo) => {
-  await page.goto('./');
+  await page.goto(CREATE);
   await pictures(page);
   await page.screenshot({ path: `screenshots/${testInfo.project.name}-create.png`, fullPage: true });
   await page.locator('#lang button[lang=vi]').click();

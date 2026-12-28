@@ -1,6 +1,6 @@
 // Small things the owner asked for after the final review.
 import { expect, test } from '@playwright/test';
-import { fillForm, hashFor, once, sample } from './helpers.js';
+import { CREATE, fillForm, hashFor, once, sample } from './helpers.js';
 
 const envelope = `./${hashFor({ z: 'goat', n: sample.n, m: sample.m }, 'lucky-envelope')}`;
 const inVietnamese = (page) => page.addInitScript(() => localStorage.setItem('tap-to-unwrap:lang', 'vi'));
@@ -25,7 +25,7 @@ async function makeLink(page) {
 }
 
 test('once the link is made the form folds into a summary, and Edit brings it all back', async ({ page }) => {
-  await page.goto('./');
+  await page.goto(CREATE);
   await expect(page.locator('#summary')).toBeHidden();
   await page.locator('input[value=hanoi]').check({ force: true });
   await fillForm(page, sample);

@@ -1,6 +1,6 @@
 import { readdir } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
-import { fillForm, hashFor, once, sample } from './helpers.js';
+import { CREATE, fillForm, hashFor, once, sample } from './helpers.js';
 
 const folder = new URL('../../src/i18n/', import.meta.url);
 const dictionaries = Object.fromEntries(
@@ -52,7 +52,7 @@ for (const [locale, code] of [['vi-VN', 'vi'], ['en-US', 'en'], ['fr-FR', 'en']]
     test.use({ locale });
 
     test(`shows ${code}`, async ({ page }) => {
-      await page.goto('./');
+      await page.goto(CREATE);
       await expect(page.locator('html')).toHaveAttribute('lang', code);
       await expect(page.locator('h1')).toHaveText(dictionaries[code].strings['create.title']);
     });
@@ -60,7 +60,7 @@ for (const [locale, code] of [['vi-VN', 'vi'], ['en-US', 'en'], ['fr-FR', 'en']]
 }
 
 test('switching keeps the typed text, translates everything and is remembered', async ({ page }) => {
-  await page.goto('./');
+  await page.goto(CREATE);
   await fillForm(page, sample);
   await page.locator('.choice:has(input[value=hanoi])').click();
   await expect(page.locator('input[value=hanoi]')).toBeChecked();
@@ -77,7 +77,7 @@ test('switching keeps the typed text, translates everything and is remembered', 
 
 for (const code of ['en', 'vi']) {
   test(`no untranslated text on any screen (${code})`, async ({ page }) => {
-    await page.goto('./');
+    await page.goto(CREATE);
     await page.locator(`#lang button[lang=${code}]`).click();
 
     await page.locator('button[type=submit]').click();

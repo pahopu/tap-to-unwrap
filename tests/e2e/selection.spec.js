@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { expectOpened, fillForm, hashFor, readNow, sample, scrollStill } from './helpers.js';
+import { CREATE, expectOpened, fillForm, hashFor, readNow, sample, scrollStill } from './helpers.js';
 
 const gift = `./${hashFor({ ...sample, k: 'cocoa' })}`;
 
@@ -26,7 +26,7 @@ async function open(page) {
 }
 
 test('create page: controls and pickers do not select, fields do', async ({ page }) => {
-  await page.goto('./');
+  await page.goto(CREATE);
   await page.locator('.choice:has(input[value=draw])').click();
   await page.locator('.suggest summary').click();
   for (const selector of ['.topbar', '#lang button', '.choice', 'legend', 'label[for=name]', '.suggest summary', '.chip', '.draw-label', '.meter', '#pad', '#undo', 'button[type=submit]']) {
@@ -91,7 +91,7 @@ test('a long press opens no menu on the gift or controls, but a right click stil
 });
 
 test('only the gift and pad hold on to a drag; the rest of the page scrolls and zooms', async ({ page }) => {
-  await page.goto('./');
+  await page.goto(CREATE);
   await page.locator('.choice:has(input[value=draw])').click();
   const action = (selector) => page.locator(selector).first().evaluate((element) => getComputedStyle(element).touchAction);
   const held = await page.evaluate(() => (CSS.supports('touch-action', 'pinch-zoom') ? 'pinch-zoom' : 'none'));

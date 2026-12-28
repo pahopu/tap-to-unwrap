@@ -1,6 +1,6 @@
 // Regressions found by going through the finished site as a first-time user.
 import { expect, test } from '@playwright/test';
-import { createLink, fillForm, hashFor, keepsakes, once, pictures, readNow, sample, settled } from './helpers.js';
+import { CREATE, createLink, fillForm, hashFor, keepsakes, once, pictures, readNow, sample, settled } from './helpers.js';
 
 const envelope = { z: 'goat', n: 'Bé Thử Nghiệm', m: 'Năm mới an khang!' };
 const DRAFT_KEY = 'tap-to-unwrap:draft';
@@ -17,7 +17,7 @@ async function openGift(page, gift) {
 test('what was typed survives a reload and leaving the page, and can be cleared', async ({ page, context, baseURL }) => {
   const requests = [];
   page.on('request', (request) => requests.push(request.url() + (request.postData() ?? '')));
-  await page.goto('./');
+  await page.goto(CREATE);
   await expect(page.locator('#clear-draft')).toBeHidden();
   await page.locator('input[value=lucky-envelope]').check({ force: true });
   await fillForm(page, { n: 'Bé Na', m: 'Chưa viết xong' });
@@ -54,7 +54,7 @@ test('what was typed survives a reload and leaving the page, and can be cleared'
 });
 
 test('a drawing is part of the draft', async ({ page }) => {
-  await page.goto('./');
+  await page.goto(CREATE);
   await page.locator('input[value=draw]').check({ force: true });
   const pad = page.locator('#pad');
   await pad.scrollIntoViewIfNeeded();
@@ -69,6 +69,8 @@ test('a drawing is part of the draft', async ({ page }) => {
 });
 
 test('a damaged or blocked draft store leaves the form usable', async ({ page }) => {
+  // With no gift to go by, the one it starts with follows the date, so this names a day outside Tết.
+  await page.clock.setFixedTime(new Date('2026-12-20T12:00:00+07:00'));
   await page.addInitScript((key) => localStorage.setItem(key, '{"gift":"nope","name":5,"picked":{"snow-globe":{"scene":"x"}}'), DRAFT_KEY);
   await page.goto('./');
   await expect(page.locator('input[value=village]')).toBeChecked();
@@ -114,7 +116,7 @@ test('a link a chat app has added to still opens, and a cut one does not', async
 });
 
 test('the logo inside the preview goes back to the form instead of loading one in the frame', async ({ page }) => {
-  await page.goto('./');
+  await page.goto(CREATE);
   await fillForm(page, sample);
   await page.locator('button[type=submit]').click();
   const frame = page.frameLocator('#preview iframe');
@@ -130,7 +132,7 @@ const enlarge = (page) => page.addStyleTag({ content: ':root { font-size: 200%; 
 for (const gift of ['snow-globe', 'lucky-envelope']) {
   test(`the ${gift} form holds together with very large text`, async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });
-    await page.goto('./');
+    await page.goto(CREATE);
     await page.locator(`input[value=${gift}]`).check({ force: true });
     await enlarge(page);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
@@ -199,7 +201,7 @@ const offCentre = (page, selector) =>
   );
 
 test('every picture on the create page sits in the middle of its circle', async ({ page }) => {
-  await page.goto('./');
+  await page.goto(CREATE);
   for (const gift of ['snow-globe', 'lucky-envelope']) {
     await page.locator(`input[value=${gift}]`).check({ force: true });
     await pictures(page);

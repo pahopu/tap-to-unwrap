@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { hashFor, sample } from './helpers.js';
+import { CREATE, hashFor, sample } from './helpers.js';
 
 const message = 'Giáng sinh an lành nhé, Na ơi!';
 const gifts = [
@@ -174,7 +174,7 @@ test('a present that fails to load can be tried again', async ({ page }) => {
 
 test('the create page marks each picture’s place until it is in', async ({ page }) => {
   const release = await hold(page, '**/*.webp');
-  await page.goto('./', { waitUntil: 'commit' });
+  await page.goto(CREATE, { waitUntil: 'commit' });
   const tile = page.locator('input[name=scene][value=village] + .picture img');
   await expect(tile).toHaveCSS('background-color', 'rgba(255, 255, 255, 0.08)');
   const stand = page.locator('input[name=base][value=walnut] + .picture img');
