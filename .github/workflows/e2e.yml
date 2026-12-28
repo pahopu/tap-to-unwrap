@@ -22,6 +22,11 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium webkit
       - run: npm run test:e2e -- --shard=${{ matrix.shard }}/8
+        env:
+          # How many tests each runner takes, so they finish at about the same time: the later ones
+          # are iPhone's, which are slower. Every test is run whatever these say; they only set
+          # where one runner's share ends. Read by Playwright, though its documentation leaves it out.
+          PWTEST_SHARD_WEIGHTS: '123:137:109:92:93:56:63:88'
   # The one overall result: green only if every shard was.
   e2e:
     needs: shard
