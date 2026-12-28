@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import { PNG } from 'pngjs';
-import { CREATE, doodle, draw, fillForm, lowContrast, once, paths, pictures, sample, settled } from './helpers.js';
+import { CREATE, beforeTet, doodle, draw, fillForm, lowContrast, once, paths, pictures, sample, settled } from './helpers.js';
 
 const TET = Date.parse('2027-02-06T00:00:00+07:00') / 1000;
 const data = (url) => JSON.parse(Buffer.from(url.split('#')[1].split('/')[2], 'base64url'));
@@ -57,6 +57,7 @@ test('each gift shows only its own choices, title and suggestions, and typed wor
 
 for (const lang of ['en', 'vi']) {
   test(`the envelope's create page is translated, readable and fits (${lang})`, async ({ page, hasTouch }, testInfo) => {
+    await beforeTet(page);
     await page.goto('./');
     await press(page.locator(`#lang button[lang=${lang}]`), hasTouch);
     await choose(page, 'lucky-envelope', hasTouch);
@@ -120,6 +121,7 @@ test.describe('the timed opening', () => {
 
   for (const gift of ['snow-globe', 'lucky-envelope']) {
     test(`${gift}: Tet in one tap, with a countdown in the preview`, async ({ page, hasTouch }) => {
+      await beforeTet(page);
       await page.goto('./');
       await fillForm(page, sample);
       await choose(page, gift, hasTouch);
@@ -176,6 +178,7 @@ test.describe('the timed opening', () => {
 });
 
 test('the envelope and its wait follow the same selection and header rules', async ({ page, hasTouch }) => {
+  await beforeTet(page);
   const selectable = (selector) =>
     page.locator(selector).first().evaluate((start) => {
       for (let element = start; element; element = element.parentElement) {

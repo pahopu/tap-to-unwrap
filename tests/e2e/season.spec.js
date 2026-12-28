@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { sample } from './helpers.js';
+import { once, sample } from './helpers.js';
 
 // Every test here names its own moment, so none of them depends on today's date.
 const at = (page, moment) => page.clock.setFixedTime(new Date(moment));
@@ -14,7 +14,7 @@ for (const [moment, gift] of [
   ['2027-02-16T00:00:00+07:00', 'snow-globe'],
   ['2028-01-20T12:00:00+07:00', 'snow-globe'],
 ]) {
-  test(`at ${moment} the form starts with the ${gift}`, async ({ page }) => {
+  test(`at ${moment} the form starts with the ${gift}`, once, async ({ page }) => {
     await at(page, moment);
     await page.goto('./');
     await expect(chosen(page)).toHaveValue(gift);
@@ -23,7 +23,7 @@ for (const [moment, gift] of [
 
 test.describe('far from Vietnam', () => {
   test.use({ timezoneId: 'America/Los_Angeles' });
-  test('the season still turns on Vietnam time', async ({ page }) => {
+  test('the season still turns on Vietnam time', once, async ({ page }) => {
     await at(page, '2027-01-15T00:00:00+07:00');
     await page.goto('./');
     await expect(chosen(page)).toHaveValue('lucky-envelope');

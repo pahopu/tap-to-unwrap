@@ -25,6 +25,10 @@ export async function createLink(page, data) {
   return page.locator('#link').inputValue();
 }
 
+// The one-tap choice for Tết goes once it has come, so a test that presses or measures it names a day
+// before. Call it before the page is opened.
+export const beforeTet = (page) => page.clock.setFixedTime(new Date('2026-12-20T12:00:00+07:00'));
+
 export const stage = (page) => page.locator('.globe-stage');
 
 // For a test the device cannot change the answer of, such as reading a link or working out a date:

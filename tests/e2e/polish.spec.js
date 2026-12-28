@@ -1,6 +1,6 @@
 // Small things the owner asked for after the final review.
 import { expect, test } from '@playwright/test';
-import { CREATE, fillForm, hashFor, once, sample } from './helpers.js';
+import { CREATE, beforeTet, fillForm, hashFor, once, sample } from './helpers.js';
 
 const envelope = `./${hashFor({ z: 'goat', n: sample.n, m: sample.m }, 'lucky-envelope')}`;
 const inVietnamese = (page) => page.addInitScript(() => localStorage.setItem('tap-to-unwrap:lang', 'vi'));
@@ -63,6 +63,7 @@ test('once the link is made the form folds into a summary, and Edit brings it al
 test('the time summary shows the chosen date and time in the reader’s language', async ({ browser, baseURL }) => {
   const context = await browser.newContext({ baseURL, locale: 'en-US', timezoneId: 'Asia/Ho_Chi_Minh' });
   const page = await context.newPage();
+  await beforeTet(page);
   await page.goto('./');
   const chosen = page.locator('#when-now');
   await expect(chosen).toHaveText('Right away');

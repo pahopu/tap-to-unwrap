@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { CREATE, fillForm, lowContrast, pictures, sample, scenes, settled } from './helpers.js';
+import { CREATE, beforeTet, fillForm, lowContrast, pictures, sample, scenes, settled } from './helpers.js';
 
 const bar = (page, selector) => page.locator(selector).evaluate((element) => Number(getComputedStyle(element, '::before').opacity));
 const toBottom = (page) => page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
@@ -103,6 +103,7 @@ test('switching gift eases the form to its new height, and quick second taps sti
 });
 
 test('folded sections and the drawing pad open and shut, however quickly they are tapped', async ({ page }) => {
+  await beforeTet(page);
   await page.goto(CREATE);
   await pictures(page);
   for (const [summary, inside, details] of [['.suggest summary', '.chip >> nth=0', '.suggest'], ['#timed summary', '#tet', '#timed']]) {

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { once } from './helpers.js';
 
 // Chat apps read the page without running it, and never see what follows #.
 const SITE = 'https://pahopu.github.io/tap-to-unwrap/';
@@ -10,7 +11,7 @@ const metas = async (request) => {
   );
 };
 
-test('a shared link says in both languages that a gift is waiting', async ({ request }) => {
+test('a shared link says in both languages that a gift is waiting', once, async ({ request }) => {
   const meta = await metas(request);
   for (const key of ['og:title', 'og:description', 'og:image:alt', 'description']) {
     expect(meta[key], key).toMatch(/quà/i);
@@ -22,7 +23,7 @@ test('a shared link says in both languages that a gift is waiting', async ({ req
   expect(meta).not.toHaveProperty('og:url');
 });
 
-test('the preview picture has a full address, the size it says and a light file', async ({ request }) => {
+test('the preview picture has a full address, the size it says and a light file', once, async ({ request }) => {
   const meta = await metas(request);
   expect(meta['og:image']).toBe(`${SITE}preview.jpg`);
   const response = await request.get(meta['og:image'].slice(SITE.length));
