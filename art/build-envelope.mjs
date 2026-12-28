@@ -1,4 +1,4 @@
-// Paints the lucky envelope's layers. Run with `npm run art`.
+// Paints the lucky envelopes' layers. Run with `npm run art`.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { chromium } from '@playwright/test';
 
@@ -20,8 +20,9 @@ const pictures = await page.evaluate(async () => {
   const { createPainter } = await load('paint.js');
   const art = await load('envelope.js');
   const { BOXES, STAGE, HINGE } = await load('envelope-layout.js');
+  const { styles, sealAt } = await load('envelope-styles.js');
   // Every seal here is painted, so links sent in an earlier year keep theirs.
-  const seals = { goat: (await load('seals/goat.js')).goat };
+  const animals = { goat: (await load('seals/goat.js')).goat };
 
   const webp = (canvas, quality = 0.82) => canvas.toDataURL('image/webp', quality).split(',')[1];
   const paint = (draw, width, height) => {
@@ -39,28 +40,34 @@ const pictures = await page.evaluate(async () => {
     return copy;
   };
 
-  const layers = {
-    base: [art.base, BOXES.base],
-    back: [art.back, BOXES.body],
-    pocket: [art.pocket, BOXES.body],
-    flap: [art.flap, BOXES.flap],
-    lining: [art.lining, BOXES.lining],
-    ...Object.fromEntries(Object.entries(seals).map(([name, animal]) => [`seal-${name}`, [(p) => art.seal(p, animal), BOXES.seal]])),
-  };
   const files = {};
-  const canvases = {};
-  for (const [name, [draw, box]] of Object.entries(layers)) {
-    canvases[name] = paint(draw, ...STAGE);
-    files[name] = webp(crop(canvases[name], box));
-  }
-  files.petal = webp(paint(art.petal, 64, 48), 0.9);
+  // One envelope: its layers, a loose petal and the small picture on the create page. The red one's
+  // files have bare names; every other style's start with its own.
+  function envelope(prefix, { base, back, pocket, flap, lining, petal }, seals) {
+    const layers = {
+      base: [base, BOXES.base],
+      back: [back, BOXES.body],
+      pocket: [pocket, BOXES.body],
+      flap: [flap, BOXES.flap],
+      lining: [lining, BOXES.lining],
+      ...Object.fromEntries(Object.entries(seals).map(([name, seal]) => [name, [seal, BOXES.seal]])),
+    };
+    const canvases = {};
+    for (const [name, [draw, box]] of Object.entries(layers)) {
+      canvases[name] = paint(draw, ...STAGE);
+      files[prefix + name] = webp(crop(canvases[name], box));
+    }
+    files[`${prefix}petal`] = webp(paint(petal, 64, 48), 0.9);
 
-  // The small picture on the create page: the envelope shut.
-  const thumb = document.createElement('canvas');
-  thumb.width = thumb.height = 240;
-  const g = thumb.getContext('2d');
-  for (const name of ['base', 'pocket', 'flap', 'seal-goat']) g.drawImage(canvases[name], 0, HINGE - 90, 800, 800, 0, 0, 240, 240);
-  files.thumb = webp(thumb, 0.8);
+    // The envelope shut, with the newest seal.
+    const thumb = document.createElement('canvas');
+    thumb.width = thumb.height = 240;
+    const g = thumb.getContext('2d');
+    for (const name of ['base', 'pocket', 'flap', Object.keys(seals).at(-1)]) g.drawImage(canvases[name], 0, HINGE - 90, 800, 800, 0, 0, 240, 240);
+    files[`${prefix}thumb`] = webp(thumb, 0.8);
+  }
+  envelope('', art, Object.fromEntries(Object.entries(animals).map(([name, animal]) => [`seal-${name}`, (p) => art.seal(p, animal)])));
+  for (const [name, style] of Object.entries(styles)) envelope(`${name}-`, style, { seal: sealAt(style.seal) });
   return files;
 });
 await browser.close();

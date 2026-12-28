@@ -1,4 +1,4 @@
-// A Tet lucky envelope: shake it, swipe the seal up to lift the flap, draw the letter out.
+// A lucky envelope: shake it, swipe the seal up to lift the flap, draw the letter out.
 import './style.css';
 import { BOXES, HINGE, LETTER, SEAL_LIFT, SEAL_Y, STAGE } from '../../../art/envelope-layout.js';
 import { html, prefersReducedMotion, setOwnText } from '../../shared/dom.js';
@@ -7,13 +7,13 @@ import { holdPictures } from '../../shared/loading.js';
 import { drag } from '../../shared/drag.js';
 import { decodeDrawing } from '../snow-globe/drawing.js';
 import { createDrawPad } from '../snow-globe/drawpad.js';
-import { bindKeepsake, keepsakeCard, tetKeepsakes as keepsakes } from '../snow-globe/keepsake.js';
+import { anyDayKeepsakes, bindKeepsake, keepsakeCard, tetKeepsakes } from '../snow-globe/keepsake.js';
 import { watchShake } from '../snow-globe/shake.js';
 
 // Painted by `npm run art`; only the pictures a page shows are downloaded.
 const files = import.meta.glob('./art/*.webp', { eager: true, query: '?url', import: 'default' });
 const art = (name) => files[`./art/${name}.webp`];
-// The presents are painted once, for both gifts.
+// The presents are painted once, for this gift and the snow globe.
 const gifts = import.meta.glob('../snow-globe/art/keep-*.webp', { eager: true, query: '?url', import: 'default' });
 const present = (name) => gifts[`../snow-globe/art/${name}.webp`];
 const pencil =
@@ -22,6 +22,23 @@ const pencil =
 // One seal per zodiac year. A link keeps the one it was sent with, so only ever add to this list.
 const seals = ['goat'];
 const newestSeal = seals.at(-1);
+// The envelopes a sender can choose, the default first. A sent link names its envelope, so only ever
+// add. `greeting` is what the form suggests for it, `sky` what a saved keepsake is painted on.
+const styles = {
+  red: { theme: 'tet', greeting: 'newyear', keepsakes: tetKeepsakes, sky: ['#4a0f18', '#a92f36'] },
+  lotus: { theme: 'envelope-lotus', greeting: 'anyday', keepsakes: anyDayKeepsakes, sky: ['#123c34', '#2f7a69'] },
+  mai: { theme: 'envelope-mai', greeting: 'newyear', keepsakes: tetKeepsakes, sky: ['#4a0f18', '#a92f36'] },
+  blush: { theme: 'envelope-blush', greeting: 'wedding', keepsakes: anyDayKeepsakes, sky: ['#3d1b32', '#8a3d68'] },
+};
+const styleNames = Object.keys(styles);
+// The words that head the letter. A link without one says New Year, as every link once did.
+const greetings = ['newyear', 'birthday', 'wedding', 'thanks', 'anyday'];
+const DEFAULT_GREETING = greetings[0];
+// What the form holds, or a parsed link: the red envelope and New Year unless it says otherwise.
+const styleOf = (data) => styles[data.e ?? styleNames[0]];
+const wordsFor = (key, data) => ((data.g ?? DEFAULT_GREETING) === DEFAULT_GREETING ? key : `${key}.${data.g}`);
+// The red envelope's pictures have bare names and its seal is the year's; the others start with their own.
+const picture = (style, part, z) => (style === 'red' ? art(part === 'seal' ? `seal-${z}` : part) : art(`${style}-${part}`));
 const limits = { name: 40, message: 300 };
 
 // How far up the seal travels, and the letter must be pulled, in stage units.
@@ -33,35 +50,43 @@ const isText = (value, max) => typeof value === 'string' && value.trim() !== '' 
 
 // Link data is untrusted: accept only the exact shape this gift writes.
 function parse(data, extra) {
-  const { z, k = keepsakes[0], n, m } = data ?? {};
-  if (!seals.includes(z) || !keepsakes.includes(k) || !isText(n, limits.name) || !isText(m, limits.message)) return null;
+  const { e = styleNames[0], z, g = DEFAULT_GREETING, n, m } = data ?? {};
+  if (!styleNames.includes(e) || !greetings.includes(g) || !isText(n, limits.name) || !isText(m, limits.message)) return null;
+  // Only the red envelope wears a zodiac seal.
+  if (e === 'red' ? !seals.includes(z) : z !== undefined) return null;
+  const { k = styles[e].keepsakes[0] } = data;
+  if (!styles[e].keepsakes.includes(k)) return null;
   // A drawing travels beside the data, and only a drawing keepsake has one.
   const strokes = k === 'draw' ? decodeDrawing(extra) : null;
   if (k === 'draw' ? !strokes : extra !== undefined) return null;
   // One Unicode form for display: the font has whole Vietnamese letters, not every separate mark.
-  return { z, k, n: n.normalize('NFC'), m: m.normalize('NFC'), strokes };
+  return { e, z, g, k, n: n.normalize('NFC'), m: m.normalize('NFC'), strokes };
 }
 
 const percent = (value, whole) => `${(value / whole) * 100}%`;
 const place = (x, y, width, height) =>
   `left:${percent(x, STAGE[0])};top:${percent(y, STAGE[1])};width:${percent(width, STAGE[0])};height:${percent(height, STAGE[1])}`;
-const layer = (name, box, file = name) => `<img class="${name}" src="${art(file)}" style="${place(...BOXES[box])}" alt="" draggable="false" />`;
+const layer = (name, box, src) => `<img class="${name}" src="${src}" style="${place(...BOXES[box])}" alt="" draggable="false" />`;
 
 // `locked` is the gift before its time: it can be played with, but holds no message and will not open.
-function mount(container, { z, k, n, m, strokes }, { sendBackUrl, onSendBack, locked = false, onPeek, onOpen }) {
+function mount(container, { e, z, g, k, n, m, strokes }, { sendBackUrl, onSendBack, locked = false, onPeek, onOpen }) {
   const reducedMotion = prefersReducedMotion();
+  const part = (name) => picture(e, name, z);
+  const greeting = wordsFor('lucky-envelope.greeting', { g });
+  // Peach blossom wishes a happy new year, so under any other greeting it is simply for them.
+  const caption = k === 'blossom' && g !== DEFAULT_GREETING ? 'snow-globe.caption.blossom.other' : undefined;
   container.append(
     html(`
       <div class="envelope-stage" data-state="closed">
         <h1><span data-i18n="lucky-envelope.for"></span> <bdi class="who"></bdi></h1>
         <div class="envelope">
           <div class="picture-stack">
-            ${layer('base', 'base')}${layer('back', 'body')}${layer('lining', 'lining')}
+            ${layer('base', 'base', part('base'))}${layer('back', 'body', part('back'))}${layer('lining', 'lining', part('lining'))}
             <div class="letter" style="${place(LETTER.x, LETTER.peeking, LETTER.width, LETTER.height)}" aria-hidden="true">
-              <p class="greeting" data-i18n="lucky-envelope.greeting"></p>
+              <p class="greeting" data-i18n="${greeting}"></p>
               <p class="dear"></p>
             </div>
-            ${layer('pocket', 'body')}${layer('flap', 'flap')}${layer('seal', 'seal', `seal-${z}`)}
+            ${layer('pocket', 'body', part('pocket'))}${layer('flap', 'flap', part('flap'))}${layer('seal', 'seal', part('seal'))}
           </div>
           <button type="button" class="hit hit-body" data-i18n-attr="aria-label:lucky-envelope.envelopeLabel"></button>
           <button type="button" class="hit hit-seal" data-i18n-attr="aria-label:lucky-envelope.sealLabel"></button>
@@ -71,10 +96,10 @@ function mount(container, { z, k, n, m, strokes }, { sendBackUrl, onSendBack, lo
         <p class="hint" role="status"></p>
         <button type="button" class="button motion" data-i18n="lucky-envelope.enableShake" hidden></button>
         <article class="note" hidden tabindex="-1">
-          <h2 data-i18n="lucky-envelope.greeting"></h2>
+          <h2 data-i18n="${greeting}"></h2>
           <p class="dear"></p>
           <p class="message" id="text"></p>
-          ${keepsakeCard(k)}
+          ${keepsakeCard(k, caption)}
           <a class="button send-back" data-i18n="lucky-envelope.sendBack"></a>
         </article>
       </div>
@@ -90,7 +115,7 @@ function mount(container, { z, k, n, m, strokes }, { sendBackUrl, onSendBack, lo
   const hint = $('.hint');
   const note = $('.note');
   setOwnText($('h1 .who'), n);
-  const keepsake = bindKeepsake(note, k, { name: n, strokes, art: present, sky: ['#4a0f18', '#a92f36'] }, reducedMotion);
+  const keepsake = bindKeepsake(note, k, { name: n, strokes, art: present, sky: styles[e].sky }, reducedMotion);
   // The name sits where each language puts it.
   const greet = () => {
     const [before, after] = t('lucky-envelope.dear').split('{name}');
@@ -225,7 +250,7 @@ function mount(container, { z, k, n, m, strokes }, { sendBackUrl, onSendBack, lo
     }
     for (let i = 0; i < 14; i++) {
       const petal = document.createElement('img');
-      petal.src = art('petal');
+      petal.src = part('petal');
       petal.alt = '';
       petal.style.left = `${8 + Math.random() * 78}%`;
       petal.style.top = `${reducedMotion ? 8 + Math.random() * 80 : 4 + Math.random() * 30}%`;
@@ -309,18 +334,25 @@ function mount(container, { z, k, n, m, strokes }, { sendBackUrl, onSendBack, lo
 
 export default {
   id: 'lucky-envelope',
-  title: 'lucky-envelope.title',
-  lead: 'lucky-envelope.lead',
-  icon: () => `<img src="${art('thumb')}" alt="" draggable="false" />`,
+  title: (data) => ((data.g ?? DEFAULT_GREETING) === DEFAULT_GREETING ? 'lucky-envelope.title' : 'lucky-envelope.title.other'),
+  lead: (data) => wordsFor('lucky-envelope.lead', data),
+  suggestions: (data) => wordsFor('lucky-envelope', data),
+  icon: () => `<img src="${picture('red', 'thumb')}" alt="" draggable="false" />`,
   choices: [
-    // `strings` names the labels, which both gifts share.
-    { key: 'k', name: 'keepsake', label: 'create.keepsake', strings: 'snow-globe.keepsake', values: keepsakes, fallback: keepsakes[0], after: true },
+    { key: 'e', name: 'envelope', label: 'lucky-envelope.envelope', values: styleNames, fallback: styleNames[0] },
+    // `suggest` fills the form until the sender picks for themselves; `fallback` is what a link leaves out.
+    { key: 'g', name: 'greeting', label: 'lucky-envelope.occasion', strings: 'lucky-envelope.occasion', values: greetings, fallback: DEFAULT_GREETING, suggest: (data) => styleOf(data).greeting, words: true },
+    // `strings` names the labels, which the gifts share.
+    { key: 'k', name: 'keepsake', label: 'create.keepsake', strings: 'snow-globe.keepsake', values: (data) => styleOf(data).keepsakes, fallback: (data) => styleOf(data).keepsakes[0], after: true },
   ],
   // What the link carries without the sender choosing it.
-  stamp: () => ({ z: newestSeal }),
-  picture: (field, value) => (value === 'draw' ? pencil : `<img src="${present(`keep-${value}-thumb`)}" alt="" draggable="false" />`),
+  stamp: (data) => (styleOf(data) === styles.red ? { z: newestSeal } : {}),
+  picture: (field, value) => {
+    if (field === 'envelope') return `<img class="boxed" src="${picture(value, 'thumb')}" alt="" draggable="false" />`;
+    return value === 'draw' ? pencil : `<img src="${present(`keep-${value}-thumb`)}" alt="" draggable="false" />`;
+  },
   editor: { field: 'keepsake', value: 'draw', create: createDrawPad },
-  theme: () => 'tet',
+  theme: (data) => styleOf(data).theme,
   // What falls across the page behind it.
   falling: { kind: 'petals', size: [11, 18], seconds: [16, 28] },
   limits,

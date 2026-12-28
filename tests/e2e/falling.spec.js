@@ -129,6 +129,7 @@ test('lucky envelope: a petal still reads as blossom pink against the green', as
 for (const [name, id, data, open] of [
   ...scenes.map((s) => [s, 'snow-globe', { ...sample, s }, openGlobe]),
   ['tet', 'lucky-envelope', envelope, openEnvelope],
+  ...['lotus', 'mai', 'blush'].map((e) => [`${e} envelope`, 'lucky-envelope', { e, n: envelope.n, m: envelope.m }, openEnvelope]),
   ...['blossom', 'midnight', 'sunny'].map((b) => [`${b} box`, 'chocolate-box', { b, n: sample.n, m: sample.m }, openBox]),
 ]) {
   test(`${name}: text still meets AA with a flake behind it`, async ({ page }) => {

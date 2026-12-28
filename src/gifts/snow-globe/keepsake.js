@@ -9,6 +9,8 @@ export const presents = ['cocoa', 'mittens', 'house', 'musicbox', 'flowers', 'bl
 // What each gift offers, its default first.
 export const winterKeepsakes = ['flake', 'cocoa', 'mittens', 'house', 'musicbox', 'flowers', 'draw'];
 export const tetKeepsakes = ['blossom', 'flowers', 'draw'];
+// For an envelope that may be sent any day of the year.
+export const anyDayKeepsakes = ['flowers', 'cocoa', 'musicbox', 'draw'];
 
 export function keepsakeMarkup(kind, { name, strokes, art }) {
   if (kind === 'flake') return snowflakeSvg(name);
@@ -56,10 +58,10 @@ export async function keepsakeImage(kind, { name, strokes, art, sky: [top, botto
 }
 
 // What goes in a gift's message card: the keepsake, its caption and the button that saves it.
-export const keepsakeCard = (kind) => `
+export const keepsakeCard = (kind, caption = `snow-globe.caption.${kind}`) => `
   <figure class="keepsake" data-kind="${kind}">
-    <div id="keepsake" role="img" data-i18n-attr="aria-label:snow-globe.caption.${kind}"></div>
-    <figcaption data-i18n="snow-globe.caption.${kind}"></figcaption>
+    <div id="keepsake" role="img" data-i18n-attr="aria-label:${caption}"></div>
+    <figcaption data-i18n="${caption}"></figcaption>
   </figure>
   <button type="button" class="button" id="download" data-i18n="snow-globe.save.${kind}"></button>
   <p class="save-status" role="status"></p>

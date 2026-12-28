@@ -137,45 +137,71 @@ export function createPage(app, sendingBack) {
     if (flake) flake.innerHTML = gift.picture('keepsake', 'flake', { n: name.value });
   };
 
-  // What was picked for each gift, kept while the sender tries the other.
+  // What the sender picked themselves for each gift, kept while they try another.
   let picked = {};
-  const remember = () => {
-    picked[gift.id] = Object.fromEntries(gift.choices.map(({ name: field }) => [field, form.elements[field].value]));
+  const record = ({ name: field, value }) => {
+    if (gift.choices.some((choice) => choice.name === field)) picked[gift.id] = { ...picked[gift.id], [field]: value };
   };
 
-  // Whatever the gift lets the sender pick (scene, base…) becomes a row of pictures.
-  function showGift() {
-    for (const group of form.querySelectorAll('.pick')) group.remove();
-    for (const { name: field, label, strings, values, fallback, columns, after } of gift.choices) {
-      const group = html(`
-        <fieldset class="pick">
-          <legend data-i18n="${label}"></legend>
-          <div class="choices" style="--columns: ${columns ?? values.length}"></div>
-        </fieldset>
-      `).firstElementChild;
-      for (const value of values) {
-        group.lastElementChild.append(
+  // Some of a gift's words and choices follow other choices; these are either fixed or worked out.
+  const of = (value, data) => (typeof value === 'function' ? value(data) : value);
+  // The choices as they stand, by the names a link gives them.
+  const chosen = () =>
+    Object.fromEntries(gift.choices.flatMap(({ key, name: field }) => (form.elements[field]?.value ? [[key, form.elements[field].value]] : [])));
+
+  // Fills one row of choices and marks the right one: the sender's own pick while it is offered.
+  function fillChoice(group, { name: field, strings, values, fallback, suggest, columns, words }) {
+    const data = chosen();
+    const offered = of(values, data);
+    const holder = group.lastElementChild;
+    if (holder.dataset.values !== String(offered)) {
+      holder.dataset.values = String(offered);
+      holder.style.setProperty('--columns', columns ?? offered.length);
+      holder.replaceChildren(
+        ...offered.map((value) =>
           html(`
             <label class="choice">
               <input type="radio" name="${field}" value="${value}" />
-              <span class="picture" aria-hidden="true">${gift.picture(field, value)}</span>
+              ${words ? '' : `<span class="picture" aria-hidden="true">${gift.picture(field, value)}</span>`}
               <span data-i18n="${strings ?? `${gift.id}.${field}`}.${value}"></span>
             </label>
-          `),
-        );
-      }
+          `).firstElementChild,
+        ),
+      );
+      translate(holder);
+    }
+    const saved = picked[gift.id]?.[field];
+    form.elements[field].value = offered.includes(saved) ? saved : (suggest?.(data) ?? of(fallback, data) ?? offered[0]);
+  }
+
+  const followers = () => gift.choices.filter(({ values, suggest }) => typeof values === 'function' || suggest);
+
+  // Whatever the gift lets the sender pick (scene, envelope…) becomes a row of pictures or words.
+  function showGift() {
+    for (const group of form.querySelectorAll('.pick')) group.remove();
+    for (const choice of gift.choices) {
+      const group = html(`
+        <fieldset class="pick">
+          <legend data-i18n="${choice.label}"></legend>
+          <div class="choices${choice.words ? ' words' : ''}" data-choice="${choice.name}"></div>
+        </fieldset>
+      `).firstElementChild;
       // Choices about what comes after the message sit after it in the form too.
-      $(after ? 'extras' : 'choices').append(group);
-      const saved = picked[gift.id]?.[field];
-      form.elements[field].value = values.includes(saved) ? saved : (fallback ?? values[0]);
+      $(choice.after ? 'extras' : 'choices').append(group);
+      fillChoice(group, choice);
     }
     if (gift.editor) {
       editor ??= gift.editor.create(() => invalidate());
       $('extras').append(editor.element);
     }
-    $('title').dataset.i18n = gift.title;
-    $('lead').dataset.i18n = gift.lead;
+    showWords();
     translate(app);
+  }
+
+  // The heading and the line under it speak of what has been chosen.
+  function showWords() {
+    setText($('title'), of(gift.title, chosen()));
+    setText($('lead'), of(gift.lead, chosen()));
   }
 
   // Stray control characters from a paste would bloat the link; line breaks and tabs stay.
@@ -225,10 +251,10 @@ export function createPage(app, sendingBack) {
 
   // Defaults are left out, so the link stays short and matches links made before the choice existed.
   const draft = () => {
-    const data = { ...gift.stamp?.() };
+    const data = { ...gift.stamp?.(chosen()) };
     for (const { key, name: field, fallback } of gift.choices) {
       const value = form.elements[field].value;
-      if (value !== fallback) data[key] = value;
+      if (value !== of(fallback, chosen())) data[key] = value;
     }
     const at = opening();
     return { ...data, n: clean(name.value), m: clean(message.value), ...(at && { o: at }) };
@@ -244,7 +270,6 @@ export function createPage(app, sendingBack) {
 
   // Everything on the form, as it is kept between visits.
   function snapshot() {
-    remember();
     return {
       gift: gift.id,
       name: name.value,
@@ -340,7 +365,7 @@ export function createPage(app, sendingBack) {
   function renderSuggestions() {
     const holder = $('suggestions');
     holder.replaceChildren(
-      ...suggestions(gift.id).map((text) => {
+      ...suggestions(gift.suggestions?.(chosen()) ?? gift.id).map((text) => {
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'chip';
@@ -359,13 +384,19 @@ export function createPage(app, sendingBack) {
   }
 
   function onInput(target) {
+    record(target);
     if (target.name === 'gift') {
-      remember();
       gift = getGift(target.value);
       showGift();
       renderSuggestions();
       // The new gift's choices fade in where the old ones were.
       for (const group of form.querySelectorAll('.pick')) group.animate([{ opacity: 0 }, { opacity: 1 }], moveMs());
+    } else if (gift.choices.some((choice) => choice.name === target.name)) {
+      for (const choice of followers()) {
+        if (choice.name !== target.name) fillChoice(form.querySelector(`[data-choice=${choice.name}]`).parentElement, choice);
+      }
+      showWords();
+      renderSuggestions();
     }
     showWhen();
     invalidate();
@@ -377,6 +408,10 @@ export function createPage(app, sendingBack) {
     // Only a choice changes what is on the form; typing never needs anything measured.
     if (target.type !== 'radio') return onInput(target);
     glide([$('lead'), $('choices'), $('extras'), $('timed')], () => onInput(target));
+  });
+  // Pressing the choice already marked is picking it too, so another choice never moves it.
+  form.addEventListener('click', ({ target }) => {
+    if (target.type === 'radio') record(target);
   });
   form.querySelectorAll('details').forEach(glideDetails);
   // Return on the name moves on to the message instead of trying to send.

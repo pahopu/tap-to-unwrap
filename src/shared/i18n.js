@@ -29,7 +29,7 @@ function readStored() {
 
 export const t = (key) => languages[current].strings[key] ?? languages[FALLBACK].strings[key] ?? key;
 
-export const suggestions = (giftId) => languages[current].suggestions[giftId] ?? [];
+export const suggestions = (name) => languages[current].suggestions[name] ?? [];
 
 // Elements declare their text with data-i18n, so switching language never rebuilds inputs.
 export function translate(root) {

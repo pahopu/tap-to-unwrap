@@ -90,12 +90,12 @@ test('switching gift eases the form to its new height, and quick second taps sti
   const choices = page.locator('#choices');
   const height = () => choices.evaluate((element) => element.offsetHeight);
   const full = await height();
-  await pick(page, 'lucky-envelope');
+  await pick(page, 'chocolate-box');
   await expect(page.locator('input[name=scene]')).toHaveCount(0);
   await expect.poll(height).toBeLessThan(full);
   // There and back without waiting for anything to finish.
   await pick(page, 'snow-globe');
-  await pick(page, 'lucky-envelope');
+  await pick(page, 'chocolate-box');
   await pick(page, 'snow-globe');
   await expect(page.locator('input[name=scene][value=village]')).toBeChecked();
   await settled(page);

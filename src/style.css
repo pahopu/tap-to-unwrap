@@ -190,6 +190,9 @@ textarea { resize: vertical; }
 .counter { margin: -0.25rem 0 0; text-align: right; font-size: 0.75rem; color: var(--muted); }
 .suggest summary, .timed summary { min-height: 44px; padding: 0.6rem 0; font-size: 0.9rem; color: var(--muted); cursor: pointer; }
 /* The gift picker: a tile each, side by side while their names fit. */
+/* Choices made of words alone: chips that wrap. */
+.choices.words { display: flex; flex-wrap: wrap; }
+.words .choice { justify-content: center; min-height: 44px; padding-inline: 0.9rem; }
 .gifts { grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.5rem), 1fr)); }
 .gifts .picture { flex: none; width: 3.5rem; }
 .gifts .picture img { border-radius: 0.5rem; }

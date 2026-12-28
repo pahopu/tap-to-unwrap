@@ -8,7 +8,7 @@ Small interactive gifts you send as a link.
 
 A greeting sent in a chat is read in two seconds. This makes it something to open: pick a scene and a globe stand, write a few words, choose what they get to keep, share the link or a printed QR code. The recipient shakes, taps or drags a snow globe: the snow spins, the glass warms, and as it settles the message unfolds like a letter, word by word (a tap shows all of it). Lamps flicker and the cat swishes their tail. Under it is the keepsake, which they can save as a picture: a snowflake drawn from their name (the default), one of five painted presents, or a drawing the sender made by hand.
 
-The second gift is a Tết lucky envelope: swipe its zodiac seal up, draw the letter out and it unfolds into the message, with a sprig of peach blossom (the default), a bouquet or the sender's drawing to keep.
+The second gift is a lucky envelope: swipe its seal up, draw the letter out and it unfolds into the message. The sender picks one of four: the Tết red one with the year's zodiac seal (the default), a lotus one, a yellow mai one and a blush one with flowers, and the greeting that heads the letter (new year, birthday, wedding, thanks or any day). An envelope suggests a greeting until the sender picks one. The Tết envelopes come with a sprig of peach blossom (the default), a bouquet or the sender's drawing to keep; the other two with a bouquet (the default), cocoa, a music box or a drawing.
 
 The third is a box of chocolates, for Valentine's Day, 8 March, an anniversary or any day: pull the ribbon, lift the lid, then take the chocolates one at a time while the message comes out bit by bit. *Read the whole message* is always there. The sender picks one of three boxes: blossom (the default), midnight or sunny.
 
@@ -19,12 +19,12 @@ Any gift can be set to open at a chosen moment, with Tết 2027 (midnight in Vie
 - **Static site, no server.** The message lives in the URL fragment (after `#`), which browsers do not send to servers. It is encoded, not encrypted: **anyone with the link can read it.**
 - **Timed opening.** A link may carry the moment its gift opens (`o`, in seconds since 1970). Until then the recipient sees the shut gift with a countdown in their own time zone, and it opens by itself. It is for fun, not a lock: the message is already in the link.
 - **Draft on the device.** What the sender types is kept in `localStorage`, so a reload or a wrong turn loses nothing, and *Clear the form* removes it. It is never sent anywhere.
-- **Link preview.** Chat apps never see what follows `#`, so every link shows the same picture (the globe and envelope, still shut) and the same line in Vietnamese and English. The tags in `index.html` name the published address in full; change them if the site moves.
+- **Link preview.** Chat apps never see what follows `#`, so every link shows the same picture (the globe, envelope and box of chocolates, still shut) and the same line in Vietnamese and English. The tags in `index.html` name the published address in full; change them if the site moves.
 - **The season.** From 15 January to 15 February 2027 (Vietnam time) a blank create page starts with the lucky envelope, except from 10 to 14 February, when it starts with the box of chocolates. A saved draft, a gift already chosen and *Send one back* come first.
 - **Untrusted links.** Link contents are validated and rendered as text; anything else shows a friendly "broken link" page. Punctuation, spaces and tracking parameters that chat apps add to a link are ignored.
 - **Stable links.** `#1/snow-globe/…` carries a format version and a gift id. Choices left at their default are not written, so older links open unchanged.
 - **Drawings in the link.** A drawing is simplified to straight runs on a 256 × 256 grid and added as a further `/…` part, two bytes a point. It is capped at 900 bytes, so the longest message plus a full drawing (about 2,700 characters) still fits one QR code.
-- **Painted in code.** The scenes, stands, presents and envelope are drawn by the brush scripts in `art/` and saved as WebP (about 105 KB a scene, 55 KB a present and 160 to 180 KB a box of chocolates; a gift loads only its own). The envelope is painted in layers so it can open, with its zodiac seal as a layer of its own, and so is each box: its lid, lining and tray, plus one sheet of the ribbon's pieces and the chocolates. Snow is canvas and the other effects are CSS, built with plain JavaScript and Vite; all of them have a still version for Reduce motion and rest while nobody can see them.
+- **Painted in code.** The scenes, stands, presents and envelope are drawn by the brush scripts in `art/` and saved as WebP (about 105 KB a scene, 55 KB a present, 135 to 150 KB an envelope and 160 to 180 KB a box of chocolates; a gift loads only its own). Each envelope is painted in layers so it can open, with its seal as a layer of its own, and so is each box: its lid, lining and tray, plus one sheet of the ribbon's pieces and the chocolates. Snow is canvas and the other effects are CSS, built with plain JavaScript and Vite; all of them have a still version for Reduce motion and rest while nobody can see them.
 - **Fonts.** Headings, the recipient's name and the message are in [Patrick Hand](public/patrick-hand-OFL.txt) (OFL), trimmed to about 17 KB by `art/fonts.sh` and served from the site, one copy for all the gifts; text is normalised to NFC so every Vietnamese mark is drawn. The interface uses the system font.
 - **Waiting.** On a slow connection a bow shows at once, then a wrapped shape of the gift until its pictures fade in; quick visits never see either. A picture that fails can be asked for again, or the gift opened without it.
 - **Falling.** Snow, peach petals or confetti drift behind a gift: a few transform animations, faint enough that text stays readable over them, easing off once the message is open. They join only where the page runs about as well with them as without, so a device drawing in software may show none. The create page has none, to keep the form calm; the preview shows them as the recipient will.
@@ -51,13 +51,14 @@ The suite also saves screenshots to `screenshots/`. If port 4321 is taken, set `
 
 ```sh
 sh art/fonts.sh    # trim Patrick Hand again (needs uv)
-npm run art        # repaint the scenes, stands, presents, envelope, boxes, logo, favicon and link preview after editing art/
+npm run art        # repaint the scenes, stands, presents, envelopes, boxes, logo, favicon and link preview after editing art/
 ```
 
 ## Extending
 
 - **Language:** add `src/i18n/<code>.js` with the same keys as `en.js`.
 - **Gift:** add `src/gifts/<id>/index.js` exporting `{ id, title, lead, icon, choices, picture, editor, theme, falling, limits, parse, mount }`, plus its strings in the language files. Add `title`, `lead`, `icon` and a `<id>.name` string and the create page's picker offers it.
+- **Another envelope:** add its painter to the end of `styles` in `art/envelope-styles.js`, run `npm run art`, then give it an entry in `styles` and a theme in `src/gifts/lucky-envelope/` and a name in the language files. Never remove one: sent links name their envelope.
 - **Another box:** add it to the end of `boxes` in `art/chocolates.js`, run `npm run art`, give it a theme in `src/gifts/chocolate-box/style.css` and a name in the language files. Never remove one: sent links name their box.
 - **Next year's seal:** paint it in `art/seals/`, add it to `art/build-envelope.mjs`, and add its name to the end of `seals` in `src/gifts/lucky-envelope/index.js`. Never remove one: sent links name their seal.
 

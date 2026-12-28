@@ -1,5 +1,9 @@
-/* Tet colours: jade behind the red envelope. */
-:root[data-theme='tet'] { --top: #245a47; --night: #0a211b; --panel: #183d30; --line: #6b9a88; --accent: #ffd27d; --muted: #c0ddd0; --action: #8c1f2e; }
+/* Each envelope brings its own colours: jade behind the red one, ink blue behind the lotus, lacquer red
+   behind the yellow mai and plum behind the blush. `--charm` is what a keepsake lies on. */
+:root[data-theme='tet'] { --top: #245a47; --night: #0a211b; --panel: #183d30; --line: #6b9a88; --accent: #ffd27d; --muted: #c0ddd0; --action: #8c1f2e; --charm: #a92f36, #5e131c; }
+:root[data-theme='envelope-lotus'] { --top: #2c3566; --night: #0f1330; --panel: #20274f; --line: #7f8ac0; --accent: #ffd27d; --muted: #c6cdee; --action: #17594a; --charm: #2f7a69, #123c34; }
+:root[data-theme='envelope-mai'] { --top: #7d2426; --night: #2b0a0e; --panel: #52171b; --line: #c4797a; --accent: #ffe08a; --muted: #f3d3cf; --action: #8c1f24; --charm: #a92f36, #5e131c; }
+:root[data-theme='envelope-blush'] { --top: #46365f; --night: #17102a; --panel: #2f2447; --line: #9a86bd; --accent: #ffd9a0; --muted: #d9cdec; --action: #7d2444; --charm: #8a3d68, #3d1b32; }
 
 .envelope-stage { display: flex; flex-direction: column; align-items: center; text-align: center; }
 .envelope-stage :is(h1, .letter, .note) { font-family: var(--hand); font-weight: 400; }
@@ -28,7 +32,7 @@
   align-items: center;
   gap: 1cqw;
   padding: 2.4cqw 3cqw;
-  color: #8c1f2e;
+  color: var(--action);
   line-height: 1.15;
   background: #fbf1da;
   border-radius: 1.5cqw;
@@ -48,7 +52,10 @@
 /* Behind the page: peach petals. Green greys a pale pink, so theirs is a strong one, and dark enough
    that text over a petal stays easy to read. */
 .falling[data-kind='petals'] b { border-radius: 90% 10% 70% 30% / 90% 30% 70% 10%; background: #ff6a9a; opacity: 0.53; }
+:root[data-theme='envelope-mai'] .falling[data-kind='petals'] b { background: #ffcb1f; opacity: 0.34; }
+:root[data-theme='envelope-blush'] .falling[data-kind='petals'] b { background: #ff9aa8; opacity: 0.36; }
 html[data-theme='tet'][data-falling]:root { --muted: #f6fbf9; }
+html[data-theme^='envelope-'][data-falling]:root { --muted: #fdf8f8; }
 
 .petals { position: absolute; inset: 0; z-index: 10; pointer-events: none; }
 .petals img { position: absolute; width: 7%; height: auto; }
@@ -73,15 +80,15 @@ html[data-theme='tet'][data-falling]:root { --muted: #f6fbf9; }
   animation: unfold 0.9s cubic-bezier(0.2, 0.8, 0.3, 1.1) both;
 }
 .note:focus { outline: none; }
-.note h2 { margin: 0; font: inherit; font-size: 2rem; color: #8c1f2e; }
+.note h2 { margin: 0; font: inherit; font-size: 2rem; color: var(--action); }
 .note p { margin: 0; overflow-wrap: anywhere; }
 .note .dear { font-size: 1.3rem; }
 .note .message { font-family: inherit; font-size: 1.5rem; line-height: 1.5; white-space: pre-wrap; scroll-margin: 1.5rem; }
 .note .button { font-family: system-ui, sans-serif; color: #2b2118; border-color: #bda988; background: transparent; }
 .note .send-back { color: #fff; background: var(--action); border-color: var(--action); }
 .note .keepsake { font-family: system-ui, sans-serif; }
-/* The keepsakes sit on lucky red here, not on the night sky. */
-:root[data-theme='tet'] :is(.pad, .choice input[name='keepsake'] + .picture, .keepsake #keepsake) { background: radial-gradient(circle, #a92f36, #5e131c); }
+/* The keepsakes sit on the envelope's own colour here, not on the night sky. */
+:root:is([data-theme='tet'], [data-theme^='envelope-']) :is(.pad, .choice input[name='keepsake'] + .picture, .keepsake #keepsake) { background: radial-gradient(circle, var(--charm)); }
 .note :focus-visible { outline-color: #2b2118; }
 
 @keyframes unfold {

@@ -4,12 +4,12 @@ import { HINGE, SEAL_Y } from './envelope-layout.js';
 
 const RED = '#c92f34', DEEP = '#8c1f2e', GOLD = '#e9b552', LIGHT = '#ffe09a';
 // The envelope is composed in these units, then drawn a little larger.
-const SCALE = 1.14;
-const L = 190, R = 610, TOP = 330, BOTTOM = 905;
+export const SCALE = 1.14;
+export const L = 190, R = 610, TOP = 330, BOTTOM = 905;
 
-const line = (p, pts, w = 7, color = GOLD) => p.stroke(pts, color, w, { taper: 0.35, vary: 0.2 });
+export const line = (p, pts, w = 7, color = GOLD) => p.stroke(pts, color, w, { taper: 0.35, vary: 0.2 });
 
-function enlarged(p, draw) {
+export function enlarged(p, draw) {
   p.g.save();
   p.g.translate(400, BOTTOM);
   p.g.scale(SCALE, SCALE);
