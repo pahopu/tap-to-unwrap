@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { expectOpened, fillForm, hashFor, sample, scrollStill, settled } from './helpers.js';
+import { expectOpened, fillForm, hashFor, readNow, sample, scrollStill } from './helpers.js';
 
 const gift = `./${hashFor({ ...sample, k: 'cocoa' })}`;
 
@@ -22,7 +22,7 @@ async function open(page) {
   await page.goto(gift);
   await page.locator('.globe').click();
   await expectOpened(page, sample.m);
-  await settled(page);
+  await readNow(page);
 }
 
 test('create page: controls and pickers do not select, fields do', async ({ page }) => {

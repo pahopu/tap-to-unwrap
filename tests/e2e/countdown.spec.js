@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { hashFor, lettered, lowContrast, moving, pictures, sample, settled, stage } from './helpers.js';
+import { hashFor, lettered, lowContrast, moving, once, pictures, sample, settled, stage } from './helpers.js';
 
 // Midnight in Vietnam as Tết 2027 begins, written out here rather than taken from the app.
 const TET = Date.UTC(2027, 1, 5, 17, 0, 0);
@@ -41,7 +41,7 @@ const clocks = [
   [59, '59', ['sec']],
 ];
 for (const [left, digits, names] of clocks) {
-  test(`with ${left} seconds to go only the units that count are shown`, async ({ page }) => {
+  test(`with ${left} seconds to go only the units that count are shown`, once, async ({ page }) => {
     await page.clock.install({ time: at(-left - 5) });
     await page.clock.pauseAt(at(-left));
     await page.goto(globe);
@@ -105,7 +105,7 @@ for (const [gift, id, url, stageOf, touch, picture, text] of gifts) {
     expect(errors).toEqual([]);
   });
 
-  test(`the ${gift} is simply itself when its time has passed`, async ({ page }) => {
+  test(`the ${gift} is simply itself when its time has passed`, once, async ({ page }) => {
     await page.clock.install({ time: at(1) });
     await page.goto(url);
     await expect(page.locator(stageOf)).toHaveAttribute('data-state', 'closed');
@@ -193,7 +193,7 @@ test('inside the sender preview it can be opened early', async ({ page }) => {
 });
 
 for (const [label, o] of Object.entries({ text: 'tomorrow', fraction: 1.5, negative: -5, 'far future': 1e12, nothing: null })) {
-  test(`a time that makes no sense is a broken link: ${label}`, async ({ page }) => {
+  test(`a time that makes no sense is a broken link: ${label}`, once, async ({ page }) => {
     await page.goto(`./${hashFor({ ...sample, o })}`);
     await expect(page.locator('.broken')).toBeVisible();
   });

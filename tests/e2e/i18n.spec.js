@@ -1,6 +1,6 @@
 import { readdir } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
-import { fillForm, hashFor, sample } from './helpers.js';
+import { fillForm, hashFor, once, sample } from './helpers.js';
 
 const folder = new URL('../../src/i18n/', import.meta.url);
 const dictionaries = Object.fromEntries(
@@ -9,7 +9,7 @@ const dictionaries = Object.fromEntries(
   ),
 );
 
-test('every language has every string, and none is left as a copy', () => {
+test('every language has every string, and none is left as a copy', once, () => {
   const { en } = dictionaries;
   for (const [code, dictionary] of Object.entries(dictionaries)) {
     expect(Object.keys(dictionary.strings).sort(), code).toEqual(Object.keys(en.strings).sort());

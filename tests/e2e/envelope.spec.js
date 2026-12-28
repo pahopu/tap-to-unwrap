@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { hashFor, lettered, lowContrast, pictures, settled } from './helpers.js';
+import { hashFor, lettered, lowContrast, once, pictures, settled } from './helpers.js';
 
 // Invented people only.
 const letter = { z: 'goat', n: 'Bé Thử Nghiệm', m: 'Năm mới an khang!\nĐường hoa đã nở, nhớ về sớm nhé — ạ ặ ữ ỹ ợ ễ.' };
@@ -239,7 +239,7 @@ const broken = {
   'message too long': { ...letter, m: 'a'.repeat(301) },
 };
 for (const [label, data] of Object.entries(broken)) {
-  test(`a broken envelope link gets the friendly page: ${label}`, async ({ page }) => {
+  test(`a broken envelope link gets the friendly page: ${label}`, once, async ({ page }) => {
     await page.goto(`./${hashFor(data, 'lucky-envelope')}`);
     await expect(page.locator('.broken')).toBeVisible();
   });

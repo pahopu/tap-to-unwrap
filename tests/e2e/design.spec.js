@@ -1,6 +1,6 @@
 import { stat } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
-import { createLink, expectOpened, fillForm, hashFor, lowContrast, pictures, sample, scenes, settled } from './helpers.js';
+import { createLink, expectOpened, fillForm, hashFor, lowContrast, once, pictures, readNow, sample, scenes } from './helpers.js';
 
 const bases = ['walnut', 'lacquer', 'brass', 'celadon'];
 const stand = (page) => page.locator('.stand');
@@ -20,12 +20,12 @@ test('the sender picks a base, sees it in the preview, and the recipient gets it
   await expect(stand(page)).toHaveAttribute('src', /base-celadon/);
 });
 
-test('a walnut link is written exactly as links were before bases existed', async ({ page }) => {
+test('a walnut link is written exactly as links were before bases existed', once, async ({ page }) => {
   const url = await createLink(page, sample);
   expect(payload(url)).toEqual({ s: 'village', n: sample.n, m: sample.m });
 });
 
-test('a link made before bases existed opens with walnut', async ({ page }) => {
+test('a link made before bases existed opens with walnut', once, async ({ page }) => {
   await page.goto(`./${hashFor(sample)}`);
   await expect(stand(page)).toHaveAttribute('src', /base-walnut/);
 });
@@ -47,7 +47,7 @@ test('only the chosen scene is downloaded', async ({ page }) => {
   expect(images.sort()).toEqual(['base-walnut', 'hanoi']);
 });
 
-test('each scene stays light enough for a phone', async () => {
+test('each scene stays light enough for a phone', once, async () => {
   for (const scene of scenes) {
     const file = new URL(`../../src/gifts/snow-globe/art/${scene}.webp`, import.meta.url);
     expect((await stat(file)).size, scene).toBeLessThan(115 * 1024);
@@ -112,6 +112,7 @@ for (const scene of scenes) {
     await passes();
     await page.locator('.globe').click();
     await expectOpened(page, sample.m);
+    await readNow(page);
     await passes();
     console.log(`${test.info().project.name} ${scene}: lowest text contrast ${worst.toFixed(2)}:1`);
   });

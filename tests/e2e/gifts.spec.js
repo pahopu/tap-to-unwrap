@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import { PNG } from 'pngjs';
-import { doodle, draw, fillForm, lowContrast, paths, pictures, sample, settled } from './helpers.js';
+import { doodle, draw, fillForm, lowContrast, once, paths, pictures, sample, settled } from './helpers.js';
 
 const TET = Date.parse('2027-02-06T00:00:00+07:00') / 1000;
 const data = (url) => JSON.parse(Buffer.from(url.split('#')[1].split('/')[2], 'base64url'));
@@ -166,7 +166,7 @@ test.describe('the timed opening', () => {
     });
   }
 
-  test('once Tet has come it is no longer offered', async ({ page, hasTouch }) => {
+  test('once Tet has come it is no longer offered', once, async ({ page, hasTouch }) => {
     await page.clock.setFixedTime(new Date('2027-02-06T00:00:01+07:00'));
     await page.goto('./');
     await press(page.locator('#timed summary'), hasTouch);

@@ -1,6 +1,6 @@
 // Regressions found by going through the finished site as a first-time user.
 import { expect, test } from '@playwright/test';
-import { createLink, fillForm, hashFor, keepsakes, pictures, sample, settled } from './helpers.js';
+import { createLink, fillForm, hashFor, keepsakes, once, pictures, readNow, sample, settled } from './helpers.js';
 
 const envelope = { z: 'goat', n: 'Bé Thử Nghiệm', m: 'Năm mới an khang!' };
 const DRAFT_KEY = 'tap-to-unwrap:draft';
@@ -222,7 +222,7 @@ for (const [gift, k] of cards) {
     await expect(page.locator('#keepsake > *')).toHaveCount(1);
     await pictures(page);
     // The card unfolds in three dimensions, and WebKit's two readings part by a pixel while it moves.
-    await settled(page);
+    await readNow(page);
     expect((await offCentre(page, '#keepsake'))[0]).toBeLessThan(1);
   });
 }
@@ -241,7 +241,7 @@ test('names and messages in right-to-left scripts keep their punctuation in plac
   }
 });
 
-test('the Vietnamese envelope calls the letter by one name', async ({ page }) => {
+test('the Vietnamese envelope calls the letter by one name', once, async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('tap-to-unwrap:lang', 'vi'));
   await page.goto(`./${hashFor(envelope, 'lucky-envelope')}`);
   await page.locator('.hit-seal').click();

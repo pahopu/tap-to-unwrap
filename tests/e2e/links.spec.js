@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { expectOpened, hashFor, sample, scenes } from './helpers.js';
+import { expectOpened, hashFor, once, sample, scenes } from './helpers.js';
 
 for (const s of scenes) {
   test(`a version 1 link keeps opening (${s})`, async ({ page }) => {
@@ -28,7 +28,7 @@ const broken = {
 };
 
 for (const [label, hash] of Object.entries(broken)) {
-  test(`a broken link gets a friendly page: ${label}`, async ({ page }) => {
+  test(`a broken link gets a friendly page: ${label}`, once, async ({ page }) => {
     const errors = [];
     page.on('pageerror', (error) => errors.push(error));
     await page.goto(`./${hash}`);

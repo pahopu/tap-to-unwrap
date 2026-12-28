@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { expectOpened, hashFor, lettered, moving, pictures, sample, scenes, settled, stage } from './helpers.js';
+import { expectOpened, hashFor, lettered, moving, pictures, readNow, sample, scenes, scrollStill, stage } from './helpers.js';
 
 const noOverflow = (page) =>
   page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -91,8 +91,9 @@ for (const s of scenes) {
     await page.locator('.globe').click();
     await expectOpened(page, sample.m);
     await expect(page.locator('#text')).toBeInViewport();
-    // Wait for the reveal and the shrinking globe to finish.
-    await settled(page);
+    // Wait for the reveal, the scroll to the message and the shrinking globe to finish.
+    await readNow(page);
+    await scrollStill(page);
     await expect(page.locator('#text')).toBeInViewport({ ratio: 0.95 });
     // The scene stays on screen next to the words.
     await expect(page.locator('.globe')).toBeInViewport({ ratio: 0.8 });

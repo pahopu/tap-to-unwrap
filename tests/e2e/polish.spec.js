@@ -1,6 +1,6 @@
 // Small things the owner asked for after the final review.
 import { expect, test } from '@playwright/test';
-import { fillForm, hashFor, sample } from './helpers.js';
+import { fillForm, hashFor, once, sample } from './helpers.js';
 
 const envelope = `./${hashFor({ z: 'goat', n: sample.n, m: sample.m }, 'lucky-envelope')}`;
 const inVietnamese = (page) => page.addInitScript(() => localStorage.setItem('tap-to-unwrap:lang', 'vi'));
@@ -84,7 +84,7 @@ test('the time summary shows the chosen date and time in the reader’s language
 });
 
 for (const code of ['en', 'vi']) {
-  test(`the snow globe has warm words for any day too (${code})`, async ({ page }) => {
+  test(`the snow globe has warm words for any day too (${code})`, once, async ({ page }) => {
     if (code === 'vi') await inVietnamese(page);
     await page.goto('./');
     await page.locator('.suggest summary').click();

@@ -6,13 +6,13 @@ on:
 permissions:
   contents: read
 jobs:
-  # The whole suite, dealt out over four runners.
+  # The whole suite, dealt out over eight runners.
   shard:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -21,7 +21,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium webkit
-      - run: npm run test:e2e -- --shard=${{ matrix.shard }}/4
+      - run: npm run test:e2e -- --shard=${{ matrix.shard }}/8
   # The one overall result: green only if every shard was.
   e2e:
     needs: shard

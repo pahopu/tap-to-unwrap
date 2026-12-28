@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import jsQR from 'jsqr';
 import { PNG } from 'pngjs';
-import { doodle, draw, expectOpened, fillForm, hashFor, keepsakes, moving, paths, pictures, sample, settled, scrollStill } from './helpers.js';
+import { doodle, draw, expectOpened, fillForm, hashFor, keepsakes, moving, once, paths, pictures, readNow, sample, scrollStill, settled } from './helpers.js';
 
 const fileName = { flake: 'snowflake.png', draw: 'drawing.png' };
 const pick = (page, kind) => page.locator(`.choice:has(input[value=${kind}])`).click();
@@ -57,6 +57,7 @@ for (const kind of keepsakes) {
     await recipient.goto(url, { waitUntil: 'networkidle' });
     expect(requested.filter((name) => name.startsWith('keep-'))).toEqual([]);
     await open(recipient);
+    await readNow(recipient);
     await expect(recipient.locator('#keepsake')).toBeVisible();
     // The opening's own scroll must have finished, or it can carry the keepsake away again.
     await scrollStill(recipient);
@@ -139,14 +140,15 @@ test('a full drawing says so while drawing, and still fits the link and QR with 
   // Zigzags use the room up quickly; no point in them can be simplified away.
   const zigzag = (row) => Array.from({ length: 40 }, (_, i) => [0.05 + i * 0.023, 0.04 + row * 0.066 + (i % 2) * 0.055]);
   for (let row = 0; row < 14; row++) {
-    await draw(page, [zigzag(row)]);
+    // One move a point: the pad keeps only the ends of a straight run anyway.
+    await draw(page, [zigzag(row)], { steps: 1 });
     if ((await page.locator('#percent').textContent()) === '0%') break;
   }
   await expect(page.locator('#draw-status')).toHaveText('The drawing is full. Undo a line to make room.');
   await page.locator('.draw').screenshot({ path: `screenshots/${testInfo.project.name}-drawing-full.png` });
   const drawn = await paths(page.locator('#pad'));
   // A further line changes nothing.
-  await draw(page, [zigzag(2)]);
+  await draw(page, [zigzag(2)], { steps: 1 });
   expect(await paths(page.locator('#pad'))).toEqual(drawn);
 
   const url = await getLink(page);
@@ -195,7 +197,7 @@ test.describe('with Reduce motion', () => {
   });
 });
 
-test('a link made before there was a choice still gets the snowflake', async ({ page }) => {
+test('a link made before there was a choice still gets the snowflake', once, async ({ page }) => {
   await page.goto(`./${hashFor(sample)}`);
   await open(page);
   await expect(page.locator('.keepsake')).toHaveAttribute('data-kind', 'flake');
@@ -216,7 +218,7 @@ const broken = {
 };
 
 for (const [label, hash] of Object.entries(broken)) {
-  test(`a broken keepsake link gets a friendly page: ${label}`, async ({ page }) => {
+  test(`a broken keepsake link gets a friendly page: ${label}`, once, async ({ page }) => {
     await page.goto(`./${hash}`);
     await expect(page.locator('.broken h1')).toBeVisible();
   });

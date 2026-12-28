@@ -41,6 +41,8 @@ npx playwright install chromium webkit   # once
 npm run test:e2e   # builds, then tests desktop, Android and iPhone profiles
 ```
 
+A test runs on all three profiles unless it is marked `once` (`@once`), which is for answers the device cannot change, such as reading a link or working out a date; when in doubt, leave it unmarked. GitHub runs the whole suite on every pull request.
+
 The suite also saves screenshots to `screenshots/`. If port 4321 is taken, set `E2E_PORT`.
 
 ```sh

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { hashFor, lowContrast, sample, scenes } from './helpers.js';
+import { hashFor, lowContrast, readNow, sample, scenes } from './helpers.js';
 
 const envelope = { z: 'goat', n: sample.n, m: sample.m };
 const globeLink = (extra) => `./${hashFor({ ...sample, ...extra })}`;
@@ -135,6 +135,7 @@ for (const [name, id, data, open] of [
     await page.goto(`./${hashFor(data, id)}`);
     await passes();
     await open(page);
+    await readNow(page);
     await passes();
     // And while it waits for its time.
     await page.goto(`./${hashFor({ ...data, o: 1_900_000_000 }, id)}`);

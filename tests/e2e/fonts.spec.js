@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { expectOpened, hashFor, sample, settled } from './helpers.js';
+import { expectOpened, hashFor, once, sample, settled } from './helpers.js';
 
 const tones = ['', '\u0300', '\u0309', '\u0303', '\u0301', '\u0323'];
 const letters = [...'aăâeêioôơuưy'].flatMap((letter) => tones.map((tone) => (letter + tone).normalize('NFC'))).concat('đ');
@@ -108,7 +108,7 @@ test('a font that is far too slow is not swapped in under the reader', async ({ 
   await expectOpened(page, sample.m);
 });
 
-test('the font licence is published with the site', async ({ request }) => {
+test('the font licence is published with the site', once, async ({ request }) => {
   const licence = await request.get('./patrick-hand-OFL.txt');
   expect(await licence.text()).toContain('SIL OPEN FONT LICENSE');
 });

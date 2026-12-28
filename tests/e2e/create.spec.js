@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import jsQR from 'jsqr';
 import { PNG } from 'pngjs';
-import { createLink, expectOpened, fillForm, sample, stage } from './helpers.js';
+import { createLink, expectOpened, fillForm, once, sample, stage } from './helpers.js';
 
 test('a created link shows the exact message in a fresh browser profile', async ({ page, browser }) => {
   const url = await createLink(page, sample);
@@ -96,7 +96,7 @@ test('a suggested message can be picked', async ({ page }) => {
   await expect(page.locator('#message')).toHaveValue(text);
 });
 
-test('a suggestion never wipes what the sender typed', async ({ page }) => {
+test('a suggestion never wipes what the sender typed', once, async ({ page }) => {
   await page.goto('./');
   await page.locator('.suggest summary').click();
   const [first, second] = await page.locator('.chip').allTextContents();

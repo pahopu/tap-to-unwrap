@@ -16,7 +16,8 @@ export default defineConfig({
   },
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
-    { name: 'android', use: { ...devices['Pixel 7'] } },
-    { name: 'iphone', use: { ...devices['iPhone 14'] } },
+    // `@once` marks a test the device cannot change the answer of: it runs on desktop only.
+    { name: 'android', use: { ...devices['Pixel 7'] }, grepInvert: /@once/ },
+    { name: 'iphone', use: { ...devices['iPhone 14'] }, grepInvert: /@once/ },
   ],
 });

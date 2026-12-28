@@ -24,6 +24,11 @@ export async function createLink(page, data) {
 
 export const stage = (page) => page.locator('.globe-stage');
 
+// For a test the device cannot change the answer of, such as reading a link or working out a date:
+// it runs on desktop only. Anything about layout, touch, drawing, fonts, motion, focus, downloads
+// or how browsers differ runs on all three devices.
+export const once = { tag: '@once' };
+
 // The page is drawn before its hand lettering is ready, and a heading may wrap differently once it
 // is. Wait for that before measuring where anything is. Works on a page or a frame.
 export const lettered = (page) => expect(page.locator('html')).not.toHaveAttribute('data-fonts');
@@ -62,7 +67,7 @@ export async function expectOpened(page, message) {
 export const keepsakes = ['flake', 'cocoa', 'mittens', 'house', 'musicbox', 'flowers', 'draw'];
 
 // Draws on the pad with the mouse. Points are fractions of the pad's size.
-export async function draw(page, strokes) {
+export async function draw(page, strokes, { steps = 3 } = {}) {
   const pad = page.locator('#pad');
   // The pad may still be unfolding.
   await settled(page);
@@ -72,7 +77,7 @@ export async function draw(page, strokes) {
   for (const [first, ...rest] of strokes) {
     await page.mouse.move(...at(first));
     await page.mouse.down();
-    for (const point of rest) await page.mouse.move(...at(point), { steps: 3 });
+    for (const point of rest) await page.mouse.move(...at(point), { steps });
     await page.mouse.up();
   }
 }
@@ -92,6 +97,14 @@ export const settled = (page) =>
       await Promise.all(ending().map((animation) => animation.finished.catch(() => {})));
     }
   });
+
+
+// Shows the whole letter at once, as any key does, instead of waiting for it word by word. For tests
+// of the opened page at rest; the arrival itself is tested in effects.spec.js.
+export async function readNow(page) {
+  await page.keyboard.press('Shift');
+  await settled(page);
+}
 
 // Animations that change anything besides how see-through something is.
 export const moving = (page) =>
