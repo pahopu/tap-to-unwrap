@@ -1,296 +1,256 @@
 // Sketches only: three ideas for a birthday cake gift, for choosing between. Nothing here ships.
 // Each cake lies on an 800 × 1000 stage in layers, as the gift would load it: the cake without its
 // candles, then one candle, one flame and one wisp of smoke to be placed again and again.
-import { between, bezier, oval, ribbon, rnd, seed, wobble } from '../brush.js';
+//
+// The rules, taken from the lucky envelope and the box of chocolates:
+//  1. One broad brush. Every surface is a `coat`: long strokes, lit from the upper left, dry edges.
+//  2. No gradients and no speckle. Roundness comes from the coat and two loose strokes at its sides.
+//  3. Few, large motifs, five petals to a flower, never dots by the hundred.
+//  4. One body colour to a surface, gold and cream for trim, one hand-drawn line round each big face.
+//  5. The same short shadow, down and to the right, under whatever stands on something.
+import { between, bezier, oval, ribbon, seed } from '../brush.js';
 import { shade } from '../paint.js';
 
 const GOLD = '#e9b552', LIGHT = '#ffe09a', CREAM = '#fbf1da';
 const curve = (a, b, c, d, n = 14) => bezier(a, b, c, d, n);
-const line = (p, pts, w, color) => p.stroke(pts, color, w, { taper: 0.4, vary: 0.2 });
-const soft = (p, x, y, rx, ry, a = 0.3) => p.fill(oval(x, y, rx, ry, 22, 0.06), '#14060c', a);
-const shape = (p, pts, color, o = {}) => p.painted(pts, color, { rough: 2, size: 18, ...o });
-// Half an ellipse, the near side: from the right-hand end round the front to the left.
-const front = (x, y, rx, ry, n = 24) => Array.from({ length: n + 1 }, (_, i) => [x + Math.cos((i / n) * Math.PI) * rx, y + Math.sin((i / n) * Math.PI) * ry]);
-const wallOf = (x, top, rx, ry, h) => [...front(x, top, rx, ry), ...front(x, top + h, rx, ry).reverse()];
 
-// A round side of a cake or a plate: painted flat, then turned away at both edges.
-function drum(p, x, top, rx, ry, h, color, { size = 30, shine = 0.3 } = {}) {
-  const wall = wallOf(x, top, rx, ry, h);
-  const edge = shape(p, wall, color, { size, angle: 0.02, light: false, tone: 0.12 });
+// ---------- the shared hand ----------
+// Rule 1. `size` only drops for shapes too small to hold a broad stroke.
+const coat = (p, pts, color, o = {}) => p.painted(pts, color, { rough: 3.5, size: 42, angle: 1.35, tone: 0.2, ...o });
+const bit = (p, pts, color, o = {}) => coat(p, pts, color, { rough: 1.5, size: 16, light: false, tone: 0.16, ...o });
+// Rule 4: the envelope's gold line.
+const line = (p, pts, w = 8, color = GOLD) => p.stroke(pts, color, w, { taper: 0.35, vary: 0.2 });
+// Rule 5: the box's shadow.
+const soft = (p, x, y, rx, ry, a = 0.3) => p.fill(oval(x + 6, y + 8, rx, ry, 22, 0.08), '#14060c', a);
+// Half an ellipse, the near side: from the right-hand end round the front to the left.
+const front = (x, y, rx, ry, n = 16) => Array.from({ length: n + 1 }, (_, i) => [x + Math.cos((i / n) * Math.PI) * rx, y + Math.sin((i / n) * Math.PI) * ry]);
+
+// A round wall, rule 2: the coat, then a few loose strokes of light on the left and shade on the right.
+function side(p, x, top, rx, ry, h, color, o = {}) {
+  const edge = coat(p, [...front(x, top, rx, ry), ...front(x, top + h, rx, ry).reverse()], color, o);
   p.clip(edge, () => {
-    for (const [from, w, c, a] of [[x - rx, rx * 0.3, shade(color, -0.4), 0.5], [x + rx * 0.62, rx * 0.4, shade(color, -0.5), 0.65], [x - rx * 0.6, rx * 0.34, shade(color, 0.4), shine]]) {
-      for (let i = 0; i < 34; i++) p.dab(from + between(0, w), top + between(0, h + ry), between(30, h), between(10, 22), 1.57 + between(-0.08, 0.08), c, a * 0.45);
+    for (const [at, c, n] of [[-0.82, shade(color, 0.22), 7], [0.8, shade(color, -0.28), 9], [0.94, shade(color, -0.4), 5]]) {
+      for (let i = 0; i < n; i++) p.dab(x + rx * at + between(-14, 14), top + between(0.1, 1.1) * h, between(50, 110), between(16, 26), 1.5 + between(-0.16, 0.16), c, 0.55);
     }
   });
+  return edge;
 }
-
-const flower = (p, x, y, r, color, heart = LIGHT, n = 5) => {
-  const turn = between(0, 6);
-  for (let i = 0; i < n; i++) {
-    const a = turn + (i / n) * 6.283;
-    shape(p, oval(x + Math.cos(a) * r * 0.58, y + Math.sin(a) * r * 0.52, r * 0.48, r * 0.45, 12), color, { rough: 1, size: 9, tone: 0.1, light: false });
-  }
-  p.fill(oval(x, y, r * 0.28, r * 0.26, 10), heart);
-};
-const leaf = (p, x, y, a, len, color = '#5f8f4e') => {
-  const tip = [x + Math.cos(a) * len, y + Math.sin(a) * len], side = [-Math.sin(a) * len * 0.32, Math.cos(a) * len * 0.32];
-  const mid = [(x + tip[0]) / 2, (y + tip[1]) / 2];
-  shape(p, [[x, y], [mid[0] + side[0], mid[1] + side[1]], tip, [mid[0] - side[0], mid[1] - side[1]]], color, { rough: 1.5, size: 10, angle: a });
-  line(p, [[x, y], tip], 3, shade(color, 0.3));
-};
-const star = (p, x, y, r, color = LIGHT) => {
-  const pts = Array.from({ length: 8 }, (_, i) => {
-    const a = (i / 8) * 6.283 - 1.5708, k = i % 2 ? r * 0.3 : r;
-    return [x + Math.cos(a) * k, y + Math.sin(a) * k];
+const face = (p, x, y, rx, ry, color, o = {}) => coat(p, oval(x, y, rx, ry, 30, 0.012), color, { angle: 0.5, ...o });
+// Icing that has run over the edge, in a few fat drops.
+function drips(p, x, y, rx, ry, color, deep = 62, n = 6) {
+  const lip = Array.from({ length: n * 6 + 1 }, (_, i) => {
+    const a = (i / (n * 6)) * Math.PI;
+    const fall = Math.max(0, Math.sin((i / 6) * Math.PI * 2 - 1.2)) ** 0.7 * deep * (0.55 + 0.45 * Math.abs(Math.sin(i * 0.37 + 1)));
+    return [x + Math.cos(a) * (rx + 5), y + Math.sin(a) * (ry + 3) + 20 + fall];
   });
-  p.fill(pts.flatMap((a, i) => {
-    const b = pts[(i + 1) % 8];
-    return [a, a, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]];
-  }), color);
+  coat(p, [...front(x, y - 4, rx + 5, ry + 3), ...lip.reverse()], color, { rough: 2, size: 34 });
+}
+// A cake stand like the globe's: a foot, and a plate with one line round it.
+function stand(p, y, rx, color) {
+  soft(p, 400, y + 92, rx * 0.7, 24, 0.32);
+  coat(p, [[352, y + 30], [448, y + 30], [436, y + 60], [520, y + 90], [400, y + 104], [280, y + 90], [364, y + 60]], shade(color, -0.12), { size: 30 });
+  side(p, 400, y, rx, 46, 32, shade(color, -0.1), { size: 30 });
+  face(p, 400, y, rx, 46, color);
+  line(p, front(400, y + 17, rx - 6, 46), 8);
+}
+// The envelope's flower: five round petals and a plain heart.
+function flower(p, x, y, r, color, heart = GOLD) {
+  const turn = between(0, 6);
+  for (let i = 0; i < 5; i++) {
+    const a = turn + (i / 5) * 6.283;
+    bit(p, oval(x + Math.cos(a) * r * 0.6, y + Math.sin(a) * r * 0.6, r * 0.5, r * 0.5, 12, 0.08), color, { rough: 1, size: 11 });
+  }
+  p.fill(oval(x, y, r * 0.3, r * 0.3, 9), heart);
+}
+const leaf = (p, x, y, a, len, color = '#4f7d45') => {
+  const tip = [x + Math.cos(a) * len, y + Math.sin(a) * len], w = [-Math.sin(a) * len * 0.34, Math.cos(a) * len * 0.34];
+  const mid = [(x + tip[0]) / 2, (y + tip[1]) / 2];
+  bit(p, [[x, y], [mid[0] + w[0], mid[1] + w[1]], tip, [mid[0] - w[0], mid[1] - w[1]]], color, { size: 11, angle: a });
+  line(p, [[x, y], tip], 4, '#a9c67a');
 };
+// Painted like the flowers, not cut out: a four-pointed star.
+const star = (p, x, y, r, color = LIGHT) =>
+  bit(p, [[x, y - r], [x + r * 0.3, y - r * 0.3], [x + r, y], [x + r * 0.3, y + r * 0.3], [x, y + r], [x - r * 0.3, y + r * 0.3], [x - r, y], [x - r * 0.3, y - r * 0.3]], color, { rough: r * 0.07, size: Math.max(9, r * 0.6) });
 
 // ---------- candle, flame and smoke, shared by all three ----------
 // The foot of the candle is at (x, y). Its wick ends h + 20 above that.
-export function candle(p, x, y, { h = 130, w = 30, wax, stripe }) {
-  const body = [[x - w / 2, y - h], [x - w * 0.18, y - h - 6], [x + w * 0.18, y - h - 6], [x + w / 2, y - h], [x + w / 2 + 1, y - 2], [x, y + 5], [x - w / 2 - 1, y - 2]];
-  const edge = wobble(body, 1);
-  p.fill(edge, wax);
+export function candle(p, x, y, { h = 130, w = 38, wax, stripe }) {
+  soft(p, x, y - 4, w * 0.7, 10, 0.25);
+  const edge = bit(p, [[x - w / 2, y - h], [x, y - h - 7], [x + w / 2, y - h], [x + w / 2 + 2, y - 2], [x, y + 7], [x - w / 2 - 2, y - 2]], wax, { rough: 2, size: 18, angle: 1.57 });
   p.clip(edge, () => {
-    for (let k = -1; k < h / 30 + 1; k++) line(p, [[x - w, y - h + k * 30 + 24], [x, y - h + k * 30 + 12], [x + w, y - h + k * 30 - 2]], 11, stripe);
-    p.fill([[x + w * 0.14, y - h - 12], [x + w, y - h - 12], [x + w, y + 12], [x + w * 0.14, y + 12]], '#3a1030', 0.2);
-    line(p, [[x - w * 0.26, y - h + 8], [x - w * 0.24, y - 8]], w * 0.16, '#fffdf4');
+    for (let k = 0; k < h / 46; k++) line(p, [[x - w, y - h + k * 46 + 34], [x, y - h + k * 46 + 18], [x + w, y - h + k * 46 + 6]], 17, stripe);
+    for (let i = 0; i < 5; i++) p.dab(x + w * 0.34, y - between(0.1, 0.9) * h, between(34, 60), 12, 1.57, '#4a1230', 0.25);
   });
-  p.fill(oval(x, y - h - 2, w * 0.46, 7, 14, 0.03), shade(wax, 0.35));
-  line(p, [[x, y - h - 2], [x + 1, y - h - 12], [x + 3, y - h - 20]], 5, '#3b2620');
+  line(p, [[x, y - h - 3], [x + 1, y - h - 13], [x + 4, y - h - 20]], 7, '#4a2a22');
 }
 export const wickOf = (h) => h + 18;
 
-// Its base sits on the wick at (x, y). No halo of its own here: the gift can do that with CSS.
+// Its base sits on the wick at (x, y). A painted drop in two coats, like the lamp in the globe.
 export function flame(p, x, y, k = 1) {
-  const drop = (s, lift, c, a = 1) => p.fill([
-    [x + 2 * s * k, y - (78 * s + lift) * k], [x + 2 * s * k, y - (78 * s + lift) * k], [x + 13 * s * k, y - (50 * s + lift) * k], [x + 24 * s * k, y - (24 * s + lift) * k],
-    [x + 17 * s * k, y - (2 * s + lift) * k], [x, y - (lift - 6 * s) * k], [x - 17 * s * k, y - (2 * s + lift) * k], [x - 23 * s * k, y - (24 * s + lift) * k], [x - 9 * s * k, y - (50 * s + lift) * k],
-  ], c, a);
-  drop(1.08, -2, '#ff8a2a', 0.85);
-  drop(0.82, 3, '#ffc445');
-  drop(0.5, 6, '#fff3b8');
-  p.fill(oval(x, y - 3 * k, 6 * k, 7 * k, 10), '#6f8fe0', 0.75);
+  const drop = (s, lift, color) => bit(p, [
+    [x + 3 * s * k, y - (82 * s + lift) * k], [x + 13 * s * k, y - (50 * s + lift) * k], [x + 27 * s * k, y - (24 * s + lift) * k],
+    [x + 19 * s * k, y - (2 * s + lift) * k], [x, y - (lift - 6 * s) * k], [x - 19 * s * k, y - (2 * s + lift) * k], [x - 25 * s * k, y - (24 * s + lift) * k], [x - 9 * s * k, y - (52 * s + lift) * k],
+  ], color, { rough: 2.2 * s, size: 14, angle: 1.57, tone: 0.1 });
+  drop(1.05, -2, '#f08a2c');
+  drop(0.62, 6, '#ffdc6e');
 }
 
-export function smoke(p, x, y, k = 1, color = '#e8e2f4', turn = 1) {
-  const path = curve([x, y], [x + 34 * k * turn, y - 36 * k], [x - 34 * k * turn, y - 70 * k], [x + 10 * k * turn, y - 116 * k], 24);
-  p.fill(ribbon(path, 13 * k, { taper: 1, vary: 0.2 }), color, 0.55);
-  p.fill(ribbon(path.slice(6).map(([a, b]) => [a + 9 * k * turn, b - 6]), 6 * k, { taper: 1 }), color, 0.35);
-  p.fill(oval(x, y, 4 * k, 4 * k, 8), '#ff9a4a', 0.95);
+export function smoke(p, x, y, k = 1, color = CREAM, turn = 1) {
+  const path = curve([x, y], [x + 34 * k * turn, y - 36 * k], [x - 34 * k * turn, y - 70 * k], [x + 12 * k * turn, y - 112 * k], 24);
+  p.fill(ribbon(path, 17 * k, { taper: 0.95, vary: 0.3 }), color, 0.6);
+  p.fill(oval(x, y, 5 * k, 5 * k, 8), '#f08a2c');
 }
 
-// =================== A. Strawberry cream: a round sponge on a white stand, the wish on a topper ===================
-const BERRY = '#d32f45', SPONGE = '#e7ad5c', CREAMY = '#fff3e2';
+// =================== A. Strawberry cream: a round sponge on a stand, the wish on a topper ===================
+const BERRY = '#c92f3c', SPONGE = '#d9933f';
 
 function strawberry(p, x, y, s, lean = 0) {
   const at = (pts) => pts.map(([a, b]) => [x + (a * Math.cos(lean) - b * Math.sin(lean)) * s, y + (a * Math.sin(lean) + b * Math.cos(lean)) * s]);
-  soft(p, x + 4, y + 6, 36 * s, 14 * s, 0.22);
-  const body = at([[0, -62], [20, -48], [36, -18], [28, 4], [0, 10], [-28, 4], [-36, -18], [-20, -48]]);
-  shape(p, body, BERRY, { rough: 1, size: 11, angle: 1.4 });
-  for (const [a, b] of [[-16, -30], [2, -40], [16, -26], [-22, -10], [0, -16], [22, -8], [-8, 0], [10, -2]]) p.fill(oval(...at([[a, b]])[0], 2.4 * s, 3.4 * s, 7), LIGHT, 0.9);
-  line(p, at([[-22, -20], [-18, -38], [-7, -52]]), 5 * s, '#ff8d92');
-  for (const a of [-0.2, 0.7, 2.4, 3.3, 1.55]) leaf(p, ...at([[0, 2]])[0], a + lean, 24 * s);
+  soft(p, x, y + 4, 40 * s, 14 * s, 0.25);
+  coat(p, at([[0, -68], [23, -52], [40, -20], [30, 4], [0, 12], [-30, 4], [-40, -20], [-23, -52]]), BERRY, { rough: 2, size: 18 });
+  for (const [a, b] of [[-17, -30], [5, -44], [17, -22], [-3, -12]]) p.fill(oval(...at([[a, b]])[0], 3.5 * s, 5 * s, 7), LIGHT);
+  for (const a of [0.15, 1.57, 3.0]) leaf(p, ...at([[0, 2]])[0], a + lean, 32 * s);
 }
-// A piped swirl of cream.
-function dollop(p, x, y, r) {
-  soft(p, x + 3, y + 6, r * 1.1, r * 0.42, 0.14);
-  shape(p, oval(x, y, r, r * 0.52, 16), '#fffaf0', { rough: 2, size: 10, tone: 0.05, light: false });
-  shape(p, oval(x, y - r * 0.32, r * 0.7, r * 0.42, 14), '#fffdf7', { rough: 1.5, size: 9, tone: 0.04, light: false });
-  shape(p, [[x - r * 0.38, y - r * 0.56], [x + r * 0.1, y - r * 1.05], [x + r * 0.4, y - r * 0.5], [x, y - r * 0.34]], '#fffaf0', { rough: 1, size: 8, light: false });
-  line(p, curve([x - r * 0.72, y + r * 0.04], [x - r * 0.3, y + r * 0.34], [x + r * 0.4, y + r * 0.3], [x + r * 0.76, y - r * 0.06]), 3.5, '#ecd9c4');
-}
+const cream = (p, x, y, r) => {
+  soft(p, x, y + 4, r, r * 0.4, 0.18);
+  coat(p, [[x - r, y], [x - r * 0.7, y - r * 0.55], [x - r * 0.2, y - r * 0.65], [x + r * 0.12, y - r * 1.15], [x + r * 0.35, y - r * 0.62], [x + r * 0.8, y - r * 0.45], [x + r, y + r * 0.05], [x, y + r * 0.38]], CREAM, { rough: 2, size: 18 });
+  line(p, curve([x - r * 0.8, y - r * 0.05], [x - r * 0.3, y + r * 0.34], [x + r * 0.35, y + r * 0.24], [x + r * 0.7, y - r * 0.3]), 6, '#d9b99a');
+};
 
 const strawberryCake = {
   id: 'strawberry',
   name: 'Strawberry cream',
   theme: { top: '#8c3550', night: '#2b0f1f', accent: '#ffd9a0', muted: '#f3cfd9' },
   // Feet of the candles, back ones higher up the top of the cake.
-  candles: [[176, 576], [288, 548], [400, 596], [512, 548], [624, 576]].map(([x, y], i) => ({ x, y, h: 122, w: 32, wax: ['#fff6e6', '#f58ca3'][i % 2], stripe: ['#e2546f', '#fffaf0'][i % 2] })),
-  smoke: '#f6e6ee',
+  candles: [[180, 560], [290, 530], [400, 582], [510, 530], [620, 560]].map(([x, y], i) => ({ x, y, h: 134, wax: ['#fbf1da', '#e45a70'][i % 2], stripe: ['#c92f3c', '#fbf1da'][i % 2] })),
+  smoke: CREAM,
   cake(p) {
     seed(501);
-    soft(p, 408, 962, 250, 26, 0.34);
-    // The stand: a foot, a stem and a wide white plate.
-    drum(p, 400, 926, 170, 34, 24, '#e6dbe6', { size: 22 });
-    shape(p, oval(400, 926, 170, 34, 34, 0.01), '#f7f0f4', { size: 24, tone: 0.06 });
-    shape(p, [[352, 856], [448, 856], [430, 896], [466, 930], [334, 930], [370, 896]], '#e9deea', { size: 18 });
-    drum(p, 400, 826, 372, 76, 26, '#ded1e0', { size: 26 });
-    shape(p, oval(400, 826, 372, 76, 48, 0.006), '#fbf6f8', { size: 40, tone: 0.05 });
-    soft(p, 408, 836, 326, 62, 0.2);
-    // Two sponges with cream and strawberry between.
-    const X = 400, RX = 310, RY = 62;
-    drum(p, X, 714, RX, RY, 112, SPONGE);
-    drum(p, X, 684, RX + 4, RY, 36, CREAMY, { size: 14, shine: 0.6 });
-    for (let i = 1; i < 14; i++) {
-      const a = (i / 14) * Math.PI, x = X + Math.cos(a) * (RX + 2), y = 702 + Math.sin(a) * RY, w = 10 + Math.sin(a) * 18;
-      // A strawberry cut in half, point to one side then the other.
-      const d = i % 2 ? 1 : -1, slice = (k) => [[x - d * w * 1.25 * k, y + 1], [x - d * w * 0.3 * k, y - 13 * k], [x + d * w * 0.8 * k, y - 12 * k], [x + d * w * k, y], [x + d * w * 0.8 * k, y + 13 * k], [x - d * w * 0.3 * k, y + 11 * k]];
-      shape(p, slice(1), BERRY, { rough: 1.5, size: 8, light: false });
-      p.fill(slice(0.62), '#ff8e93', 0.95);
-      line(p, [[x - d * w * 0.55, y], [x + d * w * 0.4, y]], 4, '#ffe3dc');
-    }
-    drum(p, X, 586, RX, RY, 100, SPONGE);
-    for (const top of [586, 714]) for (let i = 0; i < 150; i++) {
-      const a = between(0.04, 3.1);
-      p.fill(oval(X + Math.cos(a) * RX * 0.985, top + Math.sin(a) * RY + between(8, 96), between(2, 5), between(2, 4), 7, 0.3), shade(SPONGE, rnd() > 0.5 ? 0.35 : -0.28), 0.8);
-    }
-    // Cream on top, running over the edge here and there.
-    const drips = front(X, 588, RX + 6, RY + 4, 40).map(([x, y], i) => [x, y + 16 + Math.max(0, Math.sin(i * 1.7)) * (20 + 24 * Math.abs(Math.sin(i * 0.63)))]);
-    shape(p, [...front(X, 582, RX + 6, RY + 4, 40), ...drips.reverse()], CREAMY, { rough: 1.5, size: 20, tone: 0.05 });
-    shape(p, oval(X, 582, RX + 6, RY + 4, 48, 0.008), '#fffaf2', { size: 36, tone: 0.05, angle: 0.15 });
-    // Cream and fruit: a ring round the rim, the back ones first.
-    for (let i = 0; i < 16; i++) {
-      const a = Math.PI + (i / 16) * Math.PI * 2 + 0.2, x = X + Math.cos(a) * (RX - 34), y = 582 + Math.sin(a) * (RY - 8);
-      if (i % 2) dollop(p, x, y, 30);
-      else strawberry(p, x, y + 10, 0.78 + Math.sin(a) * 0.1, Math.cos(a) * 0.28);
-    }
-    for (const [x, y, s, a] of [[336, 578, 0.8, -0.4], [462, 574, 0.82, 0.35]]) strawberry(p, x, y, s, a);
-    // Sugar blossoms on the plate.
-    for (const [x, y, r] of [[92, 838, 30], [134, 866, 20], [706, 836, 26]]) {
-      leaf(p, x, y, x < 400 ? 2.7 : 0.4, r * 1.8);
-      flower(p, x, y, r, '#f7b9c4', '#e9a23b');
+    stand(p, 852, 330, '#b83a58');
+    const X = 400, RX = 272, RY = 58;
+    soft(p, X, 854, RX, 46, 0.28);
+    // Two sponges and a broad band of cream and fruit between them.
+    side(p, X, 700, RX, RY, 148, SPONGE);
+    side(p, X, 668, RX + 4, RY, 46, CREAM, { size: 26 });
+    // Strawberries cut in half, lying in the cream, point to one side then the other.
+    [0.5, 1.03, 1.57, 2.11, 2.64].forEach((a, i) => {
+      const x = X + Math.cos(a) * (RX + 2), y = 692 + Math.sin(a) * RY, w = 25 + Math.sin(a) * 19, d = i % 2 ? 1 : -1;
+      const half = (k) => [[x - d * w * 1.2 * k, y + 2], [x - d * w * 0.4 * k, y - 18 * k], [x + d * w * 0.6 * k, y - 23 * k], [x + d * w * k, y - 6 * k], [x + d * w * k, y + 8 * k], [x + d * w * 0.6 * k, y + 22 * k], [x - d * w * 0.4 * k, y + 17 * k]];
+      bit(p, half(1), BERRY, { size: 14 });
+      bit(p, half(0.58), '#f48a8c', { size: 11 });
+      line(p, [[x - d * w * 0.45, y], [x + d * w * 0.3, y]], 5, CREAM);
+    });
+    side(p, X, 552, RX, RY, 122, SPONGE);
+    drips(p, X, 552, RX, RY, CREAM, 70);
+    face(p, X, 548, RX + 5, RY + 3, CREAM);
+    line(p, front(X, 548, RX - 18, RY - 9), 7);
+    // Five berries at the back, four swirls of cream and two berries at the front.
+    for (const [x, y, s, a] of [[238, 536, 0.95, -0.2], [344, 516, 0.9, 0.1], [456, 516, 0.9, -0.1], [564, 536, 0.95, 0.2]]) strawberry(p, x, y, s, a);
+    for (const [x, y] of [[180, 572], [290, 596], [510, 596], [620, 572]]) cream(p, x, y, 38);
+    strawberry(p, 344, 600, 1.05, -0.35);
+    strawberry(p, 458, 602, 1.05, 0.35);
+    // Blossom on the plate, as beside the envelope.
+    for (const [x, y, r] of [[110, 848, 40], [160, 884, 28], [690, 852, 36]]) {
+      leaf(p, x, y, x < 400 ? 2.8 : 0.3, r * 1.8);
+      flower(p, x, y, r, '#f49db0', '#c9486a');
     }
   },
   // The wish rises on two striped sticks and stands in the cake.
   wish(p) {
     seed(521);
-    for (const x of [232, 568]) {
-      line(p, [[x, 300], [x + (x < 400 ? 4 : -4), 566]], 15, CREAMY);
-      for (let y = 396; y < 560; y += 30) line(p, [[x - 6, y + 6], [x + 14, y - 6]], 7, '#e2546f');
+    for (const x of [236, 564]) {
+      line(p, [[x, 300], [x + (x < 400 ? 4 : -4), 540]], 17, CREAM);
+      for (let y = 400; y < 530; y += 44) line(p, [[x - 6, y + 6], [x + 12, y - 6]], 10, BERRY);
     }
-    const card = [[46, 14], [754, 8], [760, 372], [40, 380]];
-    p.fill(card.map(([x, y]) => [x + 10, y + 12]).flatMap((q) => [q, q, q]), '#14060c', 0.25);
-    shape(p, card, '#fff7e9', { rough: 3, size: 46, tone: 0.035, light: false });
-    line(p, [[70, 38], [400, 32], [736, 32], [738, 350], [400, 354], [64, 356], [70, 38]], 6, '#e2546f');
-    strawberry(p, 96, 80, 0.9, -0.5);
-    strawberry(p, 710, 76, 0.9, 0.5);
-    for (const [x, y, r] of [[76, 346, 24], [724, 340, 24]]) flower(p, x, y, r, '#f7b9c4', '#e9a23b');
+    const card = [[44, 16], [756, 8], [762, 374], [38, 382]];
+    soft(p, 402, 196, 362, 180, 0.22);
+    coat(p, card, '#fbf3e2', { rough: 4, size: 46, tone: 0.07 });
+    line(p, [[68, 40], [400, 33], [734, 34], [738, 350], [400, 356], [64, 358], [68, 40]], 7);
+    strawberry(p, 98, 86, 0.9, -0.5);
+    strawberry(p, 706, 82, 0.9, 0.5);
+    for (const [x, y] of [[80, 344], [722, 338]]) flower(p, x, y, 30, '#f49db0', '#c9486a');
   },
 };
 
 // =================== B. Midnight stars: two dark tiers and gold, the wish written in the sky ===================
-const INKC = '#27346b', PLUM = '#3b2a63';
+const BLUE = '#2c4a86', PLUM = '#4b3579';
 const midnightCake = {
   id: 'midnight',
   name: 'Midnight stars',
   theme: { top: '#3a3478', night: '#080a20', accent: '#ffd27d', muted: '#c9cdf2' },
-  candles: [
-    [130, 728, 108], [288, 462, 118], [400, 484, 150], [512, 462, 118], [670, 728, 108],
-  ].map(([x, y, h]) => ({ x, y, h, w: 24, wax: '#f0c566', stripe: '#fff0bd' })),
-  smoke: '#b9c4ff',
+  candles: [[152, 690, 104], [290, 420, 112], [400, 442, 134], [510, 420, 112], [648, 690, 104]].map(([x, y, h]) => ({ x, y, h, wax: '#eab64c', stripe: '#fbf1da' })),
+  smoke: '#c3ccf5',
   cake(p) {
     seed(541);
-    soft(p, 408, 966, 270, 24, 0.45);
-    // A brass stand on three turned feet.
-    drum(p, 400, 934, 180, 30, 20, '#a87c2c', { size: 18 });
-    shape(p, [[364, 884], [436, 884], [420, 912], [470, 938], [330, 938], [380, 912]], '#b98d36', { size: 16 });
-    drum(p, 400, 858, 372, 66, 24, '#b98d36', { size: 22, shine: 0.7 });
-    shape(p, oval(400, 858, 372, 66, 48, 0.006), '#e3b85c', { size: 36, tone: 0.14 });
-    soft(p, 408, 862, 340, 54, 0.3);
+    stand(p, 860, 340, '#c99a3f');
+    soft(p, 400, 862, 286, 46, 0.32);
     const tier = (top, rx, ry, h, color) => {
-      drum(p, 400, top, rx, ry, h, color);
-      // Gold leaf brushed up from the foot.
-      for (let i = 0; i < 260; i++) {
-        const a = between(0.1, 3.04), up = rnd() ** 3;
-        const r = between(1.5, 4.5) * (1 - up * 0.6);
-        p.fill(oval(400 + Math.cos(a) * rx * 0.97, top + h + Math.sin(a) * ry - up * h * 0.6 - 6, r, r, 7, 0.35), [GOLD, LIGHT, '#c99b45'][i % 3], 0.9);
-      }
-      const drips = front(400, top + 2, rx + 3, ry + 2, 44).map(([x, y], i) => [x, y + 10 + Math.max(0, Math.sin(i * 1.9)) * (16 + 40 * Math.abs(Math.sin(i * 0.71)))]);
-      shape(p, [...front(400, top - 2, rx + 3, ry + 2, 44), ...drips.reverse()], GOLD, { rough: 1, size: 12, tone: 0.2 });
-      shape(p, oval(400, top - 2, rx + 3, ry + 2, 48, 0.006), shade(color, 0.12), { size: 30, angle: 0.2 });
-      line(p, front(400, top - 2, rx - 2, ry - 2, 30), 6, LIGHT);
+      side(p, 400, top, rx, ry, h, color);
+      drips(p, 400, top, rx, ry, GOLD, 58, rx > 230 ? 6 : 5);
+      face(p, 400, top - 4, rx + 5, ry + 3, shade(color, 0.14));
+      line(p, front(400, top - 4, rx - 16, ry - 8), 7);
     };
-    tier(724, 318, 58, 132, INKC);
-    // Stars on the near side.
-    for (const [x, y, r] of [[168, 820, 17], [262, 858, 24], [384, 834, 13], [502, 866, 19], [622, 824, 22], [690, 790, 10], [326, 808, 9], [442, 804, 8], [568, 838, 9]]) star(p, x, y, r);
-    soft(p, 408, 724, 222, 42, 0.34);
-    tier(500, 208, 42, 216, PLUM);
-    const moon = [...curve([392, 570], [316, 576], [316, 676], [392, 684], 16), ...curve([392, 684], [356, 652], [356, 602], [392, 570], 16).slice(1, -1)];
-    p.glow(380, 628, 120, '255,214,140', 0.35);
-    shape(p, moon, LIGHT, { rough: 0.6, size: 10, tone: 0.1, light: false });
-    for (const [x, y, r] of [[452, 598, 22], [492, 656, 13], [268, 610, 14], [540, 586, 10], [430, 676, 9], [250, 676, 9], [556, 690, 14]]) star(p, x, y, r);
-    // Sugar pearls and berries where the tiers meet.
-    for (const [x, y, r] of [[222, 756, 20], [252, 768, 15], [548, 768, 16], [580, 754, 21], [556, 742, 12]]) {
-      shape(p, oval(x, y, r, r * 0.95, 14), '#41518f', { rough: 1, size: 8 });
-      p.fill(oval(x - r * 0.35, y - r * 0.35, r * 0.22, r * 0.18, 8), '#dfe6ff', 0.85);
-      star(p, x, y + r * 0.1, r * 0.3, '#141b40');
-    }
-    for (let i = 0; i < 26; i++) {
-      const a = 0.06 + (i / 25) * 3.02;
-      p.fill(oval(400 + Math.cos(a) * 214, 718 + Math.sin(a) * 45, 7, 7, 9), '#f4ecd6');
+    tier(690, 286, 56, 168, BLUE);
+    for (const [x, y, r] of [[196, 830, 30], [330, 866, 24], [482, 868, 32], [616, 826, 26]]) star(p, x, y, r);
+    soft(p, 400, 694, 200, 40, 0.34);
+    tier(462, 194, 40, 226, PLUM);
+    const moon = [...curve([388, 544], [304, 552], [304, 656], [388, 668], 14), ...curve([388, 668], [346, 636], [346, 578], [388, 544], 14).slice(1, -1)];
+    bit(p, moon, LIGHT, { size: 18, rough: 2 });
+    for (const [x, y, r] of [[466, 576, 30], [504, 648, 18], [262, 590, 18]]) star(p, x, y, r);
+    for (const [x, y] of [[232, 728], [568, 728]]) {
+      leaf(p, x, y, x < 400 ? 2.7 : 0.4, 62, '#3f6a5a');
+      flower(p, x, y, 36, CREAM);
     }
   },
   // No paper: the sparks of the candles settle in the sky and the words are written between them.
   wish(p) {
     seed(561);
-    const stars = [[70, 150, 20], [150, 62, 12], [268, 34, 9], [402, 66, 26], [540, 30, 10], [654, 74, 14], [736, 164, 21], [44, 300, 9], [760, 318, 11], [96, 392, 13], [700, 404, 15]];
-    for (let i = 1; i < 7; i++) line(p, [stars[i - 1].slice(0, 2), stars[i].slice(0, 2)], 2.5, '#8d88c8');
-    for (const [x, y, r] of stars) {
-      p.glow(x, y, r * 3.4, '255,214,140', 0.5);
-      star(p, x, y, r);
-    }
-    for (let i = 0; i < 70; i++) {
-      const x = between(20, 780), y = between(10, 420), r = between(1.5, 3.5);
-      p.fill(oval(x, y, r, r, 7), '#fff3d0', between(0.3, 0.8));
-    }
+    const stars = [[70, 150, 30], [150, 62, 19], [268, 34, 15], [402, 66, 38], [540, 30, 16], [654, 74, 21], [736, 164, 31]];
+    for (let i = 1; i < stars.length; i++) p.stroke([stars[i - 1].slice(0, 2), stars[i].slice(0, 2)], '#8d88c8', 5, { taper: 0.5, vary: 0.3 });
+    for (const [x, y, r] of [...stars, [44, 300, 16], [756, 318, 19], [96, 392, 22], [700, 404, 24]]) star(p, x, y, r);
   },
 };
 
 // =================== C. Cupcake party: six on a tiered stand, one candle each, bunting for the wish ===================
-const MINT = '#8fd0bd', CASES = ['#f4a13f', '#e2546f', '#5fa9a0', '#8d78c4', '#f4c542', '#d9668f'];
-const FROSTING = ['#ffc7d1', '#fff1cf', '#8a4f38', '#cdb8f0', '#ffe27a', '#bfe6cf'];
+const JADE = '#3f9482';
+const CASES = ['#e9a53c', '#c24766', '#c24766', '#e9a53c', '#c24766', '#e9a53c'];
+const FROSTING = ['#ee9aae', '#fbf1da', '#fbf1da', '#ee9aae', '#fbf1da', '#ee9aae'];
 export const SPOTS = [[400, 392], [284, 626], [516, 626], [170, 862], [400, 862], [630, 862]];
 
 function cupcake(p, x, y, i) {
   // y is where the paper case stands.
-  soft(p, x + 6, y, 92, 18, 0.25);
-  const caseShape = [[x - 78, y - 82], [x + 78, y - 82], [x + 58, y - 2], [x, y + 8], [x - 58, y - 2]];
-  const edge = shape(p, caseShape, CASES[i], { rough: 1, size: 14 });
+  soft(p, x, y - 4, 86, 18, 0.28);
+  const edge = coat(p, [[x - 82, y - 86], [x + 82, y - 86], [x + 60, y - 2], [x, y + 10], [x - 60, y - 2]], CASES[i], { rough: 2.5, size: 30 });
   p.clip(edge, () => {
-    for (let k = -4; k <= 4; k++) line(p, [[x + k * 19, y - 90], [x + k * 14, y + 14]], 6, shade(CASES[i], k < 1 ? 0.34 : -0.22));
+    for (const k of [-3, -1, 1, 3]) line(p, [[x + k * 22, y - 92], [x + k * 16, y + 14]], 9, shade(CASES[i], k < 0 ? 0.3 : -0.25));
   });
   const c = FROSTING[i];
-  const swirl = (cy, rx, ry, k) => {
-    shape(p, oval(x, cy, rx, ry, 20, 0.05), shade(c, k), { rough: 2.5, size: 13, angle: 0.3, tone: 0.09 });
-    line(p, curve([x - rx * 0.82, cy - ry * 0.05], [x - rx * 0.4, cy + ry * 0.75], [x + rx * 0.4, cy + ry * 0.6], [x + rx * 0.86, cy - ry * 0.35]), 5, shade(c, -0.2));
-  };
-  swirl(y - 92, 90, 30, -0.04);
-  swirl(y - 118, 70, 27, 0.04);
-  swirl(y - 141, 47, 23, 0.1);
-  for (let k = 0; k < 16; k++) {
-    const sx = x + between(-66, 66), sy = y - 100 - between(-8, 40) * (1 - Math.abs(sx - x) / 90), a = between(0, 3.14);
-    line(p, [[sx - Math.cos(a) * 6, sy - Math.sin(a) * 6], [sx + Math.cos(a) * 6, sy + Math.sin(a) * 6]], 5.5, ['#e2546f', '#fff7e0', '#3f9c94', '#f4a13f', '#7a5ec0'][(k + i) % 5]);
+  for (const [dy, rx, ry] of [[94, 94, 34], [124, 72, 31], [150, 46, 27]]) {
+    coat(p, oval(x, y - dy, rx, ry, 18, 0.07), c, { rough: 3, size: 24, angle: 0.3 });
+    line(p, curve([x - rx * 0.8, y - dy + 2], [x - rx * 0.4, y - dy + ry * 0.8], [x + rx * 0.4, y - dy + ry * 0.66], [x + rx * 0.84, y - dy - ry * 0.3]), 7, shade(c, -0.22));
   }
+  flower(p, x + (i % 2 ? -46 : 46), y - 96, 24, c === CREAM ? '#f49db0' : CREAM);
 }
 
 const cupcakes = {
   id: 'cupcakes',
   name: 'Cupcake party',
   theme: { top: '#2f7a72', night: '#0c2529', accent: '#ffd27d', muted: '#cbe9e2' },
-  candles: SPOTS.map(([x, y], i) => ({ x, y: y - 150, h: 84, w: 26, wax: ['#fff6e6', '#ffe1a0', '#d8f0ea'][i % 3], stripe: ['#e2546f', '#3f9c94', '#f4a13f'][i % 3] })),
-  smoke: '#dff5ef',
+  candles: SPOTS.map(([x, y], i) => ({ x, y: y - 156, h: 84, w: 32, wax: '#fbf1da', stripe: CASES[i] })),
+  smoke: CREAM,
   cake(p) {
     seed(601);
-    soft(p, 408, 952, 280, 30, 0.34);
-    shape(p, [[334, 940], [466, 940], [420, 900], [416, 420], [384, 420], [380, 900]], '#d9b46a', { size: 16 });
+    soft(p, 400, 958, 270, 28, 0.32);
+    coat(p, [[324, 946], [476, 946], [426, 906], [422, 420], [378, 420], [374, 906]], '#8f5232', { size: 28 });
     const plate = (y, rx) => {
-      drum(p, 400, y, rx, 30, 20, shade(MINT, -0.18), { size: 16 });
-      shape(p, oval(400, y, rx, 30, 40, 0.006), MINT, { size: 26, tone: 0.1 });
-      line(p, front(400, y + 1, rx - 14, 24, 30), 5, CREAM);
-      for (let k = 1; k < 20; k++) {
-        const a = (k / 20) * Math.PI;
-        shape(p, oval(400 + Math.cos(a) * rx, y + 20 + Math.sin(a) * 30, 13, 9, 10), shade(MINT, -0.18), { rough: 1, size: 7, light: false });
-      }
+      side(p, 400, y, rx, 30, 30, shade(JADE, -0.14), { size: 24 });
+      face(p, 400, y, rx, 30, JADE, { size: 36 });
+      line(p, front(400, y + 14, rx - 6, 30), 7);
     };
     // From the top down, each plate and then the cakes on it.
-    plate(398, 118);
+    plate(398, 122);
     cupcake(p, ...SPOTS[0], 0);
-    plate(632, 236);
+    plate(632, 238);
     for (const i of [1, 2]) cupcake(p, ...SPOTS[i], i);
     plate(868, 350);
     for (const i of [3, 4, 5]) cupcake(p, ...SPOTS[i], i);
@@ -299,16 +259,13 @@ const cupcakes = {
   wish(p) {
     seed(621);
     const string = curve([-10, 14], [180, 92], [620, 92], [810, 14], 40);
-    line(p, string, 6, CREAM);
-    for (let k = 0; k < 9; k++) {
-      const i = 3 + k * 4.25 | 0, [x, y] = string[i], [nx, ny] = string[i + 1], a = Math.atan2(ny - y, nx - x);
+    line(p, string, 8, CREAM);
+    for (let k = 0; k < 7; k++) {
+      const i = (3 + k * 5.6) | 0, [x, y] = string[i], [nx, ny] = string[i + 1], a = Math.atan2(ny - y, nx - x);
       const at = (u, v) => [x + Math.cos(a) * u - Math.sin(a) * v, y + Math.sin(a) * u + Math.cos(a) * v];
-      shape(p, [at(-34, 0), at(34, 0), at(18, 34), at(0, 74), at(-18, 34)], CASES[k % 6], { rough: 1.5, size: 14 });
-      p.fill(oval(...at(0, 24), 8, 8, 10), CREAM, 0.95);
-    }
-    for (let i = 0; i < 40; i++) {
-      const x = between(20, 780), y = between(100, 180), a = between(0, 3.14);
-      line(p, [[x, y], [x + Math.cos(a) * 16, y + Math.sin(a) * 16]], 8, CASES[i % 6]);
+      const color = ['#e9a53c', '#c24766', CREAM][k % 3];
+      coat(p, [at(-44, 0), at(44, 0), at(24, 44), at(0, 96), at(-24, 44)], color, { rough: 2.5, size: 24 });
+      flower(p, ...at(0, 32), 17, color === CREAM ? '#c24766' : CREAM);
     }
   },
 };

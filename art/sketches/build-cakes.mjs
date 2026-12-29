@@ -1,11 +1,11 @@
-// Paints the cake sketches into screenshots/cakes/ and prints what each would weigh.
+// Paints the cake sketches into screenshots/cakes/v2/ and prints what each would weigh.
 // Run from the repository: node art/sketches/build-cakes.mjs
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { chromium } from '@playwright/test';
 
 const art = new URL('../', import.meta.url);
 const root = new URL('../../', import.meta.url);
-const out = new URL('screenshots/cakes/', root);
+const out = new URL('screenshots/cakes/v2/', root);
 mkdirSync(out, { recursive: true });
 
 const types = { js: 'text/javascript', webp: 'image/webp', woff2: 'font/woff2', svg: 'image/svg+xml', png: 'image/png' };
@@ -32,7 +32,7 @@ const weights = await page.evaluate(async (font) => {
   document.fonts.add(await face.load());
 
   const make = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
-  const layer = (draw, w = 800, h = 1000, grain = 7) => {
+  const layer = (draw, w = 800, h = 1000, grain = 9) => {
     const canvas = make(w, h);
     const painter = createPainter(canvas, w, h);
     draw(painter);
@@ -57,7 +57,7 @@ const weights = await page.evaluate(async (font) => {
     const base = layer(cake.cake);
     const wish = layer(cake.wish);
     const candles = cake.candles.map((c, i) => layer((p) => { seed(700 + i); candle(p, c.x, c.y, c); }));
-    const flames = cake.candles.map((c, i) => layer((p) => { seed(800 + i); flame(p, c.x, c.y - wickOf(c.h), c.h < 100 ? 0.9 : 1); }, 800, 1000, 0));
+    const flames = cake.candles.map((c, i) => layer((p) => { seed(800 + i); flame(p, c.x, c.y - wickOf(c.h), c.h < 100 ? 0.9 : 1); }, 800, 1000, 9));
     const smokes = cake.candles.map((c, i) => layer((p) => { seed(900 + i); smoke(p, c.x + 2, c.y - wickOf(c.h), 1, cake.smoke, i % 2 ? -1 : 1); }, 800, 1000, 0));
     painted[cake.id] = { base, wish, candles, flames, smokes };
 
@@ -91,14 +91,14 @@ async function phone(id, state, targets = false) {
       g.fillStyle = gr;
       g.fillRect(x - r, y - r, r * 2, r * 2);
     };
-    if (lit) halo(400, 460, 400, '255,190,110', 0.34);
+    if (lit) halo(400, 420, 400, '255,190,110', 0.24);
     const topper = id === 'strawberry';
     g.drawImage(art.base, 0, 0);
     // Unlit candles stand in a cooler light; the topper goes behind them.
     if (!lit && topper) g.drawImage(art.wish, 0, 0);
     for (const c of art.candles) g.drawImage(c, 0, 0);
     if (lit) {
-      for (const c of cake.candles) halo(c.x, c.y - c.h - 50, 88, '255,200,110', 0.6);
+      for (const c of cake.candles) halo(c.x, c.y - c.h - 50, 70, '255,200,110', 0.28);
       for (const f of art.flames) g.drawImage(f, 0, 0);
     } else for (const s of art.smokes) g.drawImage(s, 0, 0);
     if (targets) {
@@ -158,84 +158,6 @@ for (const [id, letter] of Object.entries(letters)) {
   writeFileSync(new URL(`targets-${letter}-${id}.png`, out), await phone(id, 'lit', true));
 }
 
-// ---------- beside the gifts there are now ----------
-await page.setViewportSize({ width: 1080, height: 860 });
-const lineup = await page.evaluate(async () => {
-  const load = (path) => import(`http://art.test/art/${path}`);
-  const envelope = await load('envelope.js');
-  const { STAGE } = await load('envelope-layout.js');
-  const { boxes } = await load('chocolates.js');
-  const { goat } = await load('seals/goat.js');
-  const image = async (path) => {
-    const img = new Image();
-    img.src = `http://art.test/${path}`;
-    await img.decode();
-    return img;
-  };
-  const canvas = document.createElement('canvas');
-  canvas.width = 2160;
-  canvas.height = 1720;
-  const g = canvas.getContext('2d');
-  g.scale(2, 2);
-  const bg = g.createRadialGradient(540, 0, 0, 540, 0, 1000);
-  bg.addColorStop(0, '#27406f');
-  bg.addColorStop(1, '#0b1530');
-  g.fillStyle = bg;
-  g.fillRect(0, 0, 1080, 860);
-  const label = (text, x, y) => {
-    g.fillStyle = '#f4f8ff';
-    g.font = '26px Hand';
-    g.textAlign = 'center';
-    g.fillText(text, x, y);
-  };
-
-  // The globe, from its own pictures.
-  const scene = await image('src/gifts/snow-globe/art/village.webp');
-  const stand = await image('src/gifts/snow-globe/art/base-walnut.webp');
-  g.save();
-  g.beginPath();
-  g.arc(180, 190, 140, 0, 7);
-  g.clip();
-  g.drawImage(scene, 40, 50, 280, 280);
-  g.restore();
-  g.strokeStyle = '#cfe0ff88';
-  g.lineWidth = 3;
-  g.beginPath();
-  g.arc(180, 190, 140, 0, 7);
-  g.stroke();
-  g.drawImage(stand, 68, 310, 224, (224 * stand.height) / stand.width);
-  label('Snow globe', 180, 405);
-
-  const envelopeLayers = [envelope.base, envelope.pocket, envelope.flap, (q) => envelope.seal(q, goat)].map((d) => window.layer(d, ...STAGE, 6));
-  for (const each of envelopeLayers) g.drawImage(each, 540 - 400 * 0.4, 370 - 922 * 0.4, 320, 400);
-  label('Lucky envelope', 540, 405);
-
-  const { tray, lid, ribbon, scale } = boxes[0];
-  for (const draw of [tray, lid, ...Object.values(ribbon())]) {
-    const each = window.layer((p) => {
-      p.g.translate(400 * (1 - scale), 0);
-      p.g.scale(scale, scale);
-      draw(p);
-      p.g.resetTransform();
-    }, 800, 1000, 6);
-    g.drawImage(each, 900 - 160, 370 - 940 * 0.4, 320, 400);
-  }
-  label('Box of chocolates', 900, 405);
-
-  window.cakes.forEach((cake, i) => {
-    const art = window.painted[cake.id];
-    const x = 180 + i * 360 - 160, y = 420;
-    const gr = g.createRadialGradient(x + 160, y + 180, 0, x + 160, y + 180, 170);
-    gr.addColorStop(0, 'rgba(255,190,110,0.28)');
-    gr.addColorStop(1, 'rgba(255,190,110,0)');
-    g.fillStyle = gr;
-    g.fillRect(x, y, 320, 400);
-    for (const each of [art.base, ...art.candles, ...art.flames]) g.drawImage(each, x, y, 320, 400);
-    label(`${'ABC'[i]}. ${cake.name}`, x + 160, 843);
-  });
-  return canvas.toDataURL('image/png').split(',')[1];
-});
-writeFileSync(new URL('all-gifts.png', out), Buffer.from(lineup, 'base64'));
 await browser.close();
 
 for (const [id, w] of Object.entries(weights)) {
