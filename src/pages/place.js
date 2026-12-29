@@ -65,13 +65,18 @@ export function placeGift(container) {
   // The heading may wrap differently once its lettering is in, or in another language.
   // Only a change of height counts: the observer also reports once by itself, however late, and the
   // countdown may be over by then.
-  const watcher = new ResizeObserver(() => shut() && heading.offsetHeight !== headHeight && place());
+  const settle = () => shut() && heading.offsetHeight !== headHeight && place();
+  const watcher = new ResizeObserver(settle);
+  // WebKit does not always report the change the lettering brings, so its arrival is watched too.
+  const lettering = new MutationObserver(settle);
 
   place();
   watcher.observe(heading);
+  lettering.observe(document.documentElement, { attributeFilter: ['data-fonts'] });
   window.addEventListener('resize', resized);
   return () => {
     watcher.disconnect();
+    lettering.disconnect();
     window.removeEventListener('resize', resized);
   };
 }
