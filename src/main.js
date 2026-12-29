@@ -11,6 +11,8 @@ import { brokenPage } from './pages/broken.js';
 
 const app = document.getElementById('app');
 let cleanup;
+// The address the page was last drawn for.
+let shown;
 
 function route() {
   const hash = location.hash;
@@ -34,8 +36,9 @@ function route() {
   if (creating) {
     root.dataset.page = 'create';
     cleanup = createPage(app, fresh && getGift(fresh[1]));
-    // The request has been met; a reload should show the draft as it now stands.
-    if (fresh) history.replaceState(null, '', location.pathname + location.search);
+    // The form lives at the plain address, not under a received gift's path. And the request has been
+    // met; a reload should show the draft as it now stands.
+    if (fresh || location.pathname !== import.meta.env.BASE_URL) history.replaceState(null, '', import.meta.env.BASE_URL + location.search);
   } else {
     const gift = link && getGift(link.giftId);
     const data = gift?.parse(link.data, link.extra);
@@ -44,6 +47,7 @@ function route() {
     root.dataset.page = page ? 'gift' : 'broken';
     cleanup = page ? recipientPage(app, gift, data, opensAt) : brokenPage(app);
   }
+  shown = location.href;
   translate(document);
 }
 
@@ -63,7 +67,11 @@ if (inPreview()) {
   });
 }
 initI18n(document.getElementById('lang'));
-window.addEventListener('hashchange', route);
+// Going back or forward between a gift's own path and the form's gives a popstate and no hashchange;
+// elsewhere one move gives both, and the page is drawn once.
+const move = () => location.href !== shown && route();
+window.addEventListener('hashchange', move);
+window.addEventListener('popstate', move);
 
 // WebKit can run this before the stylesheet is applied, and a page drawn then would fade and jump
 // into its styles. (In development there is no such link, so nothing is waited for.)

@@ -1,3 +1,5 @@
+import { GIFT_PAGES } from './gift-pages.js';
+
 // Link format: #<version>/<gift id>/<base64url of UTF-8 JSON>[/<base64url bytes for the gift, such as a drawing>]
 // Old links must keep working: add a new version here, never change how "1" is read.
 export const VERSION = '1';
@@ -40,5 +42,9 @@ export function decodeLink(raw) {
   }
 }
 
-export const shareUrl = (giftId, data, extra) =>
-  new URL(import.meta.env.BASE_URL, location.origin).href + encodeLink(giftId, data, extra);
+// The gift's own page, for its preview. Only the part after # decides what opens.
+export function shareUrl(giftId, data, extra) {
+  const page = GIFT_PAGES[giftId];
+  const site = new URL(import.meta.env.BASE_URL, location.origin).href;
+  return `${site}${page ? `${page.path}/` : ''}${encodeLink(giftId, data, extra)}`;
+}

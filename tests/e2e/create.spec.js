@@ -6,7 +6,7 @@ import { CREATE, createLink, expectOpened, fillForm, once, sample, stage } from 
 
 test('a created link shows the exact message in a fresh browser profile', async ({ page, browser }) => {
   const url = await createLink(page, sample);
-  expect(url).toContain('/tap-to-unwrap/#1/snow-globe/');
+  expect(url).toContain('/tap-to-unwrap/globe/#1/snow-globe/');
 
   const context = await browser.newContext();
   const recipient = await context.newPage();

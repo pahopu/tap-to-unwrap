@@ -25,7 +25,7 @@ export function recipientPage(app, gift, data, opensAt = 0) {
   let peek;
   const falling = gift.falling && createFalling(gift.falling);
   const cleanup = gift.mount(stage, data, {
-    sendBackUrl: `${import.meta.env.BASE_URL}#new/${gift.id}`,
+    sendBackUrl: `#new/${gift.id}`,
     onSendBack,
     locked: early,
     onPeek: () => peek?.(),

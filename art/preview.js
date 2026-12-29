@@ -1,8 +1,10 @@
-// The picture a chat app shows beside a link: all three gifts, still shut. Chats often cut it to the
-// middle square and draw it very small, so the three stand close together there: the globe behind,
-// the envelope and the box of chocolates in front.
+// The pictures a chat app shows beside a link, gifts still shut: one of each gift for its own
+// address and one of all four for the plain one. Chats often cut a picture to its middle square and
+// draw it very small, so everything that matters stands close together there, and a gift on its own
+// fills it. A gift is shown in its default style, never in the one the sender chose.
 import { base as stand, finishes, BASE_SIZE } from './base.js';
 import { between, bezier, oval, seed } from './brush.js';
+import { cakes, candle, flame, wickOf } from './cakes.js';
 import { boxes } from './chocolates.js';
 import { STAGE as BOX_STAGE } from './chocolate-layout.js';
 import * as envelope from './envelope.js';
@@ -60,38 +62,90 @@ function chocolates() {
   );
 }
 
-export function preview(canvas) {
+// The first cake with every candle lit, as it is before anybody has touched it.
+const cake = () =>
+  layer(
+    (p) => {
+      const { cake, candles } = cakes[0];
+      cake(p);
+      candles.forEach((c, i) => {
+        seed(700 + i);
+        candle(p, c.x, c.y, c);
+        seed(800 + i);
+        flame(p, c.x, c.y - wickOf(c.h), i % 4);
+      });
+    },
+    800,
+    1000,
+  );
+
+// Each gift standing on the point (x, y), `size` times as large as its own drawing.
+const gifts = {
+  globe(p, x, y, size) {
+    // The wrapped globe on its walnut stand.
+    const walnut = layer((q) => stand(q, finishes.walnut), ...BASE_SIZE);
+    p.shadow(x, y - 8 * size, 184 * size, 21 * size);
+    p.g.save();
+    p.g.translate(x, y - 197 * size);
+    p.g.scale(size, size);
+    parcel(p, 0, 0, 148);
+    p.g.drawImage(walnut, -160, 132, 320, (320 * BASE_SIZE[1]) / BASE_SIZE[0]);
+    p.g.restore();
+  },
+  // The lucky envelope. It has its own peach branch.
+  envelope(p, x, y, size) {
+    const layers = [envelope.base, envelope.pocket, envelope.flap, (q) => envelope.seal(q, goat)].map((draw) => layer(draw, ...STAGE));
+    place(p, layers, STAGE, [400, 905], [x, y], size);
+  },
+  chocolates(p, x, y, size) {
+    p.shadow(x, y - 12 * size, 350 * size, 45 * size);
+    place(p, chocolates(), BOX_STAGE, [400, 920], [x, y], size);
+  },
+  cake(p, x, y, size) {
+    for (const c of cakes[0].candles) p.glow(x + (c.x - 400) * size, y - (985 - c.y + wickOf(c.h) + 40) * size, 110 * size, '255,190,100', 0.55);
+    place(p, [cake()], [800, 1000], [400, 956], [x, y], size);
+  },
+};
+
+// Draws layers of a stage so that the point (atX, atY) of it lands on (x, y).
+function place(p, layers, stage, [atX, atY], [x, y], scale) {
+  for (const each of layers) p.g.drawImage(each, x - atX * scale, y - atY * scale, stage[0] * scale, stage[1] * scale);
+}
+
+// The night and the snow behind every picture, lit where the gifts stand.
+function scene(canvas, lights, horizon) {
   const [width, height] = SIZE;
   const p = createPainter(canvas, width, height);
   seed(12);
   p.sky();
-  p.glow(445, 440, 270, '255,200,130', 0.4);
-  p.glow(752, 440, 270, '255,200,130', 0.4);
-  p.glow(600, 190, 250, '255,200,130', 0.4);
+  for (const [x, y, r] of lights) p.glow(x, y, r, '255,200,130', 0.4);
   seed(13);
-  p.ground([[-30, 362], [240, 330], [600, 346], [920, 324], [1230, 352], [1230, 660], [-30, 660]]);
+  p.ground([[-30, horizon + 16], [240, horizon - 16], [600, horizon], [920, horizon - 22], [1230, horizon + 6], [1230, 660], [-30, 660]]);
   seed(14);
-  p.falling(90, 340);
+  p.falling(90, horizon - 6);
+  return p;
+}
 
-  // The wrapped globe on its walnut stand, at the back, so that both in front leave it in view.
-  const walnut = layer((q) => stand(q, finishes.walnut), ...BASE_SIZE);
-  p.shadow(600, 352, 140, 16);
-  p.g.save();
-  p.g.translate(600, 202);
-  p.g.scale(0.76, 0.76);
-  parcel(p, 0, 0, 148);
-  p.g.drawImage(walnut, -160, 132, 320, (320 * BASE_SIZE[1]) / BASE_SIZE[0]);
-  p.g.restore();
+// Where a gift on its own stands, and how large it is painted to fill the middle square.
+const ALONE = {
+  globe: [600, 590, 1.3],
+  envelope: [615, 602, 0.82],
+  chocolates: [600, 596, 0.74],
+  cake: [600, 604, 0.76],
+};
 
-  // Draws layers of a stage so that the point (atX, atY) of it lands on (x, y).
-  const place = (layers, stage, [atX, atY], [x, y], scale) => {
-    for (const each of layers) p.g.drawImage(each, x - atX * scale, y - atY * scale, stage[0] * scale, stage[1] * scale);
-  };
-  // The lucky envelope, front left. It has its own peach branch.
-  const layers = [envelope.base, envelope.pocket, envelope.flap, (q) => envelope.seal(q, goat)].map((draw) => layer(draw, ...STAGE));
-  place(layers, STAGE, [400, 905], [447, 600], 0.46);
-  // The box of chocolates, front right.
-  p.shadow(752, 590, 140, 18);
-  place(chocolates(), BOX_STAGE, [400, 920], [752, 602], 0.4);
+// `which` is a gift's path, or nothing for all four together: two at the back, two in front.
+export function preview(canvas, which) {
+  let p;
+  if (which) {
+    p = scene(canvas, [[600, 330, 420]], 440);
+    gifts[which](p, ...ALONE[which]);
+  } else {
+    p = scene(canvas, [[440, 470, 270], [760, 470, 270], [470, 190, 230], [735, 190, 230]], 330);
+    gifts.globe(p, 468, 350, 0.7);
+    gifts.cake(p, 738, 372, 0.4);
+    gifts.envelope(p, 447, 604, 0.44);
+    gifts.chocolates(p, 752, 606, 0.38);
+  }
   p.finish({ grain: 6 });
 }

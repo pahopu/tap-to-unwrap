@@ -1,6 +1,7 @@
-// Paints the link preview picture. Run with `npm run art`.
+// Paints the link preview pictures. Run with `npm run art`.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { chromium } from '@playwright/test';
+import { GIFT_PAGES } from '../src/shared/gift-pages.js';
 
 const here = new URL('./', import.meta.url);
 // Small enough for every chat app to fetch it, and quick on a phone.
@@ -15,18 +16,24 @@ await page.route('http://art.test/**', (route) => {
 });
 await page.goto('http://art.test/');
 
-// JPEG, since not every chat app shows WebP.
-const data = await page.evaluate(async (limit) => {
-  const { preview } = await import('http://art.test/preview.js');
-  const canvas = document.createElement('canvas');
-  preview(canvas);
-  const jpeg = (quality) => canvas.toDataURL('image/jpeg', quality).split(',')[1];
-  let quality = 0.9;
-  while ((jpeg(quality).length * 3) / 4 > limit && quality > 0.4) quality -= 0.02;
-  return jpeg(quality);
-}, MAX_BYTES);
+const pictures = [undefined, ...Object.values(GIFT_PAGES).map(({ path }) => path)];
+for (const which of pictures) {
+  // JPEG, since not every chat app shows WebP.
+  const data = await page.evaluate(
+    async ([which, limit]) => {
+      const { preview } = await import('http://art.test/preview.js');
+      const canvas = document.createElement('canvas');
+      preview(canvas, which);
+      const jpeg = (quality) => canvas.toDataURL('image/jpeg', quality).split(',')[1];
+      let quality = 0.9;
+      while ((jpeg(quality).length * 3) / 4 > limit && quality > 0.4) quality -= 0.02;
+      return jpeg(quality);
+    },
+    [which, MAX_BYTES],
+  );
+  const name = which ? `preview-${which}.jpg` : 'preview.jpg';
+  const bytes = Buffer.from(data, 'base64');
+  writeFileSync(new URL(`../public/${name}`, here), bytes);
+  console.log(name.padEnd(24), `${(bytes.length / 1024).toFixed(0)} KB`);
+}
 await browser.close();
-
-const bytes = Buffer.from(data, 'base64');
-writeFileSync(new URL('../public/preview.jpg', here), bytes);
-console.log('preview.jpg'.padEnd(22), `${(bytes.length / 1024).toFixed(0)} KB`);

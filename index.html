@@ -11,9 +11,10 @@
     />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>tap-to-unwrap</title>
-    <!-- What a chat app shows beside a link. It never sees what follows #, so these words and this
-         picture are the same for every gift, in both languages at once. No og:url: a card that named
-         one address would send the tap there and lose the gift. -->
+    <!-- What a chat app shows beside a link, in both languages at once. It never sees what follows #,
+         so these words are the plain address's, and the build writes a copy of this page for each
+         gift's own address (src/shared/gift-pages.js). No og:url: a card that named one address
+         would send the tap there and lose the gift. -->
     <meta name="description" content="Chạm để mở quà nhé. Tap to unwrap your gift." />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="tap-to-unwrap" />
@@ -23,7 +24,7 @@
     <meta property="og:image:type" content="image/jpeg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Ba món quà còn gói kín: quả cầu tuyết, bao lì xì và hộp sô-cô-la. Three gifts, still wrapped: a snow globe, a lucky envelope and a box of chocolates." />
+    <meta property="og:image:alt" content="Bốn món quà chưa mở: quả cầu tuyết, bánh sinh nhật, bao lì xì và hộp sô-cô-la. Four gifts, still unopened: a snow globe, a birthday cake, a lucky envelope and a box of chocolates." />
     <meta name="twitter:card" content="summary_large_image" />
     <style>
       /* Shown while the page is on its way. It waits a moment first, so a quick visit never sees it. */
