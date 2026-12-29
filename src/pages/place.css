@@ -18,6 +18,8 @@
 @media (orientation: landscape) and (max-height: 32rem) {
   :root[data-page='gift'] .topbar { padding-block: 0; }
   .recipient [data-state] h1 { margin: 0 0 var(--drop, 0px); font-size: 1.45rem; }
+}
+@media (orientation: landscape) and (max-height: 32rem) and (min-width: 35rem) {
   .recipient [data-state] .hint {
     display: flex;
     align-items: flex-end;

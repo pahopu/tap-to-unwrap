@@ -173,7 +173,7 @@ function mount(container, { c, n, m }, { sendBackUrl, onSendBack, locked = false
     const after = cake.getBoundingClientRect();
     if (!reducedMotion && after.width) {
       cake.animate(
-        [{ transform: `translate(${before.x + before.width / 2 - after.x - after.width / 2}px, ${before.y - after.y}px) scale(${before.width / after.width})` }, { transform: 'none' }],
+        [{ transform: `translate(${before.x + before.width / 2 - after.x - after.width / 2}px, ${before.y + before.height / 2 - after.y - after.height / 2}px) scale(${before.width / after.width})` }, { transform: 'none' }],
         { duration: 800, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' },
       );
     }
