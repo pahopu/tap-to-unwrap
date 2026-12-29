@@ -153,6 +153,18 @@ const lies = (page, { part, blank }) =>
     { part, blank },
   );
 
+// The heading may change shape with its lettering, and the gift is placed again as the page is next
+// painted, so this looks until the place has stopped changing.
+const settledAt = async (page, gift) => {
+  let last;
+  await expect(async () => {
+    const before = last;
+    last = await lies(page, gift);
+    expect(last).toEqual(before);
+  }).toPass({ intervals: [200] });
+  return last;
+};
+
 const openAt = async (page, { gift, data }) => {
   await page.goto('about:blank');
   await page.goto(`./${hashFor(data, gift)}`);
@@ -164,7 +176,7 @@ for (const [width, height] of [[320, 568], [390, 844]]) {
     await page.setViewportSize({ width, height });
     for (const each of placed) {
       await openAt(page, each);
-      const { above, below } = await lies(page, each);
+      const { above, below } = await settledAt(page, each);
       expect(above, each.gift).toBeGreaterThanOrEqual(0);
       expect(below, each.gift).toBeGreaterThanOrEqual(0);
       // Centred, unless the gift fills so much of the screen that there is nothing left to share.
@@ -182,7 +194,7 @@ test('a waiting gift and its whole countdown are on a small screen, and nothing 
     await page.clock.setSystemTime(new Date('2026-12-20T12:00:00+07:00'));
     await openAt(page, { ...each, data: { ...each.data, o } });
     await expect(page.locator('.countdown')).toBeVisible();
-    const waiting = await lies(page, each);
+    const waiting = await settledAt(page, each);
     expect(waiting.bottom, each.gift).toBeLessThanOrEqual(waiting.height);
     await page.clock.fastForward('02:00');
     await expect(page.locator('.countdown')).toHaveCount(0);
@@ -209,7 +221,7 @@ test('a phone on its side shows each shut gift and its hint without scrolling by
   await page.setViewportSize({ width: 844, height: 390 });
   for (const each of placed) {
     await openAt(page, each);
-    const { top, bottom, height } = await lies(page, each);
+    const { top, bottom, height } = await settledAt(page, each);
     expect(top, each.gift).toBeGreaterThanOrEqual(0);
     // A tall cake's stand may run a little past the foot; its candles are what is tapped.
     expect(bottom, each.gift).toBeLessThanOrEqual(height + 1);

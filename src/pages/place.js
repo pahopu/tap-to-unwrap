@@ -21,6 +21,7 @@ export function placeGift(container) {
   const size = () => `${window.innerWidth}x${screen.offsetHeight}`;
   let seen;
   let drop = 0;
+  let headHeight;
 
   const set = (value) => {
     drop = value;
@@ -29,6 +30,7 @@ export function placeGift(container) {
 
   function place() {
     seen = size();
+    headHeight = heading.offsetHeight;
     const head = heading.getBoundingClientRect().bottom;
     const box = gift.getBoundingClientRect();
     const blank = box.height * Number(gift.dataset.gift);
@@ -61,7 +63,9 @@ export function placeGift(container) {
     }
   };
   // The heading may wrap differently once its lettering is in, or in another language.
-  const watcher = new ResizeObserver(() => shut() && place());
+  // Only a change of height counts: the observer also reports once by itself, however late, and the
+  // countdown may be over by then.
+  const watcher = new ResizeObserver(() => shut() && heading.offsetHeight !== headHeight && place());
 
   place();
   watcher.observe(heading);
