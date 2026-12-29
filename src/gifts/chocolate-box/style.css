@@ -3,9 +3,6 @@
 :root[data-theme='box-midnight'] { --top: #22406b; --night: #0a1128; --panel: #182a52; --line: #6b80b0; --accent: #ffd27d; --muted: #c3d0ee; --action: #24427a; }
 :root[data-theme='box-sunny'] { --top: #28504d; --night: #0b1c21; --panel: #1c4140; --line: #6fa39c; --accent: #ffd27d; --muted: #c6e2dc; --action: #8a4d12; }
 
-/* A box is shown whole: the other gifts' pictures on the create page are cut round. */
-.create :is(.choice, .summary) .picture img.boxed { border-radius: 0; }
-
 .box-stage { display: flex; flex-direction: column; align-items: center; text-align: center; }
 .box-stage :is(h1, .slip) { font-family: var(--hand); font-weight: 400; }
 .box-stage h1 { max-width: 100%; font-size: clamp(1.8rem, 8vw, 2.4rem); overflow-wrap: anywhere; }
@@ -67,11 +64,6 @@
 [data-state='open'] .slip { max-height: none; margin-top: 0.75rem; padding-block: 1.5rem; }
 
 @keyframes fade { from { opacity: 0; } }
-
-/* Behind the page: paper confetti. */
-.falling[data-kind='confetti'] b { border-radius: 2px; background: #ff9fb6; opacity: 0.2; }
-.falling[data-kind='confetti'] span:nth-child(3n + 1) b { background: #ffd27d; }
-.falling[data-kind='confetti'] span:nth-child(3n + 2) b { background: #fdf3e2; }
 
 @media (prefers-reduced-motion: reduce) {
   [data-state='open'] .box { transition: none; }

@@ -16,4 +16,4 @@ const SEASONS = [
 export const startGift = (now = Date.now()) => gifts.get(SEASONS.find(([, from, to]) => now >= from && now < to)?.[0]) ?? defaultGift;
 
 // For the sender's picker: the default first, then in the order they arrived.
-export const allGifts = ['snow-globe', 'lucky-envelope', 'chocolate-box'].map(getGift);
+export const allGifts = ['snow-globe', 'lucky-envelope', 'chocolate-box', 'birthday-cake'].map(getGift);

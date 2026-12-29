@@ -129,7 +129,7 @@ test('the logo inside the preview goes back to the form instead of loading one i
 // Twice the usual text size, as some people set their phone.
 const enlarge = (page) => page.addStyleTag({ content: ':root { font-size: 200%; }' });
 
-for (const gift of ['snow-globe', 'lucky-envelope', 'chocolate-box']) {
+for (const gift of ['snow-globe', 'lucky-envelope', 'chocolate-box', 'birthday-cake']) {
   test(`the ${gift} form holds together with very large text`, async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });
     await page.goto(CREATE);

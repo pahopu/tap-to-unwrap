@@ -12,6 +12,8 @@ The second gift is a lucky envelope: swipe its seal up, draw the letter out and 
 
 The third is a box of chocolates, for Valentine's Day, 8 March, an anniversary or any day: pull the ribbon, lift the lid, then take the chocolates one at a time while the message comes out bit by bit. *Read the whole message* is always there. The sender picks one of three boxes: blossom (the default), midnight or sunny.
 
+The fourth is a birthday cake: tap the candles out one by one, and when the last one goes the wish appears in the cake's own way. The sender picks one of three: a strawberry cream sponge with the wish on a card topper (the default), a two-tier cake of midnight stars with the wish among the stars, or six cupcakes with bunting and a note. No age is ever shown or asked for.
+
 Any gift can be set to open at a chosen moment, with Tết 2027 (midnight in Vietnam, 6 February) one tap away.
 
 ## Approach
@@ -19,12 +21,12 @@ Any gift can be set to open at a chosen moment, with Tết 2027 (midnight in Vie
 - **Static site, no server.** The message lives in the URL fragment (after `#`), which browsers do not send to servers. It is encoded, not encrypted: **anyone with the link can read it.**
 - **Timed opening.** A link may carry the moment its gift opens (`o`, in seconds since 1970). Until then the recipient sees the shut gift with a countdown in their own time zone, and it opens by itself. It is for fun, not a lock: the message is already in the link.
 - **Draft on the device.** What the sender types is kept in `localStorage`, so a reload or a wrong turn loses nothing, and *Clear the form* removes it. It is never sent anywhere.
-- **Link preview.** Chat apps never see what follows `#`, so every link shows the same picture (the globe, envelope and box of chocolates, still shut) and the same line in Vietnamese and English. The tags in `index.html` name the published address in full; change them if the site moves.
+- **Link preview.** Chat apps never see what follows `#`, so every link shows the same picture (the globe, envelope and box of chocolates, still shut; the cake is not in it) and the same line in Vietnamese and English. The tags in `index.html` name the published address in full; change them if the site moves.
 - **The season.** From 15 January to 15 February 2027 (Vietnam time) a blank create page starts with the lucky envelope, except from 10 to 14 February, when it starts with the box of chocolates. A saved draft, a gift already chosen and *Send one back* come first.
 - **Untrusted links.** Link contents are validated and rendered as text; anything else shows a friendly "broken link" page. Punctuation, spaces and tracking parameters that chat apps add to a link are ignored.
 - **Stable links.** `#1/snow-globe/…` carries a format version and a gift id. Choices left at their default are not written, so older links open unchanged.
 - **Drawings in the link.** A drawing is simplified to straight runs on a 256 × 256 grid and added as a further `/…` part, two bytes a point. It is capped at 900 bytes, so the longest message plus a full drawing (about 2,700 characters) still fits one QR code.
-- **Painted in code.** The scenes, stands, presents and envelope are drawn by the brush scripts in `art/` and saved as WebP (about 105 KB a scene, 55 KB a present, 135 to 150 KB an envelope and 160 to 180 KB a box of chocolates; a gift loads only its own). Each envelope is painted in layers so it can open, with its seal as a layer of its own, and so is each box: its lid, lining and tray, plus one sheet of the ribbon's pieces and the chocolates. Snow is canvas and the other effects are CSS, built with plain JavaScript and Vite; all of them have a still version for Reduce motion and rest while nobody can see them.
+- **Painted in code.** The scenes, stands, presents and envelope are drawn by the brush scripts in `art/` and saved as WebP (about 105 KB a scene, 55 KB a present, 135 to 150 KB an envelope, 160 to 180 KB a box of chocolates and 65 to 75 KB a birthday cake; a gift loads only its own). Each envelope is painted in layers so it can open, with its seal as a layer of its own, and so is each box: its lid, lining and tray, plus one sheet of the ribbon's pieces and the chocolates. A cake comes as itself without candles, one sheet of candles, painted flame frames and smoke, and the art its wish arrives with. Snow is canvas and the other effects are CSS, built with plain JavaScript and Vite; all of them have a still version for Reduce motion and rest while nobody can see them.
 - **Fonts.** Headings, the recipient's name and the message are in [Patrick Hand](public/patrick-hand-OFL.txt) (OFL), trimmed to about 17 KB by `art/fonts.sh` and served from the site, one copy for all the gifts; text is normalised to NFC so every Vietnamese mark is drawn. The interface uses the system font.
 - **Waiting.** On a slow connection a bow shows at once, then a wrapped shape of the gift until its pictures fade in; quick visits never see either. A picture that fails can be asked for again, or the gift opened without it.
 - **Falling.** Snow, peach petals or confetti drift behind a gift: a few transform animations, faint enough that text stays readable over them, easing off once the message is open. They join only where the page runs about as well with them as without, so a device drawing in software may show none. The create page has none, to keep the form calm; the preview shows them as the recipient will.
@@ -51,7 +53,7 @@ The suite also saves screenshots to `screenshots/`. If port 4321 is taken, set `
 
 ```sh
 sh art/fonts.sh    # trim Patrick Hand again (needs uv)
-npm run art        # repaint the scenes, stands, presents, envelopes, boxes, logo, favicon and link preview after editing art/
+npm run art        # repaint the scenes, stands, presents, envelopes, boxes, cakes, logo, favicon and link preview after editing art/
 ```
 
 ## Extending
@@ -60,6 +62,7 @@ npm run art        # repaint the scenes, stands, presents, envelopes, boxes, log
 - **Gift:** add `src/gifts/<id>/index.js` exporting `{ id, title, lead, icon, choices, picture, editor, theme, falling, limits, parse, mount }`, plus its strings in the language files. Add `title`, `lead`, `icon` and a `<id>.name` string and the create page's picker offers it.
 - **Another envelope:** add its painter to the end of `styles` in `art/envelope-styles.js`, run `npm run art`, then give it an entry in `styles` and a theme in `src/gifts/lucky-envelope/` and a name in the language files. Never remove one: sent links name their envelope.
 - **Another box:** add it to the end of `boxes` in `art/chocolates.js`, run `npm run art`, give it a theme in `src/gifts/chocolate-box/style.css` and a name in the language files. Never remove one: sent links name their box.
+- **Another cake:** add it to the end of `cakes` in `art/cakes.js`, run `npm run art`, then say how it shows its wish in `src/gifts/birthday-cake/index.js`, give it a theme in the `style.css` beside it and its names in the language files. Keep each candle's tap area at least 120 units wide and clear of the others. Never remove one: sent links name their cake.
 - **Next year's seal:** paint it in `art/seals/`, add it to `art/build-envelope.mjs`, and add its name to the end of `seals` in `src/gifts/lucky-envelope/index.js`. Never remove one: sent links name their seal.
 
 ## Deploy

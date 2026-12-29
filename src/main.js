@@ -50,7 +50,7 @@ function route() {
 // Android opens a menu on a long press whatever the styles say. A mouse's right click is left alone.
 document.addEventListener('contextmenu', (event) => {
   if (!window.matchMedia('(pointer: coarse)').matches) return;
-  if (event.target.closest('.topbar, button, .button, summary, .choice, .draw, .globe-wrap, .hint, .when, .envelope, .box, .countdown')) event.preventDefault();
+  if (event.target.closest('.topbar, button, .button, summary, .choice, .draw, .globe-wrap, .hint, .when, .envelope, .box, .cake, .countdown')) event.preventDefault();
 });
 
 const brand = document.getElementById('brand');

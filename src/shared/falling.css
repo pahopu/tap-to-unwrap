@@ -13,5 +13,10 @@
 .falling b { position: absolute; top: -1rem; animation: sway ease-in-out infinite alternate; }
 .falling[data-calm] span:nth-child(even) { opacity: 0; }
 .falling[data-paused], .falling[data-paused] * { animation-play-state: paused; }
+/* Paper confetti, behind the box of chocolates and the cake. */
+.falling[data-kind='confetti'] b { border-radius: 2px; background: #ff9fb6; opacity: 0.2; }
+.falling[data-kind='confetti'] span:nth-child(3n + 1) b { background: #ffd27d; }
+.falling[data-kind='confetti'] span:nth-child(3n + 2) b { background: #fdf3e2; }
+
 @keyframes fall { to { transform: translate(1.5rem, calc(100% + 2rem)); } }
 @keyframes sway { from { transform: translateX(-1.25rem) rotate(-40deg); } to { transform: translateX(1.25rem) rotate(50deg); } }
