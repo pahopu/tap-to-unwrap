@@ -76,7 +76,7 @@ function mount(container, { c, n, m }, { sendBackUrl, onSendBack, locked = false
       <div class="cake-stage" data-state="lit" data-cake="${c}">
         <h1><span class="greets" data-i18n="birthday-cake.for"></span> <bdi class="who"></bdi></h1>
         ${wish === 'bunting' ? `<img class="bunting" src="${art(`${c}-wish`)}" alt="" draggable="false" hidden />` : words}
-        <div class="cake" style="--ratio:${width / height};aspect-ratio:${width}/${height}">
+        <div class="cake" data-gift="0" style="--ratio:${width / height};aspect-ratio:${width}/${height}">
           <div class="picture-stack">
             <img class="body" src="${art(`${c}-cake`)}" style="${place([cakeX, cakeY, cakeWide, cakeHigh])}" alt="" draggable="false" />
             ${sticks}${candles}

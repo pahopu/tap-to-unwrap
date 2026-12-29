@@ -82,7 +82,7 @@ function mount(container, { e, z, g, k, n, m, strokes }, { sendBackUrl, onSendBa
     html(`
       <div class="envelope-stage" data-state="closed">
         <h1><span data-i18n="lucky-envelope.for"></span> <bdi class="who"></bdi></h1>
-        <div class="envelope">
+        <div class="envelope" data-gift="0.24">
           <div class="picture-stack">
             ${layer('base', 'base', part('base'))}${layer('back', 'body', part('back'))}${layer('lining', 'lining', part('lining'))}
             <div class="letter" style="${place(LETTER.x, LETTER.peeking, LETTER.width, LETTER.height)}" aria-hidden="true">

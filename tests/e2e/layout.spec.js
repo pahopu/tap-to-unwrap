@@ -130,3 +130,90 @@ test.describe('with Reduce motion', () => {
     await page.screenshot({ path: `screenshots/${testInfo.project.name}-reduced-motion-opened.png` });
   });
 });
+
+// Each gift, the part of its stage from the top that is blank while it is shut, and how to start on it.
+const placed = [
+  { gift: 'snow-globe', data: sample, part: '.globe-wrap', blank: 0 },
+  { gift: 'lucky-envelope', data: { z: 'goat', n: sample.n, m: sample.m }, part: '.envelope', blank: 0.24 },
+  { gift: 'chocolate-box', data: { n: sample.n, m: sample.m }, part: '.box', blank: 0.27 },
+  { gift: 'birthday-cake', data: { n: sample.n, m: sample.m }, part: '.cake', blank: 0 },
+];
+
+// Where the painting and what is under it lie, between the heading and the foot of the screen.
+const lies = (page, { part, blank }) =>
+  page.evaluate(
+    ({ part, blank }) => {
+      const gift = document.querySelector(part).getBoundingClientRect();
+      const under = [...document.querySelectorAll('.hint, .motion, #motion, .countdown')].filter((element) => element.getClientRects().length);
+      const top = gift.top + gift.height * blank;
+      const bottom = Math.max(gift.bottom, ...under.map((element) => element.getBoundingClientRect().bottom));
+      const head = document.querySelector('.recipient h1').getBoundingClientRect().bottom;
+      return { gift: gift.top + scrollY, above: top - head, below: innerHeight - bottom, top, bottom, height: innerHeight };
+    },
+    { part, blank },
+  );
+
+const openAt = async (page, { gift, data }) => {
+  await page.goto('about:blank');
+  await page.goto(`./${hashFor(data, gift)}`);
+  await lettered(page);
+};
+
+for (const [width, height] of [[320, 568], [390, 844]]) {
+  test(`at ${width} x ${height} every shut gift sits in the middle of the room under its heading`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    for (const each of placed) {
+      await openAt(page, each);
+      const { above, below } = await lies(page, each);
+      expect(above, each.gift).toBeGreaterThanOrEqual(0);
+      expect(below, each.gift).toBeGreaterThanOrEqual(0);
+      // Centred, unless the gift fills so much of the screen that there is nothing left to share.
+      if (above > 20) expect(Math.abs(above - below), each.gift).toBeLessThan(12);
+      expect(await noOverflow(page)).toBe(0);
+    }
+  });
+}
+
+test('a waiting gift and its whole countdown are on a small screen, and nothing moves when its time comes', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.clock.install({ time: new Date('2026-12-20T12:00:00+07:00') });
+  const o = Date.parse('2026-12-20T12:01:00+07:00') / 1000;
+  for (const each of placed) {
+    await page.clock.setSystemTime(new Date('2026-12-20T12:00:00+07:00'));
+    await openAt(page, { ...each, data: { ...each.data, o } });
+    await expect(page.locator('.countdown')).toBeVisible();
+    const waiting = await lies(page, each);
+    expect(waiting.bottom, each.gift).toBeLessThanOrEqual(waiting.height);
+    await page.clock.fastForward('02:00');
+    await expect(page.locator('.countdown')).toHaveCount(0);
+    expect(Math.abs((await lies(page, each)).gift - waiting.gift), each.gift).toBeLessThan(1);
+  }
+});
+
+test('opening leaves the space over the gift, and the cake gives it to its wish', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const space = () => page.locator('.recipient h1').evaluate((heading) => parseFloat(getComputedStyle(heading).marginBottom));
+  await openAt(page, placed[0]);
+  const shut = await space();
+  expect(shut).toBeGreaterThan(100);
+  await page.locator('.globe').click();
+  await expectOpened(page, sample.m);
+  expect(await space()).toBe(shut);
+  await openAt(page, placed[3]);
+  for (const candle of await page.locator('.hit-candle').all()) await candle.click();
+  await expect(page.locator('.wish')).toBeVisible();
+  expect(await space()).toBeLessThan(10);
+});
+
+test('a phone on its side shows each shut gift and its hint without scrolling by hand', async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  for (const each of placed) {
+    await openAt(page, each);
+    const { top, bottom, height } = await lies(page, each);
+    expect(top, each.gift).toBeGreaterThanOrEqual(0);
+    // A tall cake's stand may run a little past the foot; its candles are what is tapped.
+    expect(bottom, each.gift).toBeLessThanOrEqual(height + 1);
+    await expect(page.locator('.hint'), each.gift).toContainText(/./);
+    expect(await noOverflow(page)).toBe(0);
+  }
+});

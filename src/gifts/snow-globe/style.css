@@ -7,7 +7,7 @@
 .choice .picture img[src*='base-'] { aspect-ratio: 24 / 5; }
 
 .globe-stage {
-  --globe: min(86vw, 26rem, 54dvh);
+  --globe: min(86vw, 26rem, 54svh);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -15,7 +15,7 @@
 }
 /* A short phone keeps room under the globe for what waits there, such as a countdown. */
 @media (orientation: portrait) and (max-height: 36rem) {
-  .globe-stage:not([data-state='open']) { --globe: min(86vw, 26rem, 44dvh); }
+  .globe-stage:not([data-state='open']) { --globe: min(86vw, 26rem, 44svh); }
 }
 .for { overflow-wrap: anywhere; }
 .for #who { color: var(--accent); }
@@ -141,7 +141,7 @@
 /* Hidden page or globe out of sight: hold everything where it is. */
 [data-paused] .globe-wrap, [data-paused] .globe-wrap * { animation-play-state: paused !important; }
 
-[data-state='open'] { --globe: min(64vw, 18rem, 34dvh); }
+[data-state='open'] { --globe: min(64vw, 18rem, 34svh); }
 /* Only the opening glides. On a resting page a late viewport size must not set the stand sliding. */
 [data-state='open'] :is(.globe, .globe-wrap, .stand, .halo) { transition: width 0.8s ease, height 0.8s ease, margin 0.8s ease, opacity 0.6s; }
 
@@ -200,7 +200,7 @@
 .draw { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; }
 .draw-label { margin: 0; font-size: 0.9rem; color: var(--muted); text-align: center; }
 .pad {
-  width: min(100%, 20rem, 70dvh);
+  width: min(100%, 20rem, 70svh);
   aspect-ratio: 1;
   overflow: hidden;
   background: radial-gradient(circle, #33578f, #13234c);
@@ -238,13 +238,10 @@
 .inking :is(.keepsake, .button) { animation: ink 0.8s ease var(--after) both; }
 @keyframes ink { from { opacity: 0; top: 0.25em; } }
 
-/* A phone on its side: a smaller globe and title, so the whole globe is on screen. */
+/* A phone on its side: a smaller globe, so the whole globe is on screen. */
 @media (max-height: 30rem) {
-  .globe-stage { --globe: min(86vw, 26rem, 44dvh); }
-  .globe-stage .for { margin: 0; font-size: 1.45rem; }
-  .globe-stage .hint { margin: 0.25rem 0; }
-  [data-state='open'] { --globe: min(64vw, 18rem, 34dvh); }
-  :root[data-page='gift'] .topbar { padding-block: 0; }
+  .globe-stage { --globe: min(86vw, 26rem, 44svh); }
+  [data-state='open'] { --globe: min(64vw, 18rem, 34svh); }
 }
 
 @media (prefers-reduced-motion: reduce) {

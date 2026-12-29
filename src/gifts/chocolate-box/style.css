@@ -10,7 +10,7 @@
 
 /* The stage keeps the painting's 4 : 5 shape; everything on it is placed in percentages. It never
    gets so small that a chocolate is hard to hit: a short screen scrolls instead. */
-.box { position: relative; width: min(92vw, 25rem, max(46dvh, 18rem)); aspect-ratio: 4 / 5; container-type: inline-size; }
+.box { position: relative; width: min(92vw, 25rem, max(46svh, 18rem)); aspect-ratio: 4 / 5; container-type: inline-size; }
 @media (orientation: portrait) and (max-height: 36rem) {
   .box-stage h1 { font-size: 1.5rem; }
 }
@@ -60,7 +60,7 @@
 .slip .button { flex: none; font-family: system-ui, sans-serif; color: #fff; background: var(--action); border-color: var(--action); }
 .slip :focus-visible { outline-color: #2b2118; }
 
-[data-state='open'] .box { width: min(52vw, 14rem, 26dvh); transition: width 0.8s ease; }
+[data-state='open'] .box { width: min(52vw, 14rem, 26svh); transition: width 0.8s ease; }
 [data-state='open'] .slip { max-height: none; margin-top: 0.75rem; padding-block: 1.5rem; }
 
 @keyframes fade { from { opacity: 0; } }

@@ -10,7 +10,7 @@
 
 /* The stage keeps the shape of what was painted on it; everything is placed in percentages. It never
    gets so small that a candle is hard to hit: a short screen scrolls instead. */
-.cake { position: relative; flex: none; width: min(100%, 25rem, max(18rem, 56dvh * var(--ratio))); isolation: isolate; }
+.cake { position: relative; flex: none; width: min(100%, 25rem, max(18rem, 56svh * var(--ratio))); isolation: isolate; }
 .cake::before {
   content: '';
   position: absolute;
@@ -108,7 +108,7 @@
 @keyframes wish-stars { from { opacity: 0; transform: translateY(1.5rem) scale(0.9); } }
 @keyframes wish-fade { from { opacity: 0; } }
 
-[data-state='open'] .cake { width: min(72%, 17rem, max(12rem, 34dvh * var(--ratio))); }
+[data-state='open'] .cake { width: min(72%, 17rem, max(12rem, 34svh * var(--ratio))); }
 
 @media (orientation: portrait) and (max-height: 36rem) {
   .cake-stage h1 { font-size: 1.5rem; }

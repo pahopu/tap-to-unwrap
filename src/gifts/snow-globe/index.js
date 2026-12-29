@@ -42,7 +42,7 @@ function mount(container, { s, b, k, n, m, strokes }, { sendBackUrl, onSendBack,
     html(`
       <div class="globe-stage" data-state="closed">
         <h1 class="for"><span data-i18n="snow-globe.for"></span> <bdi id="who"></bdi></h1>
-        <div class="globe-wrap">
+        <div class="globe-wrap" data-gift="0">
           <span class="halo" aria-hidden="true"></span>
           <button type="button" class="globe" data-i18n-attr="aria-label:snow-globe.globeLabel">
             <span class="scene"><img src="${art(s)}" alt="" draggable="false" /></span>

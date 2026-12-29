@@ -11,9 +11,9 @@
 .envelope-stage h1 .who { color: var(--accent); }
 
 /* The stage keeps the painting's 4 : 5 shape; everything on it is placed in percentages. */
-.envelope { position: relative; width: min(92vw, 25rem, 46dvh); aspect-ratio: 4 / 5; container-type: inline-size; }
+.envelope { position: relative; width: min(92vw, 25rem, 46svh); aspect-ratio: 4 / 5; container-type: inline-size; }
 @media (orientation: portrait) and (max-height: 36rem) {
-  .envelope-stage:not([data-state='open']) .envelope { width: min(92vw, 25rem, 42dvh); }
+  .envelope-stage:not([data-state='open']) .envelope { width: min(92vw, 25rem, 42svh); }
   .envelope-stage h1 { font-size: 1.5rem; }
 }
 .picture-stack, .picture-stack > * { position: absolute; }
@@ -62,7 +62,7 @@ html[data-theme^='envelope-'][data-falling]:root { --muted: #fdf8f8; }
 
 .envelope-stage .hint { min-height: 1.5em; margin: 0.75rem 0; color: var(--muted); }
 
-[data-state='open'] .envelope { width: min(52vw, 14rem, 26dvh); transition: width 0.8s ease; }
+[data-state='open'] .envelope { width: min(52vw, 14rem, 26svh); transition: width 0.8s ease; }
 [data-state='open'] .letter { opacity: 0; transition: opacity 0.5s; }
 
 .note {

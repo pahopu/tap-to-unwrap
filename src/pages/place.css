@@ -1,0 +1,32 @@
+/* The heading and hint are spaced the same for every gift. `--drop` is set by place.js. */
+.recipient [data-state] h1 { margin-bottom: calc(0.5rem + var(--drop, 0px)); }
+.recipient [data-state] .hint { margin: 0.75rem 0; }
+/* The cake writes its wish above itself, so it gives the space back, and glides there from where it
+   stood. The other gifts stay where they are and their words come under them. */
+.recipient .cake-stage[data-state='open'] { --drop: 0px; }
+.small-screen { position: fixed; top: 0; left: 0; width: 0; height: 100vh; height: 100svh; visibility: hidden; pointer-events: none; }
+
+/* A short upright phone closes up too, so that a gift and its whole wait fit on the screen. */
+@media (orientation: portrait) and (max-height: 36rem) {
+  :root[data-page='gift'] .topbar { padding-block: 0; }
+  .recipient [data-state] h1 { margin: 0 0 var(--drop, 0px); }
+  .recipient .countdown { gap: 0.2rem; margin-top: 0; }
+}
+
+/* A phone on its side has no height to spare: the header closes up, and the hint stands beside the
+   gift, level with its foot, as the countdown does. */
+@media (orientation: landscape) and (max-height: 32rem) {
+  :root[data-page='gift'] .topbar { padding-block: 0; }
+  .recipient [data-state] h1 { margin: 0 0 var(--drop, 0px); font-size: 1.45rem; }
+  .recipient [data-state] .hint {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    width: min(12rem, calc(50vw - 10rem));
+    height: 0;
+    min-height: 0;
+    margin: 0;
+    transform: translateX(calc(50% + 9.5rem));
+    text-wrap: balance;
+  }
+}

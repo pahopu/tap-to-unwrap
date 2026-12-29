@@ -13,6 +13,8 @@ const art = (name) => files[`./art/${name}.webp`];
 
 // The boxes a sender can choose, the default first. A sent link names its box, so only ever add.
 const boxes = Object.keys(BOXES);
+// How much of the stage above each shut box is blank: the room its lid opens into.
+const blank = { blossom: 0.27, midnight: 0.32, sunny: 0.26 };
 const limits = { name: 40, message: 300 };
 // How far the finger travels, in stage units, to untie the ribbon and to lift the lid.
 const PULL = 260;
@@ -60,7 +62,7 @@ function mount(container, { b, n, m }, { sendBackUrl, onSendBack, locked = false
     html(`
       <div class="box-stage" data-state="closed" data-box="${b}">
         <h1><span data-i18n="chocolate-box.for"></span> <bdi class="who"></bdi></h1>
-        <div class="box">
+        <div class="box" data-gift="${blank[b]}">
           <div class="picture-stack">
             ${whole('lining')}${whole('tray')}
             ${layout.spots.map(([x, y], i) => piece('crumbs', 'crumbs', x - crumbX - crumbWidth / 2, y - crumbY - crumbHeight / 2).replace('data-piece="crumbs"', `data-piece="crumbs-${i}"`)).join('')}
