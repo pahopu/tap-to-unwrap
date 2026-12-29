@@ -42,8 +42,9 @@ const pictures = await page.evaluate(async () => {
 
   const files = {};
   // One envelope: its layers, a loose petal and the small picture on the create page. The red one's
-  // files have bare names; every other style's start with its own.
-  function envelope(prefix, { base, back, pocket, flap, lining, petal }, seals) {
+  // files have bare names; every other style's start with its own. The small picture wears `thumbSeal`
+  // where one is given, a plainer painting of the seal.
+  function envelope(prefix, { base, back, pocket, flap, lining, petal }, seals, thumbSeal) {
     const layers = {
       base: [base, BOXES.base],
       back: [back, BOXES.body],
@@ -63,10 +64,17 @@ const pictures = await page.evaluate(async () => {
     const thumb = document.createElement('canvas');
     thumb.width = thumb.height = 240;
     const g = thumb.getContext('2d');
-    for (const name of ['base', 'pocket', 'flap', Object.keys(seals).at(-1)]) g.drawImage(canvases[name], 0, HINGE - 90, 800, 800, 0, 0, 240, 240);
+    const top = thumbSeal ? paint(thumbSeal, ...STAGE) : canvases[Object.keys(seals).at(-1)];
+    for (const each of [canvases.base, canvases.pocket, canvases.flap, top]) g.drawImage(each, 0, HINGE - 90, 800, 800, 0, 0, 240, 240);
     files[`${prefix}thumb`] = webp(thumb, 0.8);
   }
-  envelope('', art, Object.fromEntries(Object.entries(animals).map(([name, animal]) => [`seal-${name}`, (p) => art.seal(p, animal)])));
+  const newest = Object.values(animals).at(-1);
+  envelope(
+    '',
+    art,
+    Object.fromEntries(Object.entries(animals).map(([name, animal]) => [`seal-${name}`, (p) => art.seal(p, animal)])),
+    (p) => art.seal(p, (...at) => newest(...at, { small: true })),
+  );
   for (const [name, style] of Object.entries(styles)) envelope(`${name}-`, style, { seal: sealAt(style.seal) });
   return files;
 });
