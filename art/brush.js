@@ -7,6 +7,12 @@ export const rnd = () => {
   v = (v + Math.imul(v ^ (v >>> 7), 61 | v)) ^ v;
   return ((v ^ (v >>> 14)) >>> 0) / 4294967296;
 };
+// Draws something extra without moving what comes after it: the next shapes wobble as they did before.
+export const aside = (draw) => {
+  const kept = state;
+  draw();
+  state = kept;
+};
 export const between = (a, b) => a + rnd() * (b - a);
 
 // Break straight edges into slightly wandering ones.

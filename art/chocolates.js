@@ -1,6 +1,6 @@
 // The three boxes of chocolates, painted as separate layers so the ribbon can come undone, the lid can
 // lift and each chocolate can be taken. A box lists its layers; art/build-chocolates.mjs paints them.
-import { between, bezier, oval, ribbon, rnd, seed, wobble } from './brush.js';
+import { aside, between, bezier, oval, ribbon, rnd, seed, wobble } from './brush.js';
 import { shade } from './paint.js';
 
 export const STAGE = [800, 1000];
@@ -21,10 +21,29 @@ const poly = (corners, step = 40) =>
 
 // ---------- ribbon and bow ----------
 // The painter's stroke wobbles with its width, which would scallop anything this broad.
-const broad = (p, pts, w, color) => p.fill(ribbon(wobble(pts, 2.5, false, 22), w, { taper: 0, vary: 0.025 }), color);
+const broad = (p, pts, w, color) => {
+  const outline = ribbon(wobble(pts, 2.5, false, 22), w, { taper: 0, vary: 0.025 });
+  p.fill(outline, color);
+  return outline;
+};
+// The brush on a ribbon: strokes dragged along its length, kept inside it. Colour stays; only the
+// tone varies.
+const brushed = (p, outline, color, pts, w) =>
+  aside(() =>
+    p.clip(outline, () => {
+      for (let i = 1; i < pts.length; i++) {
+        const [ax, ay] = pts[i - 1], [bx, by] = pts[i];
+        const length = Math.hypot(bx - ax, by - ay), angle = Math.atan2(by - ay, bx - ax);
+        for (let n = 0; n < (length * w) / 260; n++) {
+          const t = between(0, 1), across = between(-0.5, 0.5) * w;
+          p.dab(ax + (bx - ax) * t - Math.sin(angle) * across, ay + (by - ay) * t + Math.cos(angle) * across, between(24, 62), between(7, 14), angle + between(-0.12, 0.12), shade(color, between(-0.2, 0.24)), 0.6);
+        }
+      }
+    }),
+  );
 function band(p, pts, w, color, edge) {
   broad(p, pts.map(([x, y]) => [x + 5, y + 8]), w, 'rgba(30,5,15,0.3)');
-  broad(p, pts, w, color);
+  brushed(p, broad(p, pts, w, color), color, pts, w);
   for (const d of [-0.33, 0.33]) {
     const beside = pts.map(([x, y], i) => {
       const [ax, ay] = pts[Math.max(0, i - 1)], [bx, by] = pts[Math.min(pts.length - 1, i + 1)];
@@ -47,14 +66,16 @@ function bowPieces(x, y, s, color, { edge = shade(color, 0.35), tail = 1, seed: 
     const t = curve([d * 6, 6], [d * 40, 50], [d * 30, 92], [d * 82, 150 * tail])
       .concat([[d * 90, 118 * tail], [d * 122, 138 * tail]])
       .concat(curve([d * 122, 138 * tail], [d * 74, 82], [d * 78, 34], [d * 26, -4]));
-    shape(p, at(t), shade(color, -0.08), { rough: 1.5, size: 16, angle: 1.3 });
+    const outline = shape(p, at(t), shade(color, -0.08), { rough: 1.5, size: 16, angle: 1.3 });
+    brushed(p, outline, shade(color, -0.08), at(curve([d * 6, 6], [d * 40, 50], [d * 50, 92], [d * 100, 134 * tail])), 40 * s);
     line(p, at(curve([d * 22, 14], [d * 56, 50], [d * 52, 84], [d * 92, 118 * tail])), 5 * s, edge);
   };
   const loopOf = (d) => (p) => {
     seed(from + d + 4);
     const loop = curve([d * 8, -6], [d * 56, -96], [d * 164, -92], [d * 158, -24]).concat(curve([d * 158, -24], [d * 154, 40], [d * 70, 40], [d * 8, 10]).slice(1, -1));
     soft(p, x + d * 92 * s, y + 6 * s, 66 * s, 34 * s, 0.22);
-    shape(p, at(loop), color, { rough: 1.5, size: 20, angle: 0.4 * d });
+    const outline = shape(p, at(loop), color, { rough: 1.5, size: 20, angle: 0.4 * d });
+    brushed(p, outline, color, at(curve([d * 14, -4], [d * 70, -78], [d * 148, -74], [d * 142, -20]).concat(curve([d * 142, -20], [d * 132, 24], [d * 70, 24], [d * 14, 4]).slice(1))), 44 * s);
     shape(p, at(curve([d * 38, -12], [d * 66, -58], [d * 128, -60], [d * 126, -24]).concat(curve([d * 126, -24], [d * 112, -6], [d * 70, -2], [d * 38, -12]).slice(1, -1))), shade(color, -0.34), { rough: 1, size: 12, light: false });
     line(p, at(curve([d * 34, -44], [d * 80, -84], [d * 140, -76], [d * 144, -36])), 7 * s, edge);
   };
