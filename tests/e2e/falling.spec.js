@@ -96,7 +96,10 @@ for (const [name, link, kind, open] of [
 }
 
 test('only a gift has something falling, and it goes when the gift does', async ({ page }) => {
+  await frames(page, 17, 17);
   await page.goto('./');
+  await expect(page.locator('#form')).toBeVisible();
+  await timeToArrive(page);
   await expect(falling(page)).toHaveCount(0);
   await page.goto(globeLink());
   await arrived(page);
@@ -169,18 +172,6 @@ for (const [name, id, data, open] of [
   });
 }
 
-test.describe('with Reduce motion', () => {
-  test.use({ contextOptions: { reducedMotion: 'reduce' } });
-
-  test('nothing falls', async ({ page }) => {
-    for (const link of [globeLink(), envelopeLink]) {
-      await page.goto(link);
-      await expect(page.locator('h1')).toBeVisible();
-      await expect(falling(page)).toHaveCount(0);
-    }
-  });
-});
-
 // Frames that take `without` ms, or `within` ms while something is falling: a device under test.
 const frames = (page, without, within) =>
   page.addInitScript(
@@ -194,6 +185,39 @@ const frames = (page, without, within) =>
     },
     [without, within],
   );
+// The falling joins only after the page has timed some frames, 30 at the most, so finding none means
+// something only once more than that have passed. Call this with the page drawn, so that the site's
+// count is already under way. On the faked frames they take next to no time, however slow the machine.
+const timeToArrive = (page) =>
+  page.evaluate(
+    () =>
+      new Promise((resolve) => {
+        let left = 40;
+        const step = () => (left-- ? requestAnimationFrame(step) : resolve());
+        step();
+      }),
+  );
+
+test.describe('with Reduce motion', () => {
+  test.use({ contextOptions: { reducedMotion: 'reduce' } });
+
+  test('nothing falls', async ({ page }) => {
+    await frames(page, 17, 17);
+    for (const [link, gift] of [[globeLink(), '.globe-stage'], [envelopeLink, '.envelope-stage']]) {
+      await page.goto(link);
+      await expect(page.locator(gift)).toBeVisible();
+      await timeToArrive(page);
+      await expect(falling(page)).toHaveCount(0);
+    }
+    // The wait is long enough: without Reduce motion the falling has come by the end of it.
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.reload();
+    await expect(page.locator('.envelope-stage')).toBeVisible();
+    await timeToArrive(page);
+    expect(await falling(page).count()).toBe(1);
+  });
+});
+
 // Where it is turned away, the falling is there for only a few frames: too brief to catch by looking.
 const noteTheFalling = (page) =>
   page.addInitScript(() =>
