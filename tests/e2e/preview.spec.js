@@ -11,6 +11,7 @@ const PAGES = [
   { gift: 'lucky-envelope', path: 'envelope', style: 'lotus', words: [/lì xì/i, /envelope/i] },
   { gift: 'chocolate-box', path: 'chocolates', style: 'midnight', words: [/sô-cô-la/i, /chocolates/i] },
   { gift: 'birthday-cake', path: 'cake', style: 'midnight', words: [/bánh sinh nhật/i, /birthday cake/i] },
+  { gift: 'flowers', path: 'flowers', style: 'lily', words: [/hoa/i, /flowers/i] },
 ];
 // The plain address first: a gift of no particular kind.
 const ADDRESSES = [{ path: '', words: [/quà/i, /gift/i] }, ...PAGES.map((page) => ({ ...page, path: `${page.path}/` }))];
@@ -93,7 +94,7 @@ test('a new link is at its gift’s own address, whatever the style or the time'
 
 test('a gift opens at any address, and its contents say which gift', once, async ({ page }) => {
   // The plain address is where every link sent before now points.
-  for (const address of ['', 'index.html', 'globe/', 'cake/', 'cake', 'envelope/index.html', 'chocolates/?fbclid=abc']) {
+  for (const address of ['', 'index.html', 'globe/', 'cake/', 'cake', 'envelope/index.html', 'chocolates/?fbclid=abc', 'flowers/']) {
     await page.goto('about:blank');
     await page.goto(`./${address}${hashFor(sample)}`);
     await expect(stage(page), address).toBeVisible();

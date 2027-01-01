@@ -146,23 +146,37 @@ export function createPage(app, sendingBack) {
     if (flake) flake.innerHTML = gift.picture('keepsake', 'flake', { n: name.value });
   };
 
+  // What is chosen in one row. A choice with `most` takes several: their names in order, joined by dots.
+  const ticked = (field) => [...form.querySelectorAll(`input[name=${field}]:checked`)].map(({ value }) => value);
+  const valueOf = ({ name: field, most }) => (most ? ticked(field).join('.') : form.elements[field]?.value);
+
   // What the sender picked themselves for each gift, kept while they try another.
   let picked = {};
-  const record = ({ name: field, value }) => {
-    if (gift.choices.some((choice) => choice.name === field)) picked[gift.id] = { ...picked[gift.id], [field]: value };
+  const record = ({ name: field }) => {
+    const choice = gift.choices.find((each) => each.name === field);
+    if (choice) picked[gift.id] = { ...picked[gift.id], [field]: valueOf(choice) };
   };
+  // At least one and at most `most`: a tick that would break that is taken back, and the row says why.
+  function keepWithin(target) {
+    const { name: field, most } = gift.choices.find((choice) => choice.name === target.name);
+    const count = ticked(field).length;
+    const broken = count > most ? 'most' : count < 1 ? 'least' : null;
+    if (broken) target.checked = !target.checked;
+    setText(form.querySelector(`[data-note=${field}]`), `${gift.id}.${field}.${broken ?? 'note'}`);
+    return !broken;
+  }
 
   // Some of a gift's words and choices follow other choices; these are either fixed or worked out.
   const of = (value, data) => (typeof value === 'function' ? value(data) : value);
   // The choices as they stand, by the names a link gives them.
   const chosen = () =>
-    Object.fromEntries(gift.choices.flatMap(({ key, name: field }) => (form.elements[field]?.value ? [[key, form.elements[field].value]] : [])));
+    Object.fromEntries(gift.choices.flatMap((choice) => (valueOf(choice) ? [[choice.key, valueOf(choice)]] : [])));
 
   // Fills one row of choices and marks the right one: the sender's own pick while it is offered.
-  function fillChoice(group, { name: field, strings, values, fallback, suggest, columns, words }) {
+  function fillChoice(group, { name: field, strings, values, fallback, suggest, columns, words, most }) {
     const data = chosen();
     const offered = of(values, data);
-    const holder = group.lastElementChild;
+    const holder = group.querySelector('.choices');
     if (holder.dataset.values !== String(offered)) {
       holder.dataset.values = String(offered);
       holder.style.setProperty('--columns', columns ?? offered.length);
@@ -170,7 +184,7 @@ export function createPage(app, sendingBack) {
         ...offered.map((value) =>
           html(`
             <label class="choice">
-              <input type="radio" name="${field}" value="${value}" />
+              <input type="${most ? 'checkbox' : 'radio'}" name="${field}" value="${value}" />
               ${words ? '' : `<span class="picture" aria-hidden="true">${gift.picture(field, value)}</span>`}
               <span data-i18n="${strings ?? `${gift.id}.${field}`}.${value}"></span>
             </label>
@@ -180,6 +194,12 @@ export function createPage(app, sendingBack) {
       translate(holder);
     }
     const saved = picked[gift.id]?.[field];
+    if (most) {
+      const kept = offered.filter((value) => String(saved).split('.').includes(value)).slice(0, most);
+      const marked = kept.length ? kept : of(fallback, data).split('.');
+      for (const input of holder.querySelectorAll('input')) input.checked = marked.includes(input.value);
+      return;
+    }
     form.elements[field].value = offered.includes(saved) ? saved : (suggest?.(data) ?? of(fallback, data) ?? offered[0]);
   }
 
@@ -193,6 +213,7 @@ export function createPage(app, sendingBack) {
         <fieldset class="pick">
           <legend data-i18n="${choice.label}"></legend>
           <div class="choices${choice.words ? ' words' : ''}" data-choice="${choice.name}"></div>
+          ${choice.most ? `<p class="pick-note" role="status" data-note="${choice.name}" data-i18n="${gift.id}.${choice.name}.note"></p>` : ''}
         </fieldset>
       `).firstElementChild;
       // Choices about what comes after the message sit after it in the form too.
@@ -259,17 +280,18 @@ export function createPage(app, sendingBack) {
   // Defaults are left out, so the link stays short and matches links made before the choice existed.
   const draft = () => {
     const data = { ...gift.stamp?.(chosen()) };
-    for (const { key, name: field, fallback } of gift.choices) {
-      const value = form.elements[field].value;
-      if (value !== of(fallback, chosen())) data[key] = value;
+    for (const choice of gift.choices) {
+      const value = valueOf(choice);
+      if (value !== of(choice.fallback, chosen())) data[choice.key] = value;
     }
     const at = opening();
     return { ...data, n: clean(name.value), m: clean(message.value), ...(at && { o: at }) };
   };
-  // The chosen gift in the style it has now: the first choice's picture, unless that is a keepsake's.
+  // The chosen gift in the style it has now: the first choice's picture, unless that is a keepsake's or
+  // only one of several things in the gift.
   const look = () => {
     const [first] = gift.choices;
-    return first.after ? gift.icon() : gift.picture(first.name, form.elements[first.name].value);
+    return first.after || first.most ? gift.icon() : gift.picture(first.name, valueOf(first));
   };
   function paint() {
     setTheme(gift.theme(draft()));
@@ -426,6 +448,7 @@ export function createPage(app, sendingBack) {
   }
   form.addEventListener('input', ({ target }) => {
     // Only a choice changes what is on the form; typing never needs anything measured.
+    if (target.type === 'checkbox' && !keepWithin(target)) return;
     if (target.type !== 'radio') return onInput(target);
     glide([$('lead'), $('choices'), $('extras'), $('timed')], () => onInput(target));
   });
@@ -569,7 +592,7 @@ export function createPage(app, sendingBack) {
   const onFocus = ({ target }) => {
     if (!tabbing || bar.contains(target)) return;
     requestAnimationFrame(() => {
-      const box = (target.type === 'radio' ? target.closest('label') : target).getBoundingClientRect();
+      const box = (target.closest('.choice, .when') ?? target).getBoundingClientRect();
       const top = topbar.getBoundingClientRect().bottom + 8;
       const floating = getComputedStyle(bar).position === 'sticky';
       const bottom = (floating ? bar.getBoundingClientRect().top : window.innerHeight) - 8;

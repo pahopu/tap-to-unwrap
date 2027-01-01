@@ -1,5 +1,5 @@
 // The pictures a chat app shows beside a link, gifts still shut: one of each gift for its own
-// address and one of all four for the plain one. Chats often cut a picture to its middle square and
+// address and one of all of them for the plain one. Chats often cut a picture to its middle square and
 // draw it very small, so everything that matters stands close together there, and a gift on its own
 // fills it. A gift is shown in its default style, never in the one the sender chose.
 import { base as stand, finishes, BASE_SIZE } from './base.js';
@@ -11,6 +11,7 @@ import * as envelope from './envelope.js';
 import { STAGE } from './envelope-layout.js';
 import { createPainter, shade } from './paint.js';
 import { goat } from './seals/goat.js';
+import { wrapped } from './wrapped.js';
 
 export const SIZE = [1200, 630];
 const GOLD = '#e9b552', CORAL = '#ff7a59', PAPER = '#2f8f86';
@@ -105,6 +106,10 @@ const gifts = {
     for (const c of cakes[0].candles) p.glow(x + (c.x - 400) * size, y - (985 - c.y + wickOf(c.h) + 40) * size, 110 * size, '255,190,100', 0.55);
     place(p, [cake()], [800, 1000], [400, 956], [x, y], size);
   },
+  // The bouquet in its paper. It brings its own shadow.
+  flowers(p, x, y, size) {
+    place(p, [wrapped()], [800, 980], [402, 940], [x, y], size);
+  },
 };
 
 // Draws layers of a stage so that the point (atX, atY) of it lands on (x, y).
@@ -132,9 +137,10 @@ const ALONE = {
   envelope: [615, 602, 0.82],
   chocolates: [600, 596, 0.74],
   cake: [600, 604, 0.76],
+  flowers: [600, 606, 0.7],
 };
 
-// `which` is a gift's path, or nothing for all four together: two at the back, two in front.
+// `which` is a gift's path, or nothing for all together: three at the back, two in front.
 export function preview(canvas, which) {
   let p;
   if (which) {
@@ -142,10 +148,11 @@ export function preview(canvas, which) {
     gifts[which](p, ...ALONE[which]);
   } else {
     p = scene(canvas, [[440, 470, 270], [760, 470, 270], [470, 190, 230], [735, 190, 230]], 330);
-    gifts.globe(p, 468, 350, 0.7);
-    gifts.cake(p, 738, 372, 0.4);
-    gifts.envelope(p, 447, 604, 0.44);
-    gifts.chocolates(p, 752, 606, 0.38);
+    gifts.globe(p, 412, 350, 0.66);
+    gifts.cake(p, 790, 366, 0.37);
+    gifts.flowers(p, 600, 372, 0.42);
+    gifts.envelope(p, 462, 604, 0.43);
+    gifts.chocolates(p, 738, 606, 0.37);
   }
   p.finish({ grain: 6 });
 }

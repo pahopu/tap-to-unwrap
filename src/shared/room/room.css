@@ -83,7 +83,7 @@
 .framed { background: #fbf1da padding-box; border: 0.75rem solid transparent; border-image: var(--frame) 36 fill / 1.5rem stretch; }
 
 /* Buttons on paper: quiet ones in a darker cream, and the main one in the gift's own ink. */
-:is(.card, .note, .slip, .wish) .button { --fill: #ead9b4; color: #2b2118; }
-:is(.card, .note, .slip, .wish) :is(.send-back, .button.primary) { --fill: var(--action); color: #fff; }
+:is(.card, .note, .slip, .wish, .laid-sheet) .button { --fill: #ead9b4; color: #2b2118; }
+:is(.card, .note, .slip, .wish, .laid-sheet) :is(.send-back, .button.primary) { --fill: var(--action); color: #fff; }
 /* A wish written on the wall itself has no paper under its button. */
 .wish[data-wish='stars'] .send-back { --fill: var(--accent); color: #2a1a00; }

@@ -34,6 +34,8 @@
 .wrapping[data-shape='box'] .bow { top: 34%; }
 .wrapping[data-shape='cake'] .parcel { width: 70%; aspect-ratio: 1; border-radius: 6cqw; }
 .wrapping[data-shape='cake'] .bow { top: 34%; }
+.wrapping[data-shape='bouquet'] .parcel { width: 62%; aspect-ratio: 3 / 4; border-radius: 6cqw 6cqw 30% 30%; }
+.wrapping[data-shape='bouquet'] .bow { top: 40%; }
 
 /* A present under the message already sits on its own round sky, which is placeholder enough. */
 #keepsake { position: relative; }

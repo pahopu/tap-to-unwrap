@@ -9,6 +9,7 @@ const styles = [
   ...[{ z: 'goat' }, { e: 'lotus' }, { e: 'mai' }, { e: 'blush' }].map((data) => ['lucky-envelope', data]),
   ...[{}, { b: 'midnight' }, { b: 'sunny' }].map((data) => ['chocolate-box', data]),
   ...[{}, { c: 'midnight' }, { c: 'cupcakes' }].map((data) => ['birthday-cake', data]),
+  ['flowers', {}],
 ];
 const link = (id, data) => `./${hashFor({ n: sample.n, m: sample.m, ...data }, id)}`;
 const named = (id, data) => `${id} ${Object.values(data)[0] ?? 'as it comes'}`;
@@ -42,7 +43,9 @@ for (const id of Object.keys(GIFT_PAGES)) {
       rooms.set(room.join(), await theme(page));
       expect((await lowContrast(page)).failures).toEqual([]);
     }
-    expect(rooms.size).toBe(await first.locator('.choice').count());
+    // Where several things go in one gift, they all stand in its one room.
+    const several = await first.locator('input[type=checkbox]').count();
+    expect(rooms.size).toBe(several ? 1 : await first.locator('.choice').count());
   });
 }
 
@@ -165,7 +168,7 @@ test('whatever a link says, and whatever a chat app adds to it, its room is know
       const all = { ...data, ...each };
       for (const good of [`${hashFor(all, id)}/${drawing}`, encodeLink(id, all), encodeLink(id, all, drawing)]) {
         const added = [...tails.map((tail) => good + tail), `${good.slice(0, 30)}%20${good.slice(30)}`, `${good.slice(0, 30)}%0A${good.slice(30)}`, good.replaceAll('/', '%2F')];
-        for (const hash of added) expect(room(hash), hash).toBe(GIFT_PAGES[id].theme(data));
+        for (const hash of added) expect(room(hash), hash).toBe(GIFT_PAGES[id].theme(all));
       }
     }
   }

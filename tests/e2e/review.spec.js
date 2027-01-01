@@ -24,7 +24,7 @@ test('what was typed survives a reload and leaving the page, and can be cleared'
   await fillForm(page, { n: 'Bé Na', m: 'Chưa viết xong' });
   // The keepsakes glide to their place after the gift changes; a forced click does not wait for that.
   await settled(page);
-  await page.locator('input[value=flowers]').check({ force: true });
+  await page.locator('input[name=keepsake][value=flowers]').check({ force: true });
   await page.locator('#timed summary').click();
   await page.locator('input[value=custom]').check();
   await page.locator('#at').fill('2030-01-02T03:04');
@@ -34,7 +34,7 @@ test('what was typed survives a reload and leaving the page, and can be cleared'
     await expect(page.locator('input[value=lucky-envelope]')).toBeChecked();
     await expect(page.locator('#name')).toHaveValue('Bé Na');
     await expect(page.locator('#message')).toHaveValue('Chưa viết xong');
-    await expect(page.locator('input[value=flowers]')).toBeChecked();
+    await expect(page.locator('input[name=keepsake][value=flowers]')).toBeChecked();
     await expect(page.locator('#at')).toBeVisible();
     await expect(page.locator('#at')).toHaveValue('2030-01-02T03:04');
   }
@@ -129,11 +129,11 @@ test('the logo inside the preview goes back to the form instead of loading one i
 // Twice the usual text size, as some people set their phone.
 const enlarge = (page) => page.addStyleTag({ content: ':root { font-size: 200%; }' });
 
-for (const gift of ['snow-globe', 'lucky-envelope', 'chocolate-box', 'birthday-cake']) {
+for (const gift of ['snow-globe', 'lucky-envelope', 'chocolate-box', 'birthday-cake', 'flowers']) {
   test(`the ${gift} form holds together with very large text`, async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });
     await page.goto(CREATE);
-    await page.locator(`input[value=${gift}]`).check({ force: true });
+    await page.locator(`input[name=gift][value=${gift}]`).check({ force: true });
     await enlarge(page);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
     // No label spills out of its tile into its neighbour.
@@ -203,7 +203,7 @@ const offCentre = (page, selector) =>
 test('every picture on the create page sits in the middle of its circle', async ({ page }) => {
   await page.goto(CREATE);
   for (const gift of ['snow-globe', 'lucky-envelope']) {
-    await page.locator(`input[value=${gift}]`).check({ force: true });
+    await page.locator(`input[name=gift][value=${gift}]`).check({ force: true });
     await pictures(page);
     const distances = await offCentre(page, '.choice input[name=keepsake] + .picture');
     expect(distances.length).toBeGreaterThan(2);

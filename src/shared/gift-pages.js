@@ -35,4 +35,12 @@ export const GIFT_PAGES = {
     alt: 'Bánh sinh nhật nến còn cháy. A birthday cake, its candles still lit.',
     theme: ({ c = 'strawberry' }) => `cake-${c}`,
   },
+  // All the ways of giving flowers share this page, so it names no wrapping.
+  flowers: {
+    path: 'flowers',
+    title: 'Có hoa đang đợi bạn · Flowers are waiting',
+    description: 'Chạm để nhận hoa nhé. Tap to open your flowers.',
+    alt: 'Hoa còn gói kín. Flowers, still wrapped.',
+    theme: ({ w = 'paper' }) => `flowers-${w}`,
+  },
 };

@@ -1,9 +1,9 @@
 /* The heading and hint are spaced the same for every gift. `--drop` is set by place.js. */
 .recipient [data-state] h1 { margin-bottom: calc(0.5rem + var(--drop, 0px)); }
 .recipient [data-state] .hint { margin: 0.75rem 0; }
-/* The cake writes its wish above itself, so it gives the space back, and glides there from where it
-   stood. The other gifts stay where they are and their words come under them. */
-.recipient .cake-stage[data-state='open'] { --drop: 0px; }
+/* The cake writes its wish above itself, and the flowers' paper opens out over the page, so they give
+   the space back, and glide there from where they stood. The other gifts stay where they are and their words come under them. */
+.recipient :is(.cake-stage, .flower-stage)[data-state='open'] { --drop: 0px; }
 .small-screen { position: fixed; top: 0; left: 0; width: 0; height: 100vh; height: 100svh; visibility: hidden; pointer-events: none; }
 
 /* A short upright phone closes up too, so that a gift and its whole wait fit on the screen. */

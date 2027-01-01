@@ -6,7 +6,7 @@ const noOverflow = (page) =>
 
 async function smallTargets(page) {
   return page.evaluate(() =>
-    [...document.querySelectorAll('button, .button, .brand, .choice, summary, input:not([type=radio]), textarea')]
+    [...document.querySelectorAll('button, .button, .brand, .choice, summary, input:not([type=radio], [type=checkbox]), textarea')]
       .filter((element) => element.offsetParent)
       .map((element) => ({ name: element.id || element.className, height: element.getBoundingClientRect().height }))
       .filter(({ height }) => height < 44),
@@ -137,6 +137,7 @@ const placed = [
   { gift: 'lucky-envelope', data: { z: 'goat', n: sample.n, m: sample.m }, part: '.envelope', blank: 0.24 },
   { gift: 'chocolate-box', data: { n: sample.n, m: sample.m }, part: '.box', blank: 0.27 },
   { gift: 'birthday-cake', data: { n: sample.n, m: sample.m }, part: '.cake', blank: 0 },
+  { gift: 'flowers', data: { n: sample.n, m: sample.m }, part: '.bouquet', blank: 0.12 },
 ];
 
 // Where the painting and what is under it lie, between the heading and the foot of the screen.
@@ -202,7 +203,7 @@ test('a waiting gift and its whole countdown are on a small screen, and nothing 
   }
 });
 
-test('opening leaves the space over the gift, and the cake gives it to its wish', async ({ page }) => {
+test('opening leaves the space over the gift, and the cake and the flowers give it to their words', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const space = () => page.locator('.recipient h1').evaluate((heading) => parseFloat(getComputedStyle(heading).marginBottom));
   await openAt(page, placed[0]);
@@ -214,6 +215,11 @@ test('opening leaves the space over the gift, and the cake gives it to its wish'
   await openAt(page, placed[3]);
   for (const candle of await page.locator('.hit-candle').all()) await candle.click();
   await expect(page.locator('.wish')).toBeVisible();
+  expect(await space()).toBeLessThan(10);
+  await openAt(page, placed[4]);
+  await page.locator('.hit-left').click();
+  await page.locator('.hit-right').click();
+  await expect(page.locator('.laid-sheet')).toBeVisible();
   expect(await space()).toBeLessThan(10);
 });
 

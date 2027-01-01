@@ -204,7 +204,7 @@ export const lowContrast = async (page, { flake, midway = false } = {}) => {
       const style = getComputedStyle(element);
       const text = [...element.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).join('');
       if (text) check(element, style.color, text.slice(0, 30));
-      if (element.matches('input:not([type=radio]), textarea')) {
+      if (element.matches('input:not([type=radio], [type=checkbox]), textarea')) {
         if (element.value) check(element, style.color, `value of ${element.id}`);
         else {
           const hint = getComputedStyle(element, '::placeholder');

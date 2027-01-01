@@ -35,6 +35,14 @@ const gifts = [
     fragile: /strawberry-cake-[\w-]{8}\.webp/,
     stage: '.cake-stage',
   },
+  {
+    id: 'flowers',
+    data: { n: sample.n, m: message },
+    holder: '.bouquet',
+    art: ['.picture-stack'],
+    fragile: /rose-[\w-]{8}\.webp/,
+    stage: '.flower-stage',
+  },
 ];
 const address = ({ id, data }, extra) => `./${hashFor({ ...data, ...extra }, id)}`;
 

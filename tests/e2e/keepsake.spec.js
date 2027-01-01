@@ -5,7 +5,7 @@ import { PNG } from 'pngjs';
 import { CREATE, carried, doodle, draw, expectOpened, fillForm, hashFor, keepsakes, moving, once, paths, pictures, readNow, sample, scrollStill, sentData, settled } from './helpers.js';
 
 const fileName = { flake: 'snowflake.png', draw: 'drawing.png' };
-const pick = (page, kind) => page.locator(`.choice:has(input[value=${kind}])`).click();
+const pick = (page, kind) => page.locator(`.choice:has(input:not([name=gift])[value=${kind}])`).click();
 const segment = (bytes) => Buffer.from(bytes).toString('base64url');
 const open = async (page) => {
   await page.locator('.globe').click();

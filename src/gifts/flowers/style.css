@@ -1,0 +1,83 @@
+/* Each way of giving them brings its own room. In paper: terracotta, against the jade of the paper. */
+:root[data-theme='flowers-paper'] { --wall: #7c4226; --round: #8e5332; --table: #27365f; --panel: #1b2748; --night: #101a33; --line: #7f8ec2; --muted: #dbe2f7; --action: #1f6b5a; }
+:root[data-theme^='flowers-'] .falling[data-kind='petals'] b { background: #ffb3a8; opacity: 0.21; }
+
+.flower-stage { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.flower-stage :is(h1, .message) { font-family: var(--hand); font-weight: 400; }
+.flower-stage h1 { max-width: 100%; font-size: clamp(1.8rem, 8vw, 2.4rem); overflow-wrap: anywhere; }
+.flower-stage h1 .who { color: var(--accent); }
+
+/* The stage keeps the painting's shape; everything on it is placed in percentages. */
+.bouquet { position: relative; flex: none; width: min(100%, 25rem, max(15rem, 52svh * 800 / 980)); aspect-ratio: 800 / 980; }
+.bouquet .picture-stack { position: absolute; inset: 0; transform-origin: 50% 90%; }
+.bouquet .picture-stack.before { z-index: 7; pointer-events: none; }
+.bouquet .picture-stack > *, .bouquet .side img, .bunch > * { position: absolute; }
+.flower-stage img { display: block; pointer-events: none; user-select: none; -webkit-user-select: none; }
+.bouquet .side { inset: 0; pointer-events: none; }
+/* The right side is the left one in a mirror, a little further from the light. The mirror is the
+   middle of the paper, 402 of the stage's 800. */
+.bouquet .side.right { transform: scaleX(-1); transform-origin: 50.25% 50%; }
+.bouquet .side.right .paper-side { filter: brightness(0.92); }
+
+/* The bunch. `--held` is how tightly the paper still holds it, and `--held-left` and `--held-right`
+   each side of it: 1 when shut, 0 when it lies free. */
+.bunch { container-type: inline-size; aspect-ratio: 800 / 960; transform: translateY(calc(var(--held) * 11.4%)); }
+/* Nothing of it shows under the raffia while it is in the paper. */
+.bouquet .bunch { clip-path: inset(-40% -40% calc(18.5% + var(--held) * 11.4%)); }
+.bunch .stems { transform: scaleX(calc(1 - var(--held-right) * 0.64)); transform-origin: 49.3% 50%; }
+.bunch .on-left { --side: var(--held-left); }
+.bunch .on-right { --side: var(--held-right); }
+.bunch .flower { overflow: hidden; transform: translateX(calc(var(--side) * var(--drawn))) rotate(var(--turn)); }
+.bunch .flower img { position: absolute; max-width: none; }
+
+/* What the fingers and the keyboard act on: clear buttons over the painting. */
+.bouquet .hit { position: absolute; padding: 0; background: none; border: 0; border-radius: 1rem; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.bouquet .hit:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.bouquet .hit-body { left: 14%; top: 14%; width: 72%; height: 84%; z-index: 8; }
+/* A page too tall for the screen can still be scrolled by a finger that starts on the paper. */
+.bouquet :is(.hit-left, .hit-right) { left: 14%; top: 20%; width: 72%; height: 57%; z-index: 9; touch-action: pan-y; cursor: grab; }
+
+.flower-stage .hint { min-height: 1.5em; margin: 0.5rem 0; color: var(--muted); }
+
+/* The letter: the sheet the flowers came in, laid flat. Painted in nine parts, so that its turned-in
+   corners keep their shape and it takes whatever height the words need. */
+.laid-sheet {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  width: min(100%, 27rem);
+  padding: 0.5rem 0.5rem 1.25rem;
+  scroll-margin: 0.5rem;
+  color: #4a2a1c;
+  /* Behind the painting, so the words can be read even if it never arrives. */
+  background: #f8ecd2 content-box;
+  border: 18px solid transparent;
+  border-image-slice: 112 fill;
+  border-image-width: 56px;
+  border-image-repeat: stretch;
+  filter: drop-shadow(5px 8px 0 #14060c4d);
+}
+.laid-sheet:focus { outline: none; }
+.laid-sheet .sheet-art { display: none; }
+.lying { width: min(100%, 20rem, max(13rem, 46svh * 800 / 960)); }
+.lying .bunch { position: relative; width: 100%; }
+.laid-sheet .words { display: flex; flex-direction: column; align-items: center; gap: 1rem; width: 100%; padding-inline: 0.5rem; }
+.laid-sheet .message { margin: 0; max-width: 100%; font-size: 1.5rem; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; text-wrap: pretty; }
+.laid-sheet .message.short { font-size: 2rem; text-wrap: balance; }
+.laid-sheet :focus-visible { outline-color: #2b2118; }
+
+@media (orientation: portrait) and (max-height: 36rem) {
+  .flower-stage h1 { font-size: 1.5rem; }
+}
+/* A phone on its side has the width for the flowers beside the words. */
+@media (orientation: landscape) and (max-height: 32rem) and (min-width: 35rem) {
+  .laid-sheet { flex-direction: row; gap: 1.25rem; width: 100%; }
+  .lying { flex: none; align-self: flex-start; position: sticky; top: 3.5rem; width: min(42%, 62svh * 800 / 960); }
+  .laid-sheet .words { flex: 1; min-width: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .laid-sheet { animation: flowers-fade 0.5s ease; }
+  @keyframes flowers-fade { from { opacity: 0; } }
+}

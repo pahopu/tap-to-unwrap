@@ -44,14 +44,14 @@ test('each gift shows only its own choices, title and suggestions, and typed wor
   await page.screenshot({ path: `screenshots/envelope/${testInfo.project.name}-create.png`, fullPage: true });
 
   // Each gift remembers what was picked for it.
-  await choose(page, 'flowers', hasTouch);
+  await press(page.locator('.choice:has(input[name=keepsake][value=flowers])'), hasTouch);
   await choose(page, 'snow-globe', hasTouch);
   await expect(page.locator('h1')).toHaveText('Send a little snow globe');
   await expect(page.locator('input[value=hanoi]')).toBeChecked();
   await expect(page.locator('input[value=house]')).toBeChecked();
   await expect(page.locator('input[value=blossom]')).toHaveCount(0);
   await choose(page, 'lucky-envelope', hasTouch);
-  await expect(page.locator('input[value=flowers]')).toBeChecked();
+  await expect(page.locator('input[name=keepsake][value=flowers]')).toBeChecked();
 });
 
 for (const lang of ['en', 'vi']) {
