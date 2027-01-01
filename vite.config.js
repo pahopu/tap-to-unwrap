@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vite';
 import { GIFT_PAGES } from './src/shared/gift-pages.js';
+import { SYMBOLS } from './src/shared/packing.js';
 
 const BASE = '/tap-to-unwrap/';
 const SITE = `https://pahopu.github.io${BASE}`;
@@ -14,23 +15,40 @@ const preview = (file) => `${SITE}${file}?v=${sha256(readFileSync(new URL(`publi
 
 // Runs in the page before anything is painted: names the room of the gift in the link, as the app
 // will once it has arrived, so no other colours show first. A link it cannot read keeps the plain room.
-// (Only names of styles are needed, so letters beyond ASCII may come out wrong here.)
-function firstRoom(themes) {
+// It reads both formats (src/shared/link.js), dropping what chat apps add. Only names of styles are
+// needed, so letters beyond ASCII come out wrong here, and a format 2 link's checksum is left to the
+// app: a changed link names at worst another room for a moment.
+function firstRoom(themes, symbols) {
   try {
-    const [, id, data] = /^#1\/([\w-]+)\/([\w-]+)/.exec(decodeURIComponent(location.hash));
-    document.documentElement.dataset.theme = themes[id](JSON.parse(atob(data.replaceAll('-', '+').replaceAll('_', '/'))));
-  } catch {
-    // The create page, or a broken link.
-  }
+    const hash = decodeURIComponent(location.hash.replace(/%(?![\da-f]{2})/gi, '')).replace(/[\s\u200b-\u200f\u2060]/g, '');
+    const [, id, json, packed] = /^#(?:1\/([\w-]+)\/([\w-]+)|2([\w-]+))/.exec(hash);
+    const bytes = atob((json ?? packed).replaceAll('-', '+').replaceAll('_', '/'));
+    let text = id + bytes;
+    if (packed) {
+      text = '';
+      let plain = false;
+      for (const byte of bytes.slice(0, -3)) {
+        if (byte === '\xff') plain = !plain;
+        else if (byte === '\0') break;
+        else text += plain ? byte : (symbols[byte.charCodeAt() - 1] ?? '?');
+      }
+    }
+    const at = text.indexOf('{');
+    document.documentElement.dataset.theme = themes[text.slice(0, at)](JSON.parse(text.slice(at)));
+  } catch {}
 }
-const themes = Object.entries(GIFT_PAGES).map(([id, { theme }]) => `'${id}': ${theme}`);
+// No prototype, so that a link cannot name one of its functions as a gift.
+const themes = ['__proto__: null', ...Object.entries(GIFT_PAGES).map(([id, { theme }]) => `'${id}': ${theme}`)];
+// The table's pieces of JSON, then its ASCII; the letters after them are not needed.
+const ascii = SYMBOLS.indexOf(' ');
+const symbols = `[...${JSON.stringify(SYMBOLS.slice(0, ascii))}, ...${JSON.stringify(SYMBOLS.slice(ascii, SYMBOLS.indexOf('~') + 1).join(''))}]`;
 
 const frontPage = () => ({
   name: 'front-page',
   transformIndexHtml: {
     order: 'post',
     handler(html) {
-      const page = html.replace('<link rel="icon"', (link) => `<script>(${firstRoom})({ ${themes.join(', ')} });</script>\n    ${link}`);
+      const page = html.replace('<link rel="icon"', (link) => `<script>(${firstRoom})({ ${themes.join(', ')} }, ${symbols});</script>\n    ${link}`);
       // The policy lets in the scripts written in the page itself, and no others.
       const hashes = [...page.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(([, script]) => `'sha256-${sha256(script).digest('base64')}'`);
       return page

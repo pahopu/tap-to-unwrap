@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { hashFor, lowContrast, once, pictures, sample, scenes, settled } from './helpers.js';
 import { GIFT_PAGES } from '../../src/shared/gift-pages.js';
+import { encodeLink } from '../../src/shared/link.js';
 
 // Every style there is, by the gift and the link that carries it.
 const styles = [
@@ -52,16 +53,18 @@ test('every gift can be chosen on the create page', once, async ({ page }) => {
 });
 
 for (const [id, data] of styles) {
-  test(`${named(id, data)}: the room is right before the app arrives`, async ({ page }) => {
-    await page.route('**/assets/*.js', (route) => route.abort());
-    await page.goto(link(id, data));
-    const early = await theme(page);
-    expect(early).toBeTruthy();
-    await page.unroute('**/assets/*.js');
-    await page.reload();
-    await expect(page.locator('[data-gift]')).toBeVisible();
-    expect(await theme(page)).toBe(early);
-  });
+  for (const [format, address] of [['1', link(id, data)], ['2', `./${encodeLink(id, { ...data, n: sample.n, m: sample.m })}`]]) {
+    test(`${named(id, data)}: the room is right before the app arrives, from a format ${format} link`, async ({ page }) => {
+      await page.route('**/assets/*.js', (route) => route.abort());
+      await page.goto(address);
+      const early = await theme(page);
+      expect(early).toBe(GIFT_PAGES[id].theme(data));
+      await page.unroute('**/assets/*.js');
+      await page.reload();
+      await expect(page.locator('[data-gift]')).toBeVisible();
+      expect(await theme(page)).toBe(early);
+    });
+  }
 
   test(`${named(id, data)}: the shut gift stands on the table, and is the brightest thing there`, async ({ page }) => {
     await page.goto(link(id, data));
@@ -132,4 +135,54 @@ test('the create page loads no more than the small pictures and the brush marks'
   await page.goto('./#new/lucky-envelope', { waitUntil: 'networkidle' });
   expect(art.length).toBeGreaterThan(4);
   for (const [url, size] of art) expect(size, url).toBeLessThan(17 * 1024);
+});
+
+// The script in the page that names the room, run here on any link: what it names, or undefined.
+async function roomScript(request) {
+  const script = /<script>(\(function firstRoom[\s\S]*?)<\/script>/.exec(await (await request.get('./')).text())[1];
+  const run = new Function('location', 'document', script);
+  return (hash) => {
+    const dataset = {};
+    // As a browser would write it in the address.
+    run({ hash: new URL(hash, 'https://a.test/').hash }, { documentElement: { dataset } });
+    // And as `dataset` keeps it: as text.
+    return dataset.theme === undefined ? undefined : String(dataset.theme);
+  };
+}
+const words = [
+  { n: sample.n, m: sample.m },
+  { n: 'An', m: '新年快樂 🧧 {"s":"cat","e":"mai"} \\" “ữ”\n' },
+  { n: '🧧', m: 'ữ'.repeat(300), o: 1801846800 },
+  { w: 'hug', k: 'draw', n: 'Ñ', m: 'a\u0000b\ufeff' },
+];
+const drawing = Buffer.from([2, 0, 255, 255, 0, 1, 5, 5]).toString('base64url');
+
+test('whatever a link says, and whatever a chat app adds to it, its room is known first', once, async ({ request }) => {
+  const room = await roomScript(request);
+  const tails = ['', '.', ')', '”', '。', '🎁', '%20', '%', '/', '\u200b', '?fbclid=abc', '&utm_source=x'];
+  for (const [id, data] of styles) {
+    for (const each of words) {
+      const all = { ...data, ...each };
+      for (const good of [`${hashFor(all, id)}/${drawing}`, encodeLink(id, all), encodeLink(id, all, drawing)]) {
+        const added = [...tails.map((tail) => good + tail), `${good.slice(0, 30)}%20${good.slice(30)}`, `${good.slice(0, 30)}%0A${good.slice(30)}`, good.replaceAll('/', '%2F')];
+        for (const hash of added) expect(room(hash), hash).toBe(GIFT_PAGES[id].theme(data));
+      }
+    }
+  }
+});
+
+test('a cut, changed or hostile link names no room but a known one, and never fails', once, async ({ request }) => {
+  const room = await roomScript(request);
+  const good = encodeLink('snow-globe', { s: 'cat', ...words[0] });
+  for (let i = 1; i < good.length - 4; i++) expect(room(good.slice(0, i)), `${i} characters`).toBeUndefined();
+  // A changed link may still name its gift's room, or a name no style has, which leaves the plain one.
+  for (let i = 1; i < good.length; i++) for (const other of 'Az0_-') expect(['string', 'undefined']).toContain(typeof room(good.slice(0, i) + other + good.slice(i + 1)));
+  for (const hash of ['#', '#2', '#2A', '#2____', '#2%%%', '#1/', '#new/snow-globe', '#broken', encodeLink('nope', {}), hashFor('null'), hashFor('[]')]) expect(room(hash), hash).toBeUndefined();
+  for (const id of ['constructor', 'toString', '__proto__', 'hasOwnProperty']) {
+    for (const hash of [hashFor({ s: 'cat' }, id), encodeLink(id, { s: 'cat' })]) expect(room(hash), hash).toBeUndefined();
+  }
+  for (const s of [{ a: 1 }, ['cat'], '"><script>alert(1)</script>', 5, null]) {
+    for (const hash of [hashFor({ ...sample, s }), encodeLink('snow-globe', { ...sample, s })]) expect(['string', 'undefined']).toContain(typeof room(hash));
+  }
+  expect({}.theme).toBeUndefined();
 });
