@@ -13,6 +13,21 @@ const FOLD_MS = 620;
 // A message this short is written larger.
 const SHORT = 40;
 
+// Where the raffia sits on the bunch once that is out of its paper: the same knot, at the bunch's own size.
+function tieOnBunch() {
+  const { boxes, bunch: BUNCH, inPaper } = PAPER;
+  const [x, y, width, height] = boxes.tie;
+  return placeIn(BUNCH)([400 + (x - inPaper.knot[0]) / 1.16, 712 + (y - 752) / 1.16, width / 1.16, height / 1.16]);
+}
+
+// The bunch out of its paper, as the sender sees it again in a thank-you.
+export const givenPaper = ({ kinds }) => ({
+  ratio: PAPER.bunch[0] / PAPER.bunch[1],
+  stands: 0.8,
+  shape: 'bouquet',
+  markup: `<div class="bunch" style="--held:0;--held-left:0;--held-right:0">${bunch(kinds, () => '--drawn:0px')}<img class="paper-tie" src="${art('paper-tie')}" style="${tieOnBunch()}" alt="" draggable="false" /></div>`,
+});
+
 // `locked` is the gift before its time: it can be played with, but holds no message and will not open.
 export function mountPaper(container, { kinds, n, m }, { sendBackUrl, onSendBack, locked = false, onPeek, onOpen }) {
   const reducedMotion = prefersReducedMotion();
@@ -181,9 +196,7 @@ export function mountPaper(container, { kinds, n, m }, { sendBackUrl, onSendBack
       flowers.removeAttribute('style');
       for (const held of ['--held', '--held-left', '--held-right']) flowers.style.setProperty(held, '0');
       const tie = $('.paper-tie');
-      const [x, y, width, height] = boxes.tie;
-      // From the stage to the bunch: the same knot, at the bunch's own size.
-      tie.style.cssText = placeIn(BUNCH)([400 + (x - inPaper.knot[0]) / 1.16, 712 + (y - 752) / 1.16, width / 1.16, height / 1.16]);
+      tie.style.cssText = tieOnBunch();
       flowers.append(tie);
       lying.append(flowers);
     }

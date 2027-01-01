@@ -23,8 +23,8 @@ const arrived = (image, again) =>
 
 // `holder` is what waits, `art` the parts of it that stay unseen until every picture in them is in.
 // `after` is where the way out appears if they never come. `onSkip`, when given, offers to go on
-// without them.
-export function holdPictures(holder, { art, shape, after, onSkip }) {
+// without them. `onReady` is called once they are all there to be seen.
+export function holdPictures(holder, { art, shape, after, onSkip, onReady }) {
   const images = art.flatMap((part) => (part.matches('img') ? [part] : [...part.querySelectorAll('img')]));
   const wrapping = html(`
     <span class="wrapping" data-shape="${shape}">
@@ -56,6 +56,7 @@ export function holdPictures(holder, { art, shape, after, onSkip }) {
   const done = () => {
     delete holder.dataset.art;
     wrapping.remove();
+    onReady?.();
   };
 
   function wait(again = []) {

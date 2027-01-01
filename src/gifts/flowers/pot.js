@@ -25,8 +25,8 @@ const SWEEP_MS = 3000;
 // Watered this far, letting go of the can lets it finish the rest itself.
 const NEARLY = 0.7;
 
-// One plant: its stem, and its flower both in bud and out.
-function plant(slot, kinds) {
+// One plant: its stem, and its flower both in bud and out. `out` is one that has already grown.
+function plant(slot, kinds, out = false) {
   const { stage, stem, boxes } = POT;
   const kind = kindAt(slot, kinds);
   const on = placeIn([stem[0], slot.length]);
@@ -34,15 +34,24 @@ function plant(slot, kinds) {
     const [, , width, height] = VIEWS[name].map((each) => each * slot.size);
     return `<span class="${role}" style="${on([(stem[0] - width) / 2, -height / 2 - above * slot.size, width, height])}">${view(kind, name)}</span>`;
   };
-  return `<span class="plant" style="${placeIn(stage)([slot.x - stem[0] / 2, slot.y - slot.length, stem[0], slot.length])};--lean:${slot.lean}rad;--turn:${turnOf(kind, slot) - slot.lean}rad;--bloom:0;--up:${slot.young / slot.length}"><span class="shoot"><img class="pot-stem" src="${art('pot-stem')}" style="${on(boxes.stem)}" alt="" draggable="false" />${head('bud', 'bud', 30)}${head(slot.view, 'bloom', 0)}</span></span>`;
+  return `<span class="plant" style="${placeIn(stage)([slot.x - stem[0] / 2, slot.y - slot.length, stem[0], slot.length])};--lean:${slot.lean}rad;--turn:${turnOf(kind, slot) - slot.lean}rad;--bloom:${out ? 1 : 0};--up:${out ? 1 : slot.young / slot.length}"><span class="shoot"><img class="pot-stem" src="${art('pot-stem')}" style="${on(boxes.stem)}" alt="" draggable="false" />${head('bud', 'bud', 30)}${head(slot.view, 'bloom', 0)}</span></span>`;
 }
+
+const layer = (name) => `<img class="pot-${name}" src="${art(`pot-${name}`)}" style="${placeIn(POT.stage)(POT.boxes[name])}" alt="" draggable="false" />`;
+
+// The pot with everything in flower, as the sender sees it again in a thank-you.
+export const givenPot = ({ kinds }) => ({
+  ratio: POT.stage[0] / POT.stage[1],
+  stands: 0.9,
+  shape: 'pot',
+  markup: `<div class="bouquet"><div class="picture-stack">${layer('body')}${POT.plants.map((slot) => plant(slot, kinds, true)).join('')}${layer('leaves')}</div></div>`,
+});
 
 // `locked` is the gift before its time: it can be played with, but holds no message and will not open.
 export function mountPot(container, { kinds, n, m }, { sendBackUrl, onSendBack, locked = false, onPeek, onOpen }) {
   const reducedMotion = prefersReducedMotion();
   const { stage: STAGE, boxes, can: CAN, at, scale, tilt, spout, plants } = POT;
   const onStage = placeIn(STAGE);
-  const layer = (name) => `<img class="pot-${name}" src="${art(`pot-${name}`)}" style="${onStage(boxes[name])}" alt="" draggable="false" />`;
   const drops = Array.from({ length: 15 }, (_, i) => `<i style="left:${18 + ((i * 37) % 72)}%;animation-delay:${-((i * 155) % 420)}ms"></i>`).join('');
 
   // Without a space between its parts, as the opened pot, and so all of this, stands among the words.

@@ -36,6 +36,18 @@ function parse(data, extra) {
   return { s, b, k, n: n.normalize('NFC'), m: m.normalize('NFC'), strokes };
 }
 
+// The globe itself with its snow settled, as the sender sees it again in a thank-you.
+function given({ s, b }) {
+  return {
+    ratio: 0.86,
+    stands: 0.91,
+    shape: 'globe',
+    markup: `<div class="globe-wrap"><span class="globe"><span class="scene"><img src="${art(s)}" alt="" draggable="false" /></span>${idleLife(s, art)}<span class="glass"></span></span>${stand(b)}</div>`,
+    dress: styleLife,
+  };
+}
+const stand = (b) => `<img class="stand" src="${art(`base-${b}`)}" width="720" height="150" alt="" draggable="false" />`;
+
 // `locked` is the gift before its time: it can be played with, but holds no message and will not open.
 function mount(container, { s, b, k, n, m, strokes }, { sendBackUrl, onSendBack, locked = false, onPeek, onOpen }) {
   const reducedMotion = prefersReducedMotion();
@@ -53,7 +65,7 @@ function mount(container, { s, b, k, n, m, strokes }, { sendBackUrl, onSendBack,
             <span class="glint" aria-hidden="true"></span>
             <span class="glass" aria-hidden="true"></span>
           </button>
-          <img class="stand" src="${art(`base-${b}`)}" width="720" height="150" alt="" draggable="false" />
+          ${stand(b)}
         </div>
         <p class="hint" id="hint" role="status"></p>
         <button type="button" class="button" id="motion" data-i18n="snow-globe.enableShake" hidden></button>
@@ -234,4 +246,6 @@ export default {
   limits,
   parse,
   mount,
+  looks: ['s', 'b'],
+  given,
 };

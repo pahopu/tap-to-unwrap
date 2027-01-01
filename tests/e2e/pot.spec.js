@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { beforeTet, carried, fillForm, hashFor, lettered, lowContrast, moving, once, pictures, scrollStill, sentData, settled } from './helpers.js';
+import { beforeTet, carried, fillForm, hashFor, lettered, lowContrast, moving, once, pictures, scrollStill, sentData, settled, stickers } from './helpers.js';
 
 // Invented people only.
 const message = 'Hoa này hái riêng cho em!\nCảm ơn vì những buổi sáng bình thường mà ngọt ngào — ạ ặ ữ ỹ.';
@@ -214,8 +214,9 @@ for (const flowers of ['hydrangea', 'sunflower.daisy.rose']) {
     await page.goto(link({ f: flowers }), { waitUntil: 'networkidle' });
     await can(page).click();
     await expectLetter(page);
+    await page.waitForLoadState('networkidle');
     const art = ['pot-body', 'pot-can', 'pot-leaves', 'pot-stem', ...flowers.split('.')];
-    expect([...new Set(requested)].sort()).toEqual(art.map((name) => `${name}.webp`).sort());
+    expect([...new Set(requested)].sort()).toEqual([...art.map((name) => `${name}.webp`), ...stickers].sort());
     expect(bytes).toBeLessThan(130 * 1024);
   });
 }

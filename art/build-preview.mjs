@@ -3,6 +3,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { extname } from 'node:path';
 import { chromium } from '@playwright/test';
 import { ALL_PAGES, GIFT_PAGES } from '../src/shared/gift-pages.js';
+import { THANKS_PAGES } from '../src/shared/thanks-pages.js';
 
 const root = new URL('../', import.meta.url);
 // Small enough for every chat app to fetch it, and quick on a phone.
@@ -27,8 +28,10 @@ await page.goto('http://art.test/');
 const size = await page.evaluate(async () => (await import('http://art.test/art/preview.js')).SIZE);
 await page.setViewportSize({ width: size[0], height: size[1] });
 
-// The one of all five stands in the room a page has before a gift is chosen.
-const pictures = [['all'], ...ALL_PAGES.map(({ path, theme }) => [path, theme(DEFAULTS)])];
+// The one of all five stands in the room a page has before a gift is chosen, as do the thank-yous, whose
+// gift the address does not say.
+const named = ({ path }) => path.replace('/', '-');
+const pictures = [['all'], ...THANKS_PAGES.map((each) => [named(each)]), ...ALL_PAGES.map(({ path, theme }) => [path, theme(DEFAULTS)])];
 for (const [name, theme] of pictures) {
   await page.evaluate(
     async ([name, theme]) => {

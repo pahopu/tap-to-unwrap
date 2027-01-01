@@ -15,6 +15,7 @@ import { createPainter, shade } from './paint.js';
 import { goat } from './seals/goat.js';
 import { STAGE as HAT_STAGE } from './hat.js';
 import { STAGE as POT_STAGE } from './pot.js';
+import { SIDE, STICKERS, sticker } from './stickers.js';
 import { hatted, potted, wrapped } from './wrapped.js';
 
 export const SIZE = [1200, 630];
@@ -135,6 +136,16 @@ const gifts = {
   'flowers-pot'(p, x, y, size) {
     place(p, [potted()], POT_STAGE, [400, 1160], [x, y], size);
   },
+  // A thank-you: its sticker, large, over a shadow of its own shape.
+  ...Object.fromEntries(STICKERS.map((name) => [`thanks-${name}`, (p, x, y, size) => {
+    const cut = sticker(name, size);
+    p.g.save();
+    p.g.filter = 'brightness(0)';
+    p.g.globalAlpha = 0.3;
+    p.g.drawImage(cut, x - (SIDE * size) / 2 + 7, y - SIDE * size + 11);
+    p.g.restore();
+    p.g.drawImage(cut, x - (SIDE * size) / 2, y - SIDE * size);
+  }])),
 };
 
 // Draws layers of a stage so that the point (atX, atY) of it lands on (x, y).
@@ -153,6 +164,7 @@ export const PICTURES = {
   flowers: { table: 510, round: [600, 300, 580], gifts: { flowers: [600, 606, 0.66] } },
   'flowers-hat': { table: 510, round: [600, 300, 580], gifts: { 'flowers-hat': [600, 606, 0.66] } },
   'flowers-pot': { table: 510, round: [600, 300, 580], gifts: { 'flowers-pot': [600, 606, 0.6] } },
+  ...Object.fromEntries(STICKERS.map((name) => [`thanks-${name}`, { table: 440, round: [600, 304, 580], gifts: { [`thanks-${name}`]: [600, 568, 1.7] } }])),
   all: {
     table: 270,
     round: [600, 300, 580],

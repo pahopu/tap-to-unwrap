@@ -52,6 +52,8 @@ const limits = { name: 40, message: 300 };
 
 // How far up the seal travels, and the letter must be pulled, in stage units.
 const SEAL_TRAVEL = SEAL_Y - (HINGE - SEAL_LIFT);
+// The seal looks this large once the flap is open and further from the reader.
+const OPEN_SEAL = 0.61;
 const LETTER_REACH = 300;
 const LETTER_ENOUGH = 130;
 // How near the letter comes to the heading, in pixels.
@@ -80,6 +82,14 @@ const percent = (value, whole) => `${(value / whole) * 100}%`;
 const place = (x, y, width, height) =>
   `left:${percent(x, STAGE[0])};top:${percent(y, STAGE[1])};width:${percent(width, STAGE[0])};height:${percent(height, STAGE[1])}`;
 const layer = (name, box, src) => `<img class="${name}" src="${src}" style="${place(...BOXES[box])}" alt="" draggable="false" />`;
+
+// The open envelope, its letter taken out, as the sender sees it again in a thank-you.
+function given({ e, z }) {
+  const layers = [['base', 'base'], ['back', 'body'], ['lining', 'lining'], ['pocket', 'body']].map(([name, box]) => layer(name, box, picture(e, name))).join('');
+  const [x, y, width, height] = BOXES.seal;
+  const seal = `<img class="seal" src="${picture(e, 'seal', z)}" style="${place(x, y - SEAL_TRAVEL, width, height)};z-index:3;transform:scale(${OPEN_SEAL})" alt="" draggable="false" />`;
+  return { ratio: STAGE[0] / STAGE[1], stands: 0.77, shape: 'envelope', markup: `<div class="envelope"><div class="picture-stack">${layers}${seal}</div></div>` };
+}
 
 // `locked` is the gift before its time: it can be played with, but holds no message and will not open.
 function mount(container, { e, z, g, k, w, n, m, strokes }, { sendBackUrl, onSendBack, locked = false, onPeek, onOpen }) {
@@ -169,7 +179,7 @@ function mount(container, { e, z, g, k, w, n, m, strokes }, { sendBackUrl, onSen
     const facing = y >= HINGE ? (y - HINGE) / (SEAL_Y - HINGE) : (y - HINGE) / SEAL_LIFT;
     flap.style.transform = `scaleY(${Math.max(facing, 0)})`;
     lining.style.transform = `scaleY(${Math.max(-facing, 0)})`;
-    seal.style.transform = `translateY(${percent(y - SEAL_Y, BOXES.seal[3])}) scale(${1 + Math.min(facing, 0) * 0.39})`;
+    seal.style.transform = `translateY(${percent(y - SEAL_Y, BOXES.seal[3])}) scale(${1 + Math.min(facing, 0) * (1 - OPEN_SEAL)})`;
     // Once over the top, the letter passes in front of the seal.
     seal.style.zIndex = facing >= 0 ? 7 : 3;
     letter.style.visibility = facing < 0 ? 'visible' : 'hidden';
@@ -404,4 +414,6 @@ export default {
   limits,
   parse,
   mount,
+  looks: ['e', 'z'],
+  given,
 };

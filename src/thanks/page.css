@@ -1,0 +1,47 @@
+/* `--big` is the sticker and `--tall` the gift under it: together with the words they fit the screen. */
+.thanks { --big: min(14.5rem, 62vw, 28svh); --tall: min(14.5rem, 27svh); display: flex; flex-direction: column; align-items: center; margin-inline: -1rem; padding-inline: 1rem; overflow-x: clip; text-align: center; }
+/* The round behind the sticker stays clear of the name. */
+.thanks h1 { max-width: 100%; margin-bottom: 1.85rem; overflow-wrap: anywhere; }
+.thanks h1 .who { color: var(--accent); }
+.thanks-scene { position: relative; display: flex; flex-direction: column; align-items: center; gap: clamp(1rem, 4svh, 2.5rem); width: min(100%, 24rem); }
+.thanks-said { position: relative; z-index: 3; display: flex; flex-direction: column; align-items: center; width: min(100%, 21rem); }
+.thanks-big { display: block; width: var(--big); padding: 0; color: inherit; background: none; border: 0; transform: rotate(-4deg); -webkit-tap-highlight-color: transparent; }
+.thanks-big:enabled { cursor: pointer; }
+.thanks-big:focus-visible { outline-offset: -2px; border-radius: 1rem; }
+.thanks-big img { display: block; width: 100%; height: auto; filter: drop-shadow(4px 7px 0 #14060c45); }
+.thanks-slip { position: relative; isolation: isolate; width: 100%; margin: -0.9rem 0 0; padding: 0.9rem 1.25rem; font: 400 1.6rem/1.3 var(--hand); color: #2b2118; overflow-wrap: anywhere; text-wrap: balance; }
+.thanks-slip::before { content: ''; position: absolute; inset: 0; z-index: -1; background: #fbf1da; -webkit-mask: var(--sheet) 0 0 / 100% 100%; mask: var(--sheet) 0 0 / 100% 100%; }
+
+/* The gift, drawn by its own style sheet to fill this. */
+.thanks-given { position: relative; flex: none; width: calc(var(--tall) * var(--ratio)); height: var(--tall); container-type: inline-size; }
+.thanks-gift { position: absolute; inset: 0; transform-origin: 50% 92%; }
+.thanks-gift :is(.box, .cake, .envelope, .globe-wrap, .flower-stage, .bunch, .bouquet) { width: 100%; height: 100%; margin: 0; padding: 0; transition: none; pointer-events: none; }
+.thanks-gift { --globe: 100cqw; }
+.thanks-gift .bunch { position: relative; }
+
+.thanks-flying { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.thanks-flying img { position: absolute; height: auto; transform: rotate(var(--turn)); filter: drop-shadow(2px 3px 0 #14060c45); opacity: 0; }
+.thanks-after { display: flex; flex-direction: column; align-items: center; margin-top: 1rem; transition: opacity 0.4s; }
+.thanks-again { margin: 0.25rem 0 0; font-size: 0.9rem; color: var(--muted); }
+
+/* Before it bursts only the gift is there. */
+[data-burst='waiting'] :is(.thanks-big, .thanks-slip), [data-burst]:not([data-burst='done']) .thanks-after { opacity: 0; }
+
+/* As the page's own margin there. */
+@media (max-width: 22.5rem) {
+  .thanks { margin-inline: -0.5rem; padding-inline: 0.5rem; }
+}
+
+/* A phone on its side: the gift beside the sticker. */
+@media (orientation: landscape) and (max-height: 32rem) {
+  .thanks { --big: min(13rem, 44svh); --tall: min(15rem, 62svh); }
+  .thanks h1 { margin: 0 0 1.1rem; font-size: 1.45rem; }
+  .thanks-scene { flex-direction: row-reverse; justify-content: center; width: min(100%, 36rem); gap: 2rem; }
+  .thanks-said { flex: 1; }
+}
+
+/* Nothing moves: the sticker, its line and a few more about them come into sight where they lie. */
+@media (prefers-reduced-motion: reduce) {
+  .thanks :is(.thanks-big, .thanks-slip, .lies) { transition: opacity 0.5s; }
+  [data-burst='done'] .lies { opacity: 1; }
+}

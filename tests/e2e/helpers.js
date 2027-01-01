@@ -101,6 +101,9 @@ export const doodle = [
 ];
 
 export const paths = (locator) => locator.locator('path').evaluateAll((all) => all.map((path) => path.getAttribute('d')));
+// The small stickers to say thank you with, which any gift fetches once it is open.
+export const stickers = ['blossom', 'cat', 'heart', 'popper', 'sun', 'tea'].map((name) => `${name}-small.webp`);
+
 // Waits out every animation that ends. Idle life loops for ever, so it is left out.
 export const settled = (page) =>
   page.evaluate(async () => {
@@ -172,7 +175,7 @@ export const lowContrast = async (page, { flake, midway = false } = {}) => {
       const layers = [];
       for (let node = element; node && node !== document.body; node = node.parentElement) {
         // Sheets and strokes of paint are drawn just behind what they belong to.
-        const brush = node.matches('.panel, .button, .choice, .topbar, .hat-open, .pot-open, .verse-slip') && getComputedStyle(node, '::before');
+        const brush = node.matches('.panel, .button, .choice, .topbar, .hat-open, .pot-open, .verse-slip, .thanks-slip') && getComputedStyle(node, '::before');
         if (brush && brush.display !== 'none') {
           const [r, g, b, a] = rgba(brush.backgroundColor);
           if (a * brush.opacity > 0) layers.push([r, g, b, a * brush.opacity]);

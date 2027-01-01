@@ -29,13 +29,13 @@ h2 { font-size: 1.5rem; margin: 0 0 0.75rem; }
 
 /* Where people tap, drag, shake or draw, a touch must not highlight text, open a long-press menu
    or pick up a picture. Everything people may want to copy stays selectable, including the message. */
-.topbar, button, .button, summary, .choices, legend, label[for], .draw, .globe-wrap, .hint, .for, .when, .envelope, .envelope-stage h1, .box, .box-stage h1, .cake, .cake-stage h1, .bouquet, .flower-stage h1, .countdown {
+.topbar, button, .button, summary, .choices, legend, label[for], .draw, .globe-wrap, .hint, .for, .when, .envelope, .envelope-stage h1, .box, .box-stage h1, .cake, .cake-stage h1, .bouquet, .flower-stage h1, .countdown, .thanks-pick, .thanks-near, .thanks-scene {
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
 }
 .for #who, .envelope-stage h1 .who, .box-stage h1 .who, .cake-stage h1 .who, .flower-stage h1 .who, input, textarea { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
-:is(.topbar, .choices, .globe-wrap, .envelope, .box, .cake, .bouquet) img, .brand, .button { -webkit-user-drag: none; }
+:is(.topbar, .choices, .globe-wrap, .envelope, .box, .cake, .bouquet, .thanks-pick, .thanks-scene) img, .brand, .button { -webkit-user-drag: none; }
 
 .topbar {
   display: flex;

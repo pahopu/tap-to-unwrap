@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { beforeTet, carried, fillForm, hashFor, lowContrast, moving, once, pictures, scrollStill, sentData, settled } from './helpers.js';
+import { beforeTet, carried, fillForm, hashFor, lowContrast, moving, once, pictures, scrollStill, sentData, settled, stickers } from './helpers.js';
 
 // Invented people only.
 const message = 'Hoa này hái riêng cho em!\nCảm ơn vì những buổi sáng bình thường mà ngọt ngào — ạ ặ ữ ỹ ợ ễ. Here is to many more of them.';
@@ -207,9 +207,10 @@ for (const flowers of [undefined, 'hydrangea', 'sunflower.lily.lotus']) {
     await page.goto(link({ f: flowers }), { waitUntil: 'networkidle' });
     await unfold(page);
     await expectLetter(page);
+    await page.waitForLoadState('networkidle');
     const paper = ['back', 'folded', 'sheet', 'side', 'stems', 'tie'].map((name) => `paper-${name}.webp`);
     const chosen = (flowers ?? 'rose.daisy').split('.').map((name) => `${name}.webp`);
-    expect([...new Set(requested)].sort()).toEqual([...paper, ...chosen].sort());
+    expect([...new Set(requested)].sort()).toEqual([...paper, ...chosen, ...stickers].sort());
     expect(bytes).toBeLessThan(200 * 1024);
   });
 }

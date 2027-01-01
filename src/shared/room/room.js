@@ -6,6 +6,7 @@ import './room.css';
 const OPENING_MS = 1500;
 
 // `find` gives what stands in the room and how far down it the table begins, as a share of its height.
+// The round on the wall goes behind that too, unless it names something else as `before`.
 // `around` are the elements whose size says that it may have moved.
 export function setRoom(find, around, stage) {
   const room = document.querySelector('.room');
@@ -13,16 +14,17 @@ export function setRoom(find, around, stage) {
   let frame = 0;
 
   function place() {
-    const { element, foot } = find();
+    const { element, foot, before = element } = find();
     const box = element.getBoundingClientRect();
     if (!box.width) return;
     const top = box.top + window.scrollY;
-    const across = Math.max(box.width, box.height * 0.8) * 1.08;
+    const round = before.getBoundingClientRect();
+    const across = Math.max(round.width, round.height * 0.8) * 1.08;
     const set = (name, value) => room.style.setProperty(name, `${value.toFixed(1)}px`);
     set('--stands', top + box.height * foot);
     set('--across', across);
-    set('--x', box.left + window.scrollX + (box.width - across) / 2);
-    set('--y', top + box.height * 0.44 - across / 2);
+    set('--x', round.left + window.scrollX + (round.width - across) / 2);
+    set('--y', round.top + window.scrollY + round.height * 0.44 - across / 2);
   }
   const follow = (now) => {
     place();

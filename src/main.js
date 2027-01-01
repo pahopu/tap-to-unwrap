@@ -8,6 +8,8 @@ import { inPreview, setTheme } from './shared/dom.js';
 import { createPage } from './pages/create.js';
 import { recipientPage } from './pages/recipient.js';
 import { brokenPage } from './pages/broken.js';
+import { THANKS } from './shared/thanks-pages.js';
+import { parseThanks, thanksPage } from './thanks/page.js';
 
 const app = document.getElementById('app');
 let cleanup;
@@ -40,14 +42,15 @@ function route() {
     // met; a reload should show the draft as it now stands.
     if (fresh || location.pathname !== import.meta.env.BASE_URL) history.replaceState(null, '', import.meta.env.BASE_URL + location.search);
   } else {
+    const thanks = link?.giftId === THANKS && parseThanks(link.data, link.extra);
     const gift = link && getGift(link.giftId);
     const data = gift?.parse(link.data, link.extra);
     const opensAt = data && parseOpening(link.data.o);
     const page = data && opensAt !== null;
-    root.dataset.page = page ? 'gift' : 'broken';
-    cleanup = page ? recipientPage(app, gift, data, opensAt) : brokenPage(app);
+    root.dataset.page = page || thanks ? 'gift' : 'broken';
+    cleanup = thanks ? thanksPage(app, thanks) : page ? recipientPage(app, gift, data, opensAt, link.data) : brokenPage(app);
     // Or this page is older than the link: see index.html.
-    if (!page) window.renew();
+    if (!page && !thanks) window.renew();
   }
   shown = location.href;
   translate(document);
@@ -56,7 +59,7 @@ function route() {
 // Android opens a menu on a long press whatever the styles say. A mouse's right click is left alone.
 document.addEventListener('contextmenu', (event) => {
   if (!window.matchMedia('(pointer: coarse)').matches) return;
-  if (event.target.closest('.topbar, button, .button, summary, .choice, .draw, .globe-wrap, .hint, .when, .envelope, .box, .cake, .bouquet, .countdown')) event.preventDefault();
+  if (event.target.closest('.topbar, button, .button, summary, .choice, .draw, .globe-wrap, .hint, .when, .envelope, .box, .cake, .bouquet, .countdown, .thanks, .thanks-give')) event.preventDefault();
 });
 
 const brand = document.getElementById('brand');

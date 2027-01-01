@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { beforeTet, fillForm, hashFor, lettered, lowContrast, moving, once, pictures, sentData, settled } from './helpers.js';
+import { beforeTet, fillForm, hashFor, lettered, lowContrast, moving, once, pictures, sentData, settled, stickers } from './helpers.js';
 
 // Invented people only.
 const message = 'Chúc mừng sinh nhật!\nCảm ơn vì những buổi sáng bình thường mà ngọt ngào — ạ ặ ữ ỹ ợ ễ. Here is to many more of them.';
@@ -187,8 +187,9 @@ for (const cake of Object.keys(cakes)) {
     await page.goto(link(cakeData(cake)), { waitUntil: 'networkidle' });
     await blowAll(page);
     await expectWish(page);
+    await page.waitForLoadState('networkidle');
     const art = requested.filter((name) => name.endsWith('.webp')).map((name) => name.replace(/-[\w-]{8}(?=\.)/, ''));
-    expect([...new Set(art)].sort()).toEqual([`${cake}-cake.webp`, `${cake}-pieces.webp`, `${cake}-wish.webp`, 'strokes.webp']);
+    expect([...new Set(art)].sort()).toEqual([`${cake}-cake.webp`, `${cake}-pieces.webp`, `${cake}-wish.webp`, 'strokes.webp', ...stickers].sort());
   });
 }
 

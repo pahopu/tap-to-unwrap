@@ -39,9 +39,7 @@ const place = (x, y, width, height) =>
 const clamp = (value) => Math.min(Math.max(value, 0), 1);
 const fill = (text, values) => text.replace(/\{(\w+)\}/g, (_, key) => values[key]);
 
-// `locked` is the gift before its time: it can be played with, but holds no message and will not open.
-function mount(container, { b, n, m }, { sendBackUrl, onSendBack, locked = false, onPeek, onOpen }) {
-  const reducedMotion = prefersReducedMotion();
+function paintings(b) {
   const layout = BOXES[b];
   const whole = (name) => `<img class="box-${name}" src="${art(`${b}-${name}`)}" style="${place(...layout[name])}" alt="" draggable="false" />`;
   // One piece cut from the box's sheet, laid where it was painted (or moved by `dx`, `dy`).
@@ -51,6 +49,20 @@ function mount(container, { b, n, m }, { sendBackUrl, onSendBack, locked = false
     return `<span class="piece ${className}" data-piece="${name}" style="${place(x + dx, y + dy, width, height)}">
       <img src="${art(`${b}-pieces`)}" style="left:${percent(-atX, width)};top:${percent(-atY, height)};width:${percent(across, width)};height:${percent(down, height)}" alt="" draggable="false" /></span>`;
   };
+  return { layout, whole, piece };
+}
+
+// The open box with everything in it, as the sender sees it again in a thank-you.
+function given({ b }) {
+  const { layout, whole, piece } = paintings(b);
+  const treats = layout.spots.map((_, i) => piece(`treat-${i}`, 'treat')).join('');
+  return { ratio: STAGE[0] / STAGE[1], stands: 0.6, shape: 'box', markup: `<div class="box"><div class="picture-stack">${whole('lining')}${whole('tray')}${treats}</div></div>` };
+}
+
+// `locked` is the gift before its time: it can be played with, but holds no message and will not open.
+function mount(container, { b, n, m }, { sendBackUrl, onSendBack, locked = false, onPeek, onOpen }) {
+  const reducedMotion = prefersReducedMotion();
+  const { layout, whole, piece } = paintings(b);
   // A hit area centred on a point of the stage.
   const around = ([x, y], [width, height]) => place(x - width / 2, y - height / 2, width, height);
   const bow = ['tail-left', 'tail-right', 'loop-left', 'loop-right', 'knot'].map((name) => layout.pieces[name]);
@@ -373,4 +385,6 @@ export default {
   limits,
   parse,
   mount,
+  looks: ['b'],
+  given,
 };

@@ -52,8 +52,7 @@ export function decodeLink(raw) {
 }
 
 // The page with the gift's own preview. Only the part after # decides what opens.
-export function shareUrl(giftId, data, extra) {
-  const page = pageFor(giftId, data);
+export function shareUrl(giftId, data, extra, path = pageFor(giftId, data)?.path) {
   const site = new URL(import.meta.env.BASE_URL, location.origin).href;
-  return `${site}${page ? `${page.path}/` : ''}${encodeLink(giftId, data, extra)}`;
+  return `${site}${path ? `${path}/` : ''}${encodeLink(giftId, data, extra)}`;
 }

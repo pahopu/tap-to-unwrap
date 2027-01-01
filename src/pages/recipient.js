@@ -3,10 +3,12 @@ import { createFalling } from '../shared/falling.js';
 import { translate } from '../shared/i18n.js';
 import { countdown } from './countdown.js';
 import { setRoom } from '../shared/room/room.js';
+import { offerThanks } from '../thanks/give.js';
 import { placeGift } from './place.js';
 
 // The frame around any gift: it waits for the gift's time, the gift draws itself, this adds what comes after.
-export function recipientPage(app, gift, data, opensAt = 0) {
+// `sent` is the data as the link had it.
+export function recipientPage(app, gift, data, opensAt = 0, sent = {}) {
   const stage = document.createElement('div');
   stage.className = 'recipient';
   app.append(stage);
@@ -25,13 +27,18 @@ export function recipientPage(app, gift, data, opensAt = 0) {
   const early = opensAt > Date.now();
   let stopCountdown;
   let peek;
+  let stopThanks;
   const falling = gift.falling && createFalling(gift.falling);
   const cleanup = gift.mount(stage, data, {
     sendBackUrl: `#new/${gift.id}`,
     onSendBack,
     locked: early,
     onPeek: () => peek?.(),
-    onOpen: () => falling?.calm(),
+    onOpen: () => {
+      falling?.calm();
+      // The sender's own preview has nobody to thank.
+      if (!embedded) stopThanks ??= offerThanks(stage, gift, sent);
+    },
   });
   translate(stage);
   if (early) {
@@ -52,6 +59,7 @@ export function recipientPage(app, gift, data, opensAt = 0) {
     room.leave();
     unplace();
     stopCountdown?.();
+    stopThanks?.();
     falling?.destroy();
     cleanup();
   };

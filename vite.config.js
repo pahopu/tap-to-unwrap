@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vite';
 import { ALL_PAGES, GIFT_PAGES } from './src/shared/gift-pages.js';
 import { SYMBOLS } from './src/shared/packing.js';
+import { THANKS, THANKS_PAGES, thanksTheme } from './src/shared/thanks-pages.js';
 
 const BASE = '/tap-to-unwrap/';
 const SITE = `https://pahopu.github.io${BASE}`;
@@ -34,11 +35,11 @@ function firstRoom(themes, symbols) {
       }
     }
     const at = text.indexOf('{');
-    document.documentElement.dataset.theme = themes[text.slice(0, at)](JSON.parse(text.slice(at)));
+    document.documentElement.dataset.theme = themes[text.slice(0, at)](JSON.parse(text.slice(at)), themes);
   } catch {}
 }
 // No prototype, so that a link cannot name one of its functions as a gift.
-const themes = ['__proto__: null', ...Object.entries(GIFT_PAGES).map(([id, { theme }]) => `'${id}': ${theme}`)];
+const themes = ['__proto__: null', ...Object.entries(GIFT_PAGES).map(([id, { theme }]) => `'${id}': ${theme}`), `'${THANKS}': ${thanksTheme}`];
 // The table's pieces of JSON, then its ASCII; the letters after them are not needed.
 const ascii = SYMBOLS.indexOf(' ');
 const symbols = `[...${JSON.stringify(SYMBOLS.slice(0, ascii))}, ...${JSON.stringify(SYMBOLS.slice(ascii, SYMBOLS.indexOf('~') + 1).join(''))}]`;
@@ -65,7 +66,7 @@ function dressed(html, { path, title, description, alt }) {
     description,
     'og:title': title,
     'og:description': description,
-    'og:image': preview(`preview-${path}.jpg`),
+    'og:image': preview(`preview-${path.replace('/', '-')}.jpg`),
     'og:image:alt': alt,
   };
   for (const [key, value] of Object.entries(tags)) {
@@ -76,8 +77,9 @@ function dressed(html, { path, title, description, alt }) {
   return html;
 }
 
-// One page for each gift and each style with its own, and 404.html, which GitHub Pages serves at any
-// other address under the site, so that a gift link still opens if its path was mistyped or capitalised.
+// One page for each gift, each style with its own and each thank-you sticker, and 404.html, which GitHub
+// Pages serves at any other address under the site, so that a gift link still opens if its path was
+// mistyped or capitalised.
 const giftPages = () => ({
   name: 'gift-pages',
   apply: 'build',
@@ -86,7 +88,7 @@ const giftPages = () => ({
     // The logo's link is relative, which from a folder would lead back to the folder.
     const html = String(bundle['index.html'].source).replace('href="./"', `href="${BASE}"`);
     const emit = (fileName, source) => this.emitFile({ type: 'asset', fileName, source });
-    for (const page of ALL_PAGES) emit(`${page.path}/index.html`, dressed(html, page));
+    for (const page of [...ALL_PAGES, ...THANKS_PAGES]) emit(`${page.path}/index.html`, dressed(html, page));
     emit('404.html', html);
   },
 });

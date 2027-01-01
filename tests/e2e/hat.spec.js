@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { beforeTet, carried, fillForm, hashFor, lettered, lowContrast, moving, once, pictures, scrollStill, sentData, settled } from './helpers.js';
+import { beforeTet, carried, fillForm, hashFor, lettered, lowContrast, moving, once, pictures, scrollStill, sentData, settled, stickers } from './helpers.js';
 import { cut } from '../../src/gifts/flowers/cut.js';
 
 // Invented people only.
@@ -240,9 +240,11 @@ for (const flowers of ['hydrangea', 'sunflower.daisy.rose']) {
     await page.goto(link({ f: flowers }), { waitUntil: 'networkidle' });
     await hat(page).click();
     await expectLetter(page);
+    await page.waitForLoadState('networkidle');
     const art = ['hat-cone', 'hat-inside', 'hat-strap', 'hat-tie', 'hat-under', 'paper-stems', ...flowers.split('.')];
-    expect([...new Set(requested)].sort()).toEqual(art.map((name) => `${name}.webp`).sort());
-    expect(bytes).toBeLessThan(200 * 1024);
+    expect([...new Set(requested)].sort()).toEqual([...art.map((name) => `${name}.webp`), ...stickers].sort());
+    // The gift, and the stickers that come once it is open.
+    expect(bytes).toBeLessThan((200 + 24) * 1024);
   });
 }
 

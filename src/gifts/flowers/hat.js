@@ -13,12 +13,22 @@ const PULL = 340;
 const RISE = [26, -250];
 const LIFT_MS = 560;
 
+// One of its pictures, by its box on a stage of that size.
+const picture = (name, place, size) => `<img class="hat-${name}" src="${art(`hat-${name}`)}" style="${placeIn(size)(place)}" alt="" draggable="false" />`;
+
+// The bunch with the hat off, as the sender sees it again in a thank-you.
+export const givenHat = ({ kinds }) => ({
+  ratio: HAT.bunch[0] / HAT.bunch[1],
+  stands: 0.8,
+  shape: 'bouquet',
+  markup: `<div class="bunch" style="--pressed:0">${bunch(kinds, () => '--across:0px;--down:0px')}${picture('tie', HAT.boxes.tie, HAT.bunch)}</div>`,
+});
+
 // `locked` is the gift before its time: it can be played with, but holds no message and will not open.
 export function mountHat(container, { kinds, n, m }, { sendBackUrl, onSendBack, locked = false, onPeek, onOpen }) {
   const reducedMotion = prefersReducedMotion();
   const { stage: STAGE, boxes, bunch: BUNCH, scale, knot, at, tilt, hat: SIZE } = HAT;
   const onStage = placeIn(STAGE);
-  const picture = (name, place, size) => `<img class="hat-${name}" src="${art(`hat-${name}`)}" style="${placeIn(size)(place)}" alt="" draggable="false" />`;
   const turned = [STAGE[0], 800];
 
   container.append(

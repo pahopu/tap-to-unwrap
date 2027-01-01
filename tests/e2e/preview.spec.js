@@ -21,6 +21,10 @@ const STYLE_PAGES = [
 ];
 // The plain address first: a gift of no particular kind.
 const ADDRESSES = [{ path: '', words: [/quà/i, /gift/i] }, ...[...PAGES, ...STYLE_PAGES].map((page) => ({ ...page, path: `${page.path}/` }))];
+// A thank-you's address names its sticker, which the picture shows.
+const THANKS = [
+  ['heart', /trái tim.*heart/i], ['sun', /mặt trời.*sun/i], ['cat', /mèo.*cat/i], ['tea', /trà.*tea/i], ['blossom', /hoa.*blossom/i], ['popper', /pháo giấy.*popper/i],
+].map(([sticker, shows]) => ({ path: `thanks/${sticker}/`, shows }));
 
 const read = async (request, path) => {
   const response = await request.get(`./${path}`);
@@ -55,11 +59,21 @@ test('each address says in both languages which gift is waiting, and nothing mor
   expect(files((await read(request, '404.html')).source)).toEqual(files(front.source));
 });
 
+test('a thank-you’s address shows its sticker, and says nothing of the gift or the words', once, async ({ request }) => {
+  for (const { path, shows } of THANKS) {
+    const { meta } = await read(request, path);
+    expect(meta['og:title'], path).toMatch(/cảm ơn.*thank-you/i);
+    expect(meta['og:image:alt'], path).toMatch(shows);
+    expect(meta['og:description']).toBe(meta.description);
+    expect(meta.description).toMatch(/chạm.*tap/i);
+  }
+});
+
 test('every preview picture has a full address, the size it says and a light file', once, async ({ request }) => {
   const pictures = new Set();
-  for (const { path } of ADDRESSES) {
+  for (const { path } of [...ADDRESSES, ...THANKS]) {
     const { meta } = await read(request, path);
-    const file = path ? `preview-${path.slice(0, -1)}.jpg` : 'preview.jpg';
+    const file = path ? `preview-${path.slice(0, -1).replace('/', '-')}.jpg` : 'preview.jpg';
     const response = await request.get(`./${file}`);
     expect(response.headers()['content-type']).toBe('image/jpeg');
     const bytes = await response.body();
@@ -74,7 +88,7 @@ test('every preview picture has a full address, the size it says and a light fil
     expect([meta['og:image:width'], meta['og:image:height']]).toEqual(['1200', '630']);
     pictures.add(bytes.toString('base64'));
   }
-  expect(pictures.size).toBe(ADDRESSES.length);
+  expect(pictures.size).toBe(ADDRESSES.length + THANKS.length);
 });
 
 test('a new link is at its gift’s own address, or its style’s, whatever else it holds', once, async ({ page, baseURL }) => {

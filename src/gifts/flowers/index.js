@@ -5,14 +5,15 @@ import './style.css';
 import { FLOWERS } from '../../../art/flower-layout.js';
 import { GIFT_PAGES } from '../../shared/gift-pages.js';
 import { art } from './bunch.js';
-import { mountHat } from './hat.js';
-import { mountPaper } from './paper.js';
-import { mountPot } from './pot.js';
+import { givenHat, mountHat } from './hat.js';
+import { givenPaper, mountPaper } from './paper.js';
+import { givenPot, mountPot } from './pot.js';
 
 // How they are given, the default first. A sent link names it unless it is the default, so only ever
 // add, at the end.
 const ways = ['paper', 'hat', 'pot'];
 const mounts = { paper: mountPaper, hat: mountHat, pot: mountPot };
+const givens = { paper: givenPaper, hat: givenHat, pot: givenPot };
 const MOST = 3;
 const BUNCH = 'rose.daisy';
 const limits = { name: 40, message: 300 };
@@ -52,4 +53,9 @@ export default {
   limits,
   parse,
   mount: (container, data, options) => mounts[data.w](container, data, options),
+  looks: ['w', 'f'],
+  given: (data) => {
+    const { markup, ...rest } = givens[data.w](data);
+    return { ...rest, markup: `<div class="flower-stage" data-way="${data.w}">${markup}</div>` };
+  },
 };

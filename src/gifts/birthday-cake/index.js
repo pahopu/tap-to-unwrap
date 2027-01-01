@@ -34,11 +34,8 @@ function parse(data, extra) {
 
 const fill = (text, values) => text.replace(/\{(\w+)\}/g, (_, key) => values[key]);
 
-// `locked` is the gift before its time: it can be played with, but holds no message and will not open.
-function mount(container, { c, n, m }, { sendBackUrl, onSendBack, locked = false, onPeek, onOpen }) {
-  const reducedMotion = prefersReducedMotion();
+function paintings(c) {
   const layout = CAKES[c];
-  const wish = wishes[c];
   const [, viewTop, width, height] = layout.view;
   const place = ([x, y, w, h]) => `left:${(x / width) * 100}%;top:${((y - viewTop) / height) * 100}%;width:${(w / width) * 100}%;height:${(h / height) * 100}%`;
   // A window onto the cake's sheet of pieces, showing `across` units of one of them.
@@ -48,6 +45,22 @@ function mount(container, { c, n, m }, { sendBackUrl, onSendBack, locked = false
     const shown = across ?? w;
     return `<span class="window"><img src="${art(`${c}-pieces`)}" style="left:${(-x / shown) * 100}%;top:${(-y / h) * 100}%;width:${(sheetWide / shown) * 100}%;height:${(sheetHigh / h) * 100}%" alt="" draggable="false" /></span>`;
   };
+  const body = `<img class="body" src="${art(`${c}-cake`)}" style="${place(layout.cake)}" alt="" draggable="false" />`;
+  return { layout, viewTop, width, height, place, cut, body };
+}
+
+// The cake with its candles blown out, as the sender sees it again in a thank-you.
+function given({ c }) {
+  const { layout, width, height, place, cut, body } = paintings(c);
+  const candles = layout.candles.map(({ kind, candle, smoke }) => `<span class="candle" style="${place(candle)}">${cut(kind)}</span><span class="smoke out" style="${place(smoke)}">${cut('smoke')}</span>`).join('');
+  return { ratio: width / height, stands: 0.84, shape: 'cake', markup: `<div class="cake" style="--lit:0"><div class="picture-stack">${body}${candles}</div></div>` };
+}
+
+// `locked` is the gift before its time: it can be played with, but holds no message and will not open.
+function mount(container, { c, n, m }, { sendBackUrl, onSendBack, locked = false, onPeek, onOpen }) {
+  const reducedMotion = prefersReducedMotion();
+  const wish = wishes[c];
+  const { layout, viewTop, width, height, place, cut, body } = paintings(c);
   const flameWide = layout.pieces.flames[2] / FLAME_FRAMES;
   const candles = layout.candles
     .map(({ kind, candle, flame, smoke }, i) => {
@@ -61,7 +74,6 @@ function mount(container, { c, n, m }, { sendBackUrl, onSendBack, locked = false
         <span class="smoke" data-candle="${i}" style="${place(smoke)}">${cut('smoke')}</span>`;
     })
     .join('');
-  const [cakeX, cakeY, cakeWide, cakeHigh] = layout.cake;
   // The topper stands on two sticks, between the candles.
   const sticks = wish === 'card' ? [190, 580].map((x) => `<span class="stick" style="left:${(x / width) * 100}%;height:${((560 - viewTop) / height) * 100}%">${cut('stick')}</span>`).join('') : '';
 
@@ -79,7 +91,7 @@ function mount(container, { c, n, m }, { sendBackUrl, onSendBack, locked = false
         ${wish === 'bunting' ? `<img class="bunting" src="${art(`${c}-wish`)}" alt="" draggable="false" hidden />` : words}
         <div class="cake" data-gift="0" data-stands="0.84" style="--ratio:${width / height};aspect-ratio:${width}/${height}">
           <div class="picture-stack">
-            <img class="body" src="${art(`${c}-cake`)}" style="${place([cakeX, cakeY, cakeWide, cakeHigh])}" alt="" draggable="false" />
+            ${body}
             ${sticks}${candles}
           </div>
           <button type="button" class="hit hit-body" data-i18n-attr="aria-label:birthday-cake.cakeLabel.${c}"></button>
@@ -235,4 +247,6 @@ export default {
   limits,
   parse,
   mount,
+  looks: ['c'],
+  given,
 };
