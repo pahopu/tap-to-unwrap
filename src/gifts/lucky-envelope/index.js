@@ -54,6 +54,8 @@ const limits = { name: 40, message: 300 };
 const SEAL_TRAVEL = SEAL_Y - (HINGE - SEAL_LIFT);
 const LETTER_REACH = 300;
 const LETTER_ENOUGH = 130;
+// How near the letter comes to the heading, in pixels.
+const HEADING_GAP = 6;
 
 const isText = (value, max) => typeof value === 'string' && value.trim() !== '' && value.length <= max;
 
@@ -121,6 +123,7 @@ function mount(container, { e, z, g, k, w, n, m, strokes }, { sendBackUrl, onSen
   const stage = $('.envelope-stage');
   const envelope = $('.envelope');
   const stack = $('.picture-stack');
+  const heading = $('h1');
   const [flap, lining, seal, letter] = ['.flap', '.lining', '.seal', '.letter'].map($);
   const [bodyButton, sealButton, letterButton] = ['.hit-body', '.hit-seal', '.hit-letter'].map($);
   const tuck = w && tuckIn({ stage, letter, hits: letterButton, kind: w, src: art(`tuck-${w}`), place });
@@ -176,11 +179,22 @@ function mount(container, { e, z, g, k, w, n, m, strokes }, { sendBackUrl, onSen
   let pulled = LETTER.tucked - LETTER.peeking;
   // A note is drawn out with the letter, a little further.
   const tuckTop = (offset) => TUCK.peeking + offset * (offset < 0 ? TUCK.pull : 1);
+  // How far the letter can rise before it meets the heading. Once there it stays, and the envelope slides
+  // down off it instead, with what is under it, so that the letter is still drawn out all the way.
+  let room = LETTER_REACH;
+  const sliding = [stack, letterButton, hint, $('.motion')];
+  function measureRoom() {
+    const space = envelope.offsetTop - heading.offsetTop - heading.offsetHeight - HEADING_GAP;
+    room = Math.min(LETTER.peeking + space * stageUnits(), LETTER_REACH);
+  }
   function setLetter(offset) {
     pulled = offset;
+    const slid = Math.max(-offset - room, 0) / stageUnits();
+    for (const element of sliding) element.style.translate = slid ? `0 ${slid}px` : '';
     letter.style.transform = `translateY(${percent(offset, LETTER.height)})`;
     tuck?.move(tuckTop(offset));
   }
+  const stageUnits = () => STAGE[1] / envelope.clientHeight;
   setFlap(0);
   setLetter(pulled);
 
@@ -237,14 +251,19 @@ function mount(container, { e, z, g, k, w, n, m, strokes }, { sendBackUrl, onSen
   function open() {
     if (stage.dataset.state !== 'lifted') return;
     stage.dataset.state = 'opening';
+    measureRoom();
     glide(setLetter, pulled, -LETTER_REACH, () => {
       crossFade(() => {
         stage.dataset.state = 'open';
         for (const element of [bodyButton, letterButton, hint, $('.motion')]) element.hidden = true;
-        if (!tuck) return;
-        // The letter leaves the envelope to the note, which stands up in it.
-        glide(tuck.move, tuckTop(-LETTER_REACH), TUCK.standing, undefined, 800);
-        tuck.offer();
+        // The envelope comes back up while the letter fades where it is, and a note stands up in its place.
+        const settle = (progress) => {
+          const between = (from, to) => from * (1 - progress) + to * progress;
+          setLetter(between(-LETTER_REACH, -room));
+          tuck?.move(between(tuckTop(-LETTER_REACH), TUCK.standing));
+        };
+        glide(settle, 0, 1, undefined, 800);
+        tuck?.offer();
       });
       waiting.allowSkip(false);
       onOpen?.();
@@ -291,7 +310,6 @@ function mount(container, { e, z, g, k, w, n, m, strokes }, { sendBackUrl, onSen
     }
   }
 
-  const stageUnits = () => STAGE[1] / envelope.clientHeight;
   bodyButton.addEventListener('click', shake);
   drag(sealButton, {
     onPress: lift,
@@ -306,7 +324,10 @@ function mount(container, { e, z, g, k, w, n, m, strokes }, { sendBackUrl, onSen
   drag(letterButton, {
     onPress: open,
     canDrag: () => stage.dataset.state === 'lifted',
-    onStart: () => cancelAnimationFrame(frame),
+    onStart: () => {
+      cancelAnimationFrame(frame);
+      measureRoom();
+    },
     onMove: (up) => setLetter(-Math.min(Math.max(up * stageUnits(), 0), LETTER_REACH)),
     onEnd: ({ flicked, cancelled }) => {
       if (!cancelled && (-pulled > LETTER_ENOUGH || (flicked && -pulled > 40))) open();

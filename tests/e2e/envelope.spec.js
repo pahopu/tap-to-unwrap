@@ -137,6 +137,69 @@ test('the seal and the letter follow the finger', async ({ page }) => {
   await state(page, 'lifted');
 });
 
+// On every frame from now on, how far above the foot of the heading's words the letter reaches, in pixels,
+// and anything left of it in a fading picture. `window.covered` keeps the worst.
+const watchHeading = (page) =>
+  page.evaluate(() => {
+    const words = document.createRange();
+    words.selectNodeContents(document.querySelector('.envelope-stage h1'));
+    window.covered = -Infinity;
+    const look = () => {
+      const foot = words.getBoundingClientRect().bottom;
+      for (const letter of document.querySelectorAll('.envelope .letter')) {
+        if (Number(getComputedStyle(letter).opacity) > 0) window.covered = Math.max(window.covered, foot - letter.getBoundingClientRect().top);
+      }
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+const covered = (page) => page.evaluate(() => window.covered);
+// How far the letter stands out of the envelope, and the envelope's width, in pixels.
+const drawn = (page) =>
+  page.evaluate(() => {
+    const [letter, pocket] = ['.letter', '.pocket'].map((part) => document.querySelector(part).getBoundingClientRect());
+    return { out: pocket.top - letter.top, width: pocket.width };
+  });
+
+const styles = { red: { z: 'goat' }, lotus: { e: 'lotus' }, mai: { e: 'mai' }, blush: { e: 'blush' } };
+async function neverCovers(page, extra) {
+  for (const [name, style] of Object.entries(styles)) {
+    await page.goto('about:blank');
+    await page.goto(`./${hashFor({ ...style, n: 'Nguyễn Hoàng Bảo Anh Thư và cả nhà mình', m: letter.m, ...extra }, 'lucky-envelope')}`);
+    await pictures(page);
+    await lettered(page);
+    await button(page, 'seal').click();
+    await state(page, 'lifted');
+    await expect(page.locator('.picture-stack.before')).toHaveCount(0);
+    await expect.poll(() => transform(page, 'letter')).toBe('translateY(0%)');
+    await watchHeading(page);
+    const height = await stageHeight(page);
+    const before = await drawn(page);
+    // As far as it goes, and held there: still drawn out all the way, from an envelope of the same size.
+    await pull(page, 'letter', height * 0.4, { release: false });
+    const after = await drawn(page);
+    expect(await covered(page), `${name}, pulled`).toBeLessThanOrEqual(0);
+    expect(Math.abs(after.out - before.out - height * 0.3), `${name}, drawn`).toBeLessThan(2);
+    expect(after.width, name).toBeCloseTo(before.width, 1);
+    await page.mouse.up();
+    await state(page, 'open');
+    await expect(page.locator('.picture-stack.before')).toHaveCount(0);
+    await expect(page.locator('.envelope .letter')).toHaveCSS('opacity', '0');
+    expect(await covered(page), `${name}, opening`).toBeLessThanOrEqual(0);
+    // The envelope is back where it stood.
+    await expect.poll(() => page.locator('.picture-stack').evaluate((stack) => stack.style.translate)).toBe('');
+  }
+}
+for (const [width, height] of [[320, 568], [390, 844], [844, 390]]) {
+  for (const [label, extra] of [['alone', {}], ['with a note', { w: 'hug' }]]) {
+    test(`at ${width} x ${height} the letter ${label} never covers the heading, in any envelope, under a long name`, async ({ page }) => {
+      test.slow();
+      await page.setViewportSize({ width, height });
+      await neverCovers(page, extra);
+    });
+  }
+}
+
 test('a real touch swipe lifts the flap and draws the letter out, without scrolling', async ({ page, browserName, hasTouch }) => {
   test.skip(browserName !== 'chromium' || !hasTouch, 'touch gestures can only be synthesised in Chromium');
   await page.goto(url);
@@ -208,6 +271,11 @@ test.describe('with Reduce motion', () => {
     await button(page, 'letter').click();
     await expectMessage(page);
     expect(await moving()).toBe(0);
+  });
+
+  test('the letter never covers the heading, nor does its fading picture', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await neverCovers(page);
   });
 });
 
