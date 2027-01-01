@@ -94,6 +94,8 @@ export function holdPictures(holder, { art, shape, after, onSkip }) {
   }
 
   function retry() {
+    // A deploy may have removed the picture since this page was made: see index.html.
+    window.renew();
     const missing = images.filter((image) => !image.complete || !image.naturalWidth);
     wait(missing);
     // Taking the address away and giving it back a moment later asks for the picture afresh.

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import { fillForm, hashFor, once, sample, stage } from './helpers.js';
 
@@ -52,10 +53,12 @@ test('every preview picture has a full address, the size it says and a light fil
   for (const { path } of ADDRESSES) {
     const { meta } = await read(request, path);
     const file = path ? `preview-${path.slice(0, -1)}.jpg` : 'preview.jpg';
-    expect(meta['og:image']).toBe(SITE + file);
     const response = await request.get(`./${file}`);
     expect(response.headers()['content-type']).toBe('image/jpeg');
     const bytes = await response.body();
+    // Chat apps keep a picture by its address, so a repainted one needs a new address to be seen.
+    const version = createHash('sha256').update(bytes).digest('hex').slice(0, 8);
+    expect(meta['og:image']).toBe(`${SITE}${file}?v=${version}`);
     expect(bytes.length, file).toBeLessThan(150 * 1024);
     // The JPEG's own size, from its first frame header.
     let i = 2;

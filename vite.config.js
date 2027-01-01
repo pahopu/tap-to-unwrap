@@ -1,8 +1,29 @@
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vite';
 import { GIFT_PAGES } from './src/shared/gift-pages.js';
 
 const BASE = '/tap-to-unwrap/';
 const SITE = `https://pahopu.github.io${BASE}`;
+
+const sha256 = (content) => createHash('sha256').update(content);
+
+// A preview picture's full address. Chat apps keep a picture by its address, so the address changes
+// when the picture does; the file's name stays, so cards already sent still find it.
+const preview = (file) => `${SITE}${file}?v=${sha256(readFileSync(new URL(`public/${file}`, import.meta.url))).digest('hex').slice(0, 8)}`;
+
+const frontPage = () => ({
+  name: 'front-page',
+  transformIndexHtml: {
+    order: 'post',
+    handler(html) {
+      const script = /<script>([\s\S]*?)<\/script>/.exec(html)[1];
+      return html
+        .replace("script-src 'self'", `script-src 'self' 'sha256-${sha256(script).digest('base64')}'`)
+        .replace(`${SITE}preview.jpg`, preview('preview.jpg'));
+    },
+  },
+});
 
 // The built page again, with another gift's words and picture in the tags chat apps read. It loads
 // the same files as the front page, so moving between the two downloads nothing again.
@@ -11,7 +32,7 @@ function dressed(html, { path, title, description, alt }) {
     description,
     'og:title': title,
     'og:description': description,
-    'og:image': `${SITE}preview-${path}.jpg`,
+    'og:image': preview(`preview-${path}.jpg`),
     'og:image:alt': alt,
   };
   for (const [key, value] of Object.entries(tags)) {
@@ -40,7 +61,7 @@ const giftPages = () => ({
 // GitHub Pages serves a project site from /<repo>/.
 export default defineConfig({
   base: BASE,
-  plugins: [giftPages()],
+  plugins: [frontPage(), giftPages()],
   // Pictures stay as separate files, so a visit only downloads the ones it shows.
   build: { assetsInlineLimit: 0 },
 });

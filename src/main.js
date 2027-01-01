@@ -46,6 +46,8 @@ function route() {
     const page = data && opensAt !== null;
     root.dataset.page = page ? 'gift' : 'broken';
     cleanup = page ? recipientPage(app, gift, data, opensAt) : brokenPage(app);
+    // Or this page is older than the link: see index.html.
+    if (!page) window.renew();
   }
   shown = location.href;
   translate(document);

@@ -7,8 +7,41 @@
     <meta name="theme-color" content="#0b1530" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'"
+      content="default-src 'self'; script-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'"
     />
+    <script>
+      // Kept in the page itself, because a deploy removes the files the last one named: a page from
+      // before it, still open or kept by the browser, may find its script or pictures gone, or be
+      // given a link it is too old to read. `renew` asks the site for the page afresh and reloads,
+      // but only if that page names other files than this one, and once for each new set of them.
+      // What follows # is never sent. (vite.config.js puts this script's hash in the policy above.)
+      (() => {
+        const files = (page) =>
+          [...page.querySelectorAll('script[src*="/assets/"], link[rel=stylesheet]')].map((file) => file.getAttribute('src') ?? file.getAttribute('href')).sort().join();
+        let asking = false;
+        window.renew = async () => {
+          if (asking) return;
+          asking = true;
+          try {
+            const answer = await fetch(location.href, { cache: 'reload' });
+            const latest = files(new DOMParser().parseFromString(await answer.text(), 'text/html'));
+            if (latest && latest !== files(document) && sessionStorage.getItem('tap-to-unwrap:renewed') !== latest) {
+              sessionStorage.setItem('tap-to-unwrap:renewed', latest);
+              location.reload();
+              return;
+            }
+          } catch {
+            // Offline, or storage is blocked and could not stop a second reload: the page stays as it is.
+          }
+          asking = false;
+        };
+        window.addEventListener('error', ({ target }) => {
+          if (!(target instanceof Element) || !(target.src ?? target.href ?? '').includes('/assets/')) return;
+          // Nobody is interrupted while reading: an opened gift waits for "Try again".
+          if (!document.querySelector('.recipient [data-state]:not([data-state=closed], [data-state=lit])')) window.renew();
+        }, true);
+      })();
+    </script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>tap-to-unwrap</title>
     <!-- What a chat app shows beside a link, in both languages at once. It never sees what follows #,
