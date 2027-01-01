@@ -1,4 +1,4 @@
-// Paints the flowers and their paper, and writes where each layer goes. Run with `npm run art`.
+// Paints the flowers, their paper and their hat, and writes where each layer goes. Run with `npm run art`.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { chromium } from '@playwright/test';
 
@@ -16,12 +16,13 @@ await page.route('http://art.test/**', (route) => {
 });
 await page.goto('http://art.test/');
 
-const { pictures, layout, flowers } = await page.evaluate(async () => {
+const { pictures, layout, hat, flowers } = await page.evaluate(async () => {
   const load = (path) => import(`http://art.test/${path}`);
   const { createPainter } = await load('paint.js');
   const { FLOWERS, STRIP, VIEWS, strip } = await load('flowers.js');
   const B = await load('bouquet.js');
-  const { wrapped } = await load('wrapped.js');
+  const H = await load('hat.js');
+  const { hatted, wrapped } = await load('wrapped.js');
   const make = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
   const webp = (canvas, quality = 0.78) => canvas.toDataURL('image/webp', quality).split(',')[1];
   const layer = (draw, [width, height]) => {
@@ -66,6 +67,15 @@ const { pictures, layout, flowers } = await page.evaluate(async () => {
   pictures['paper-sheet'] = webp(layer(B.sheet, B.SHEET));
   const shut = wrapped();
   pictures['paper-thumb'] = webp(square(shut, painted(shut), 240, 8));
+  // The hat uses the same flowers and stems.
+  const hatBoxes = {};
+  for (const [name, draw, size] of [['cone', H.hat.cone, H.HAT], ['under', H.hat.under, H.HAT], ['strap', H.turned.strap, H.TURNED], ['inside', H.turned.inside, H.TURNED], ['tie', H.tie, B.BUNCH]]) {
+    const canvas = layer(draw, size);
+    hatBoxes[name] = painted(canvas);
+    pictures[`hat-${name}`] = webp(cropped(canvas, hatBoxes[name]));
+  }
+  const under = hatted();
+  pictures['hat-thumb'] = webp(square(under, painted(under), 240, 8));
   for (const name of FLOWERS) {
     const canvas = layer((p) => strip(p, name), STRIP);
     pictures[name] = webp(canvas);
@@ -75,6 +85,7 @@ const { pictures, layout, flowers } = await page.evaluate(async () => {
   return {
     pictures,
     flowers: { FLOWERS, STRIP, VIEWS },
+    hat: { stage: H.STAGE, hat: H.HAT, opening: H.OPENING, boxes: { ...hatBoxes, stems: boxes.stems }, bunch: B.BUNCH, ...H.PLACE, pressed: B.SLOTS.map(H.pressed) },
     layout: {
       stage: B.STAGE,
       middle: B.MIDDLE,
@@ -99,10 +110,13 @@ for (const [name, data] of Object.entries(pictures)) {
   console.log(`${name}.webp`.padEnd(24), `${(bytes.length / 1024).toFixed(1)} KB`);
 }
 const sum = (names) => names.reduce((total, name) => total + sizes[name], 0) / 1024;
-const paper = sum(Object.keys(sizes).filter((name) => /^paper-(?!thumb)/.test(name)));
+const ways = {
+  'in paper': sum(Object.keys(sizes).filter((name) => /^paper-(?!thumb)/.test(name))),
+  'under a hat': sum(['paper-stems', ...Object.keys(sizes).filter((name) => /^hat-(?!thumb)/.test(name))]),
+};
 const heads = flowers.FLOWERS.map((name) => sizes[name] / 1024).sort((a, b) => a - b);
 const most = heads.slice(-3).reduce((a, b) => a + b);
-console.log(`a bouquet downloads ${(paper + heads[0]).toFixed(0)} KB with the lightest flower alone, ${(paper + most).toFixed(0)} KB with the three heaviest`);
+for (const [way, kb] of Object.entries(ways)) console.log(`a bouquet ${way} downloads ${(kb + heads[0]).toFixed(0)} KB with the lightest flower alone, ${(kb + most).toFixed(0)} KB with the three heaviest`);
 
 // Where each layer sits, for the gift to place them by the same numbers.
 const compact = (value) => JSON.stringify(value).replace(/"(\w+)":/g, '$1:').replaceAll('"', "'");
@@ -110,5 +124,5 @@ const list = (items) => `[\n${items.map((item) => `    ${compact(item)},\n`).joi
 const { slots, ...rest } = layout;
 writeFileSync(
   new URL('flower-layout.js', here),
-  `// Written by art/build-flowers.mjs: the flowers, where the three views of each lie on its strip, and\n// where each layer of the paper and each flower of the bunch goes.\nexport const FLOWERS = ${compact(flowers.FLOWERS)};\nexport const STRIP = ${compact(flowers.STRIP)};\nexport const VIEWS = ${compact(flowers.VIEWS)};\nexport const PAPER = {\n${Object.entries(rest).map(([key, value]) => `  ${key}: ${compact(value)},\n`).join('')}  slots: ${list(slots)},\n};\n`,
+  `// Written by art/build-flowers.mjs: the flowers, where the three views of each lie on its strip, and\n// where each layer of the paper and the hat and each flower of the bunch goes.\nexport const FLOWERS = ${compact(flowers.FLOWERS)};\nexport const STRIP = ${compact(flowers.STRIP)};\nexport const VIEWS = ${compact(flowers.VIEWS)};\nexport const PAPER = {\n${Object.entries(rest).map(([key, value]) => `  ${key}: ${compact(value)},\n`).join('')}  slots: ${list(slots)},\n};\nexport const HAT = {\n${Object.entries(hat).map(([key, value]) => `  ${key}: ${compact(value)},\n`).join('')}};\n`,
 );

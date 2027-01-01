@@ -9,7 +9,7 @@ const styles = [
   ...[{ z: 'goat' }, { e: 'lotus' }, { e: 'mai' }, { e: 'blush' }].map((data) => ['lucky-envelope', data]),
   ...[{}, { b: 'midnight' }, { b: 'sunny' }].map((data) => ['chocolate-box', data]),
   ...[{}, { c: 'midnight' }, { c: 'cupcakes' }].map((data) => ['birthday-cake', data]),
-  ['flowers', {}],
+  ...[{}, { w: 'hat' }].map((data) => ['flowers', data]),
 ];
 const link = (id, data) => `./${hashFor({ n: sample.n, m: sample.m, ...data }, id)}`;
 const named = (id, data) => `${id} ${Object.values(data)[0] ?? 'as it comes'}`;

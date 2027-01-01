@@ -43,6 +43,15 @@ const gifts = [
     fragile: /rose-[\w-]{8}\.webp/,
     stage: '.flower-stage',
   },
+  {
+    name: 'flowers under a hat',
+    id: 'flowers',
+    data: { w: 'hat', n: sample.n, m: message },
+    holder: '.bouquet',
+    art: ['.picture-stack'],
+    fragile: /hat-inside-[\w-]{8}\.webp/,
+    stage: '.flower-stage',
+  },
 ];
 const address = ({ id, data }, extra) => `./${hashFor({ ...data, ...extra }, id)}`;
 
@@ -105,7 +114,7 @@ test('a soft line holds the heading’s place while the lettering is on its way'
 });
 
 for (const gift of gifts) {
-  test.describe(gift.id, () => {
+  test.describe(gift.name ?? gift.id, () => {
     test('a wrapped shape holds the place, then the pictures fade in without a jump', async ({ page }) => {
       const release = await hold(page, '**/*.webp');
       await page.goto(address(gift), { waitUntil: 'commit' });

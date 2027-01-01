@@ -138,6 +138,7 @@ const placed = [
   { gift: 'chocolate-box', data: { n: sample.n, m: sample.m }, part: '.box', blank: 0.27 },
   { gift: 'birthday-cake', data: { n: sample.n, m: sample.m }, part: '.cake', blank: 0 },
   { gift: 'flowers', data: { n: sample.n, m: sample.m }, part: '.bouquet', blank: 0.12 },
+  { gift: 'flowers', data: { w: 'hat', n: sample.n, m: sample.m }, part: '.bouquet', blank: 0.05 },
 ];
 
 // Where the painting and what is under it lie, between the heading and the foot of the screen.
@@ -220,6 +221,10 @@ test('opening leaves the space over the gift, and the cake and the flowers give 
   await page.locator('.hit-left').click();
   await page.locator('.hit-right').click();
   await expect(page.locator('.laid-sheet')).toBeVisible();
+  expect(await space()).toBeLessThan(10);
+  await openAt(page, placed[5]);
+  await page.locator('.hit-hat').click();
+  await expect(page.locator('.poem-hat')).toBeVisible();
   expect(await space()).toBeLessThan(10);
 });
 

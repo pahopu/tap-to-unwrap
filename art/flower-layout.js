@@ -1,5 +1,5 @@
 // Written by art/build-flowers.mjs: the flowers, where the three views of each lie on its strip, and
-// where each layer of the paper and each flower of the bunch goes.
+// where each layer of the paper and the hat and each flower of the bunch goes.
 export const FLOWERS = ['rose','lotus','sunflower','daisy','lily','hydrangea'];
 export const STRIP = [660,270];
 export const VIEWS = {open:[0,0,270,270],aside:[270,0,270,270],bud:[540,0,120,160]};
@@ -25,4 +25,16 @@ export const PAPER = {
     {x:590,y:478,size:1.04,turn:0.35,view:'open',two:1,three:1,drawn:151},
     {x:404,y:498,size:1.14,turn:0.9,view:'open',two:0,three:0,drawn:0},
   ],
+};
+export const HAT = {
+  stage: [800,1000],
+  hat: [700,480],
+  opening: [400,474,370,288],
+  boxes: {cone:[16,29,667,417],under:[20,260,660,194],strap:[51,535,703,419],inside:[20,19,755,771],tie:[338,681,133,115],stems:[24,74,762,826]},
+  bunch: [800,960],
+  scale: 0.9,
+  knot: [404,796],
+  at: [44,74],
+  tilt: -0.13,
+  pressed: [[0,198],[-25,89],[48,46],[0,134],[0,105],[0,105],[0,0],[0,0],[0,13],[0,7],[0,0],[0,0],[0,0]],
 };

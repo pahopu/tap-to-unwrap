@@ -1,5 +1,7 @@
 /* Each way of giving them brings its own room. In paper: terracotta, against the jade of the paper. */
 :root[data-theme='flowers-paper'] { --wall: #7c4226; --round: #8e5332; --table: #27365f; --panel: #1b2748; --night: #101a33; --line: #7f8ec2; --muted: #dbe2f7; --action: #1f6b5a; }
+/* Under a hat: the plum of Huế, against the straw, and a garden green. */
+:root[data-theme='flowers-hat'] { --wall: #6a2c63; --round: #82407a; --table: #1d4a3c; --panel: #14362c; --night: #0b231c; --line: #6fa591; --muted: #d5ece2; --action: #5b3580; }
 :root[data-theme^='flowers-'] .falling[data-kind='petals'] b { background: #ffb3a8; opacity: 0.21; }
 
 .flower-stage { display: flex; flex-direction: column; align-items: center; text-align: center; }
@@ -67,6 +69,36 @@
 .laid-sheet .message.short { font-size: 2rem; text-wrap: balance; }
 .laid-sheet :focus-visible { outline-color: #2b2118; }
 
+/* Under the hat. `--pressed` is how far it holds the flowers down: 1 when shut, 0 once it is off. */
+[data-way='hat'] .bouquet { width: min(100%, 25rem, max(15rem, 54svh * 0.8)); aspect-ratio: 800 / 1000; }
+[data-way='hat'] .bunch { clip-path: none; transform: none; }
+[data-way='hat'] .bunch .stems { transform: scaleY(calc(1 - var(--pressed) * 0.1)); transform-origin: 50% 77%; }
+[data-way='hat'] .bunch .flower { transform: translate(calc(var(--pressed) * var(--across)), calc(var(--pressed) * var(--down))) rotate(var(--turn)); }
+/* The same point as in art/wrapped.js. */
+[data-way='hat'] .hat { transform-origin: 50% 74%; }
+[data-way='hat'] .hat img { position: absolute; }
+.bouquet .hit-hat { left: 6%; top: 8%; width: 88%; height: 46%; z-index: 9; touch-action: none; cursor: grab; }
+
+/* The hat turned over: words inside it, a slip for what does not fit, and the flowers over its brim. */
+.poem-hat { display: flex; flex-direction: column; align-items: center; width: min(100%, 29rem); scroll-margin: 0.5rem; }
+.poem-hat:focus { outline: none; }
+.poem { display: flex; flex-direction: column; align-items: center; width: 100%; color: #4a2a1c; }
+.hat-open { position: relative; width: 100%; aspect-ratio: 1; }
+.hat-open > * { position: absolute; }
+/* Behind the painting, so the words can be read even if it never arrives. */
+.hat-open::before { content: ''; position: absolute; left: 5%; right: 5%; top: 25%; bottom: 3.5%; border-radius: 50%; background: #fff0c8; }
+.poem .message { margin: 0; line-height: 1.34; white-space: pre-wrap; overflow-wrap: anywhere; }
+.verse { left: 18.5%; top: 37.5%; width: 63%; height: 46.5%; display: flex; flex-direction: column; justify-content: center; }
+.verse .message { text-wrap: balance; }
+/* The slip hangs from the brim, edged in the strap's silk. */
+.poem .hat-slip { position: relative; isolation: isolate; width: 82%; margin-top: -2.5%; padding: 1.1rem 1.25rem 2.6rem; font-size: 1.35rem; text-wrap: pretty; }
+.hat-slip::before, .hat-slip::after { content: ''; position: absolute; inset: 5px; z-index: -1; background: #fff3d3; -webkit-mask: var(--sheet) 0 0 / 100% 100%; mask: var(--sheet) 0 0 / 100% 100%; }
+.hat-slip::after { inset: 0; z-index: -2; background: #a868c4; }
+.poem-hat .lying { width: min(62%, 15rem, max(11rem, 30svh * 800 / 960)); margin-top: -12%; z-index: 1; }
+.poem:has(.hat-slip:not([hidden])) + .lying { margin-top: -2.2rem; }
+/* On the wall itself, with no paper under it. */
+.poem-hat .send-back { --fill: var(--accent); margin-top: 0.75rem; color: #2a1a00; }
+
 @media (orientation: portrait) and (max-height: 36rem) {
   .flower-stage h1 { font-size: 1.5rem; }
 }
@@ -75,9 +107,14 @@
   .laid-sheet { flex-direction: row; gap: 1.25rem; width: 100%; }
   .lying { flex: none; align-self: flex-start; position: sticky; top: 3.5rem; width: min(42%, 62svh * 800 / 960); }
   .laid-sheet .words { flex: 1; min-width: 0; }
+  .poem-hat { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; justify-items: center; align-content: center; column-gap: 1.5rem; width: min(92vw, 44rem); }
+  .poem { display: contents; }
+  .hat-open { grid-row: 1 / span 4; width: min(46vw, 80svh); color: #4a2a1c; }
+  .poem .hat-slip { width: 100%; margin-top: 0.5rem; color: #4a2a1c; }
+  .poem-hat .lying { width: min(70%, 62svh * 800 / 960); margin-top: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .laid-sheet { animation: flowers-fade 0.5s ease; }
+  .laid-sheet, .poem-hat { animation: flowers-fade 0.5s ease; }
   @keyframes flowers-fade { from { opacity: 0; } }
 }
