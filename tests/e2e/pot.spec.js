@@ -285,7 +285,7 @@ test('the pot is chosen, previewed, kept in the draft, linked and sent back', as
   await expect(frame.locator('#text')).toHaveText(message, { timeout: 15_000 });
   await press(page.locator('#confirm'));
   const url = await page.locator('#link').inputValue();
-  expect(url).toContain('/flowers/#2');
+  expect(url).toContain('/flowers-pot/#2');
   expect(carried(url).giftId).toBe('flowers');
   expect(sentData(url)).toEqual({ w: 'pot', f: 'rose.lotus.daisy', ...letter });
 

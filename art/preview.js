@@ -1,8 +1,9 @@
 // The pictures a chat app shows beside a link, gifts still shut: one of each gift for its own
 // address and one of all of them for the plain one. Chats often cut a picture to its middle square and
 // draw it very small, so everything that matters stands close together there, and a gift on its own
-// fills it. A gift is shown in its default style, never in the one the sender chose, and stands in
-// that style's own room, which build-preview.mjs takes from the site itself.
+// fills it. A gift is shown in its default style, whatever the sender chose, unless that style has a
+// page of its own (src/shared/gift-pages.js), and stands in that style's own room, which
+// build-preview.mjs takes from the site itself.
 import { base as stand, finishes, BASE_SIZE } from './base.js';
 import { between, bezier, oval, seed } from './brush.js';
 import { cakes, candle, flame, wickOf } from './cakes.js';
@@ -12,7 +13,9 @@ import * as envelope from './envelope.js';
 import { STAGE } from './envelope-layout.js';
 import { createPainter, shade } from './paint.js';
 import { goat } from './seals/goat.js';
-import { wrapped } from './wrapped.js';
+import { STAGE as HAT_STAGE } from './hat.js';
+import { STAGE as POT_STAGE } from './pot.js';
+import { hatted, potted, wrapped } from './wrapped.js';
 
 export const SIZE = [1200, 630];
 const PAPER = '#efb23e', PAPER_SHADE = '#c47a1e', RIBBON = '#c8342f';
@@ -125,6 +128,13 @@ const gifts = {
   flowers(p, x, y, size) {
     place(p, [wrapped()], [800, 980], [402, 940], [x, y], size);
   },
+  'flowers-hat'(p, x, y, size) {
+    shadow(p, x, y - 12 * size, 130 * size, 20 * size);
+    place(p, [hatted()], HAT_STAGE, [404, 960], [x, y], size);
+  },
+  'flowers-pot'(p, x, y, size) {
+    place(p, [potted()], POT_STAGE, [400, 1160], [x, y], size);
+  },
 };
 
 // Draws layers of a stage so that the point (atX, atY) of it lands on (x, y).
@@ -141,6 +151,8 @@ export const PICTURES = {
   chocolates: { table: 380, round: [600, 290, 580], gifts: { chocolates: [600, 596, 0.74] } },
   cake: { table: 510, round: [600, 300, 580], gifts: { cake: [600, 604, 0.76] } },
   flowers: { table: 510, round: [600, 300, 580], gifts: { flowers: [600, 606, 0.66] } },
+  'flowers-hat': { table: 510, round: [600, 300, 580], gifts: { 'flowers-hat': [600, 606, 0.66] } },
+  'flowers-pot': { table: 510, round: [600, 300, 580], gifts: { 'flowers-pot': [600, 606, 0.6] } },
   all: {
     table: 270,
     round: [600, 300, 580],

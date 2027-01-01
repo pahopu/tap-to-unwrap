@@ -1,4 +1,4 @@
-import { GIFT_PAGES } from './gift-pages.js';
+import { pageFor } from './gift-pages.js';
 import { pack, unpack } from './packing.js';
 
 // Two link formats. Both must be read for ever; only the newest is written.
@@ -51,9 +51,9 @@ export function decodeLink(raw) {
   }
 }
 
-// The gift's own page, for its preview. Only the part after # decides what opens.
+// The page with the gift's own preview. Only the part after # decides what opens.
 export function shareUrl(giftId, data, extra) {
-  const page = GIFT_PAGES[giftId];
+  const page = pageFor(giftId, data);
   const site = new URL(import.meta.env.BASE_URL, location.origin).href;
   return `${site}${page ? `${page.path}/` : ''}${encodeLink(giftId, data, extra)}`;
 }

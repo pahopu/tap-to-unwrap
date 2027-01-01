@@ -11,7 +11,7 @@ import { allGifts, getGift, startGift } from '../gifts/registry.js';
 
 // `sendingBack` is the gift the person has just received and wants to return.
 export function createPage(app, sendingBack) {
-  let gift = startGift();
+  let { gift } = startGift();
   app.append(
     html(`
       <section class="create">
@@ -326,8 +326,11 @@ export function createPage(app, sendingBack) {
   // Fills the form from a kept draft. Storage is not trusted: anything odd falls back to blank.
   function fill(saved) {
     const text = (value, max) => (typeof value === 'string' ? value.slice(0, max) : '');
-    gift = getGift(saved.gift) ?? startGift();
+    const start = startGift();
+    gift = getGift(saved.gift) ?? start.gift;
     picked = saved.picked && typeof saved.picked === 'object' ? { ...saved.picked } : {};
+    // Kept like a pick, so the draft still has the style once its days are over.
+    if (!getGift(saved.gift)) picked[gift.id] ??= start.style;
     form.elements.gift.value = gift.id;
     name.value = text(saved.name, gift.limits.name);
     message.value = text(saved.message, gift.limits.message);
@@ -522,7 +525,8 @@ export function createPage(app, sendingBack) {
   $('clear-draft').addEventListener('click', () => {
     const before = snapshot();
     reset();
-    fill({ gift: gift.id });
+    // Back to how a blank form starts today, but with the gift that is on it.
+    fill(gift === startGift().gift ? {} : { gift: gift.id });
     clearDraft();
     cleared = before;
     showDraft();

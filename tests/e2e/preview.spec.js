@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import { carried, fillForm, hashFor, once, sample, stage } from './helpers.js';
+import { encodeLink } from '../../src/shared/link.js';
 
 // Chat apps read the page without running it, and never see what follows #.
 const SITE = 'https://pahopu.github.io/tap-to-unwrap/';
@@ -13,8 +14,13 @@ const PAGES = [
   { gift: 'birthday-cake', path: 'cake', style: 'midnight', words: [/bánh sinh nhật/i, /birthday cake/i] },
   { gift: 'flowers', path: 'flowers', style: 'lily', words: [/hoa/i, /flowers/i] },
 ];
+// Styles with an address of their own, on top of their gift's.
+const STYLE_PAGES = [
+  { gift: 'flowers', path: 'flowers-hat', style: 'hat', words: [/hoa.*nón lá/i, /flowers.*hat/i] },
+  { gift: 'flowers', path: 'flowers-pot', style: 'pot', words: [/chậu hoa/i, /pot/i] },
+];
 // The plain address first: a gift of no particular kind.
-const ADDRESSES = [{ path: '', words: [/quà/i, /gift/i] }, ...PAGES.map((page) => ({ ...page, path: `${page.path}/` }))];
+const ADDRESSES = [{ path: '', words: [/quà/i, /gift/i] }, ...[...PAGES, ...STYLE_PAGES].map((page) => ({ ...page, path: `${page.path}/` }))];
 
 const read = async (request, path) => {
   const response = await request.get(`./${path}`);
@@ -71,11 +77,12 @@ test('every preview picture has a full address, the size it says and a light fil
   expect(pictures.size).toBe(ADDRESSES.length);
 });
 
-test('a new link is at its gift’s own address, whatever the style or the time', once, async ({ page, baseURL }) => {
+test('a new link is at its gift’s own address, or its style’s, whatever else it holds', once, async ({ page, baseURL }) => {
   await page.goto('./#new/snow-globe');
   const offered = await page.locator('input[name=gift]').evaluateAll((inputs) => inputs.map((input) => input.value));
   expect(offered).toEqual(PAGES.map(({ gift }) => gift));
-  for (const { gift, path, style } of PAGES) {
+  for (const { gift, path, style } of [...PAGES, ...STYLE_PAGES]) {
+    await page.evaluate(() => localStorage.clear());
     await page.goto(`./#new/${gift}`);
     await fillForm(page, sample);
     await page.locator(`.pick .choice:has(input[value=${style}])`).first().click();
@@ -94,11 +101,24 @@ test('a new link is at its gift’s own address, whatever the style or the time'
 
 test('a gift opens at any address, and its contents say which gift', once, async ({ page }) => {
   // The plain address is where every link sent before now points.
-  for (const address of ['', 'index.html', 'globe/', 'cake/', 'cake', 'envelope/index.html', 'chocolates/?fbclid=abc', 'flowers/']) {
+  for (const address of ['', 'index.html', 'globe/', 'cake/', 'cake', 'envelope/index.html', 'chocolates/?fbclid=abc', 'flowers/', 'flowers-hat/', 'flowers-pot/']) {
     await page.goto('about:blank');
     await page.goto(`./${address}${hashFor(sample)}`);
     await expect(stage(page), address).toBeVisible();
     await expect(page.locator('#who')).toHaveText(sample.n);
+  }
+});
+
+test('flowers under a hat or in a pot sent from the flowers’ one address still open', once, async ({ page }) => {
+  for (const [w, part] of [['hat', '.hit-hat'], ['pot', '.pot-body']]) {
+    for (const address of ['flowers/', 'flowers-hat/', 'flowers-pot/']) {
+      for (const hash of [hashFor({ w, n: sample.n, m: sample.m }, 'flowers'), encodeLink('flowers', { w, n: sample.n, m: sample.m })]) {
+        await page.goto('about:blank');
+        await page.goto(`./${address}${hash}`);
+        await expect(page.locator(part).first(), `${w} at ${address}`).toBeVisible();
+        await expect(page.locator('html')).toHaveAttribute('data-theme', `flowers-${w}`);
+      }
+    }
   }
 });
 

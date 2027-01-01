@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vite';
-import { GIFT_PAGES } from './src/shared/gift-pages.js';
+import { ALL_PAGES, GIFT_PAGES } from './src/shared/gift-pages.js';
 import { SYMBOLS } from './src/shared/packing.js';
 
 const BASE = '/tap-to-unwrap/';
@@ -76,8 +76,8 @@ function dressed(html, { path, title, description, alt }) {
   return html;
 }
 
-// One page for each gift, and 404.html, which GitHub Pages serves at any other address under the
-// site, so that a gift link still opens if its path was mistyped or capitalised.
+// One page for each gift and each style with its own, and 404.html, which GitHub Pages serves at any
+// other address under the site, so that a gift link still opens if its path was mistyped or capitalised.
 const giftPages = () => ({
   name: 'gift-pages',
   apply: 'build',
@@ -86,7 +86,7 @@ const giftPages = () => ({
     // The logo's link is relative, which from a folder would lead back to the folder.
     const html = String(bundle['index.html'].source).replace('href="./"', `href="${BASE}"`);
     const emit = (fileName, source) => this.emitFile({ type: 'asset', fileName, source });
-    for (const page of Object.values(GIFT_PAGES)) emit(`${page.path}/index.html`, dressed(html, page));
+    for (const page of ALL_PAGES) emit(`${page.path}/index.html`, dressed(html, page));
     emit('404.html', html);
   },
 });

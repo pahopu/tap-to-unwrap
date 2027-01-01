@@ -2,13 +2,13 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { extname } from 'node:path';
 import { chromium } from '@playwright/test';
-import { GIFT_PAGES } from '../src/shared/gift-pages.js';
+import { ALL_PAGES, GIFT_PAGES } from '../src/shared/gift-pages.js';
 
 const root = new URL('../', import.meta.url);
 // Small enough for every chat app to fetch it, and quick on a phone.
 const MAX_BYTES = 130 * 1024;
 const TYPES = { '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp' };
-// The styles the pictures show: every gift's default, which a link leaves out, but the globe's.
+// The styles the gifts' pictures show: each one's default, which a link leaves out, but the globe's.
 const DEFAULTS = { s: 'village' };
 
 // The room is the site's own, from its style sheets, so its colours and brushwork are written down once.
@@ -28,7 +28,7 @@ const size = await page.evaluate(async () => (await import('http://art.test/art/
 await page.setViewportSize({ width: size[0], height: size[1] });
 
 // The one of all five stands in the room a page has before a gift is chosen.
-const pictures = [['all'], ...Object.values(GIFT_PAGES).map(({ path, theme }) => [path, theme(DEFAULTS)])];
+const pictures = [['all'], ...ALL_PAGES.map(({ path, theme }) => [path, theme(DEFAULTS)])];
 for (const [name, theme] of pictures) {
   await page.evaluate(
     async ([name, theme]) => {
