@@ -273,13 +273,17 @@ async function holdFonts(page) {
 }
 
 test('a slow font never leaves the page blank or uncoloured', async ({ page }) => {
+  // On a clock that stands still the page never gives up on its fonts, so a page that waited for them
+  // would stay blank for good. That shows however slow the machine is, where a time limit would not.
+  await page.clock.install({ time: 0 });
+  await page.clock.pauseAt(1000);
   const release = await holdFonts(page);
   // `commit`, not `load`: what is looked at here is the wait itself.
   await page.goto(`./${hashFor({ ...sample, s: 'hanoi' })}`, { waitUntil: 'commit' });
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'hanoi', { timeout: 1500 });
-  await expect(page.locator('.globe')).toBeVisible({ timeout: 100 });
+  await expect(page.locator('.globe')).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'hanoi');
   // Only the lettering waits for its font, so it does not change shape under the reader.
-  await expect(page.locator('.for')).toBeHidden({ timeout: 100 });
+  await expect(page.locator('.for')).toBeHidden();
   release();
   await expect(page.locator('.for')).toBeVisible();
 });

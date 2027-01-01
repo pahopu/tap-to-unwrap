@@ -179,10 +179,10 @@ for (const [style, greeting, heading, keepsake] of [
 
 test('an older link opens as the red envelope with its New Year words', async ({ page, hasTouch }) => {
   await page.goto(`./${hashFor({ z: 'goat', n: sample.n, m: sample.m }, 'lucky-envelope')}`);
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'tet');
   await press(page.locator('.hit-seal'), hasTouch);
   await press(page.locator('.hit-letter'), hasTouch);
   await expect(page.locator('.note h2')).toHaveText('Happy Lunar New Year');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'tet');
   await expect(page.locator('.keepsake figcaption')).toHaveText('Peach blossom, for a bright new year');
 });
 
