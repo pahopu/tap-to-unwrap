@@ -84,10 +84,10 @@ test('a new mai link names its mai branch', once, async ({ page, hasTouch }) => 
   await page.goto(CREATE);
   await fillForm(page, sample);
   await choose(page, 'envelope', 'mai', hasTouch);
-  expect(data(await getLink(page, hasTouch))).toEqual({ e: 'mai', k: 'mai', n: sample.n, m: sample.m });
+  expect(data(await getLink(page, hasTouch))).toEqual({ e: 'mai', w: 'smiles', k: 'mai', n: sample.n, m: sample.m });
   await press(page.locator('#edit'), hasTouch);
   await choose(page, 'keepsake', 'blossom', hasTouch);
-  expect(data(await getLink(page, hasTouch))).toEqual({ e: 'mai', n: sample.n, m: sample.m });
+  expect(data(await getLink(page, hasTouch))).toEqual({ e: 'mai', w: 'smiles', n: sample.n, m: sample.m });
 });
 
 test('a mai link sent before the mai branch still opens with peach blossom', once, async ({ page }) => {
@@ -109,14 +109,14 @@ test('the mai branch under another greeting does not wish a new year', once, asy
 test('the link carries only what differs from the defaults', once, async ({ page, hasTouch }) => {
   await page.goto(CREATE);
   await fillForm(page, sample);
-  expect(data(await getLink(page, hasTouch))).toEqual({ z: 'goat', n: sample.n, m: sample.m });
+  expect(data(await getLink(page, hasTouch))).toEqual({ z: 'goat', w: 'smiles', n: sample.n, m: sample.m });
   await press(page.locator('#edit'), hasTouch);
   await choose(page, 'envelope', 'lotus', hasTouch);
   expect(data(await getLink(page, hasTouch))).toEqual({ e: 'lotus', g: 'anyday', n: sample.n, m: sample.m });
   await press(page.locator('#edit'), hasTouch);
   await choose(page, 'greeting', 'newyear', hasTouch);
   await choose(page, 'keepsake', 'cocoa', hasTouch);
-  expect(data(await getLink(page, hasTouch))).toEqual({ e: 'lotus', k: 'cocoa', n: sample.n, m: sample.m });
+  expect(data(await getLink(page, hasTouch))).toEqual({ e: 'lotus', w: 'smiles', k: 'cocoa', n: sample.n, m: sample.m });
 });
 
 test('both pickers work from the keyboard and are named for a screen reader', async ({ page }) => {

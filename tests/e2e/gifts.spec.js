@@ -86,7 +86,7 @@ for (const kind of ['blossom', 'mai', 'flowers', 'draw']) {
     await press(page.locator('#confirm'), hasTouch);
     const url = await page.locator('#link').inputValue();
     expect(url).toContain('#1/lucky-envelope/');
-    expect(data(url)).toEqual({ z: 'goat', ...(kind !== 'blossom' && { k: kind }), n: sample.n, m: sample.m });
+    expect(data(url)).toEqual({ z: 'goat', w: 'smiles', ...(kind !== 'blossom' && { k: kind }), n: sample.n, m: sample.m });
 
     const context = await browser.newContext();
     const recipient = await context.newPage();

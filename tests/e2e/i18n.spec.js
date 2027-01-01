@@ -16,7 +16,8 @@ test('every language has every string, and none is left as a copy', once, () => 
     for (const gift of ['snow-globe', 'lucky-envelope', ...['birthday', 'wedding', 'thanks', 'anyday'].map((each) => `lucky-envelope.${each}`), 'chocolate-box', 'birthday-cake']) expect(dictionary.suggestions[gift]?.length, `${code} ${gift}`).toBeGreaterThan(0);
     for (const [key, value] of Object.entries(dictionary.strings)) {
       expect(value.trim(), `${code} ${key}`).not.toBe('');
-      if (code !== 'en') expect(value, `${code} ${key}`).not.toBe(en.strings[key]);
+      // A plain number may read the same everywhere.
+      if (code !== 'en' && /\p{L}/u.test(value)) expect(value, `${code} ${key}`).not.toBe(en.strings[key]);
     }
   }
 });

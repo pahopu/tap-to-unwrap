@@ -1,0 +1,42 @@
+/* The note tucked in beside the letter, in the envelope and close up. Sizes are in its own width, so both
+   are one drawing. The colours are the paint's, kept under it: what the words are read against, and what
+   shows if the picture never comes. */
+.tuck { position: relative; aspect-ratio: 11 / 16; container-type: inline-size; isolation: isolate; color: var(--tuck-ink); font-family: var(--hand); text-align: center; line-height: 1; }
+.tuck[data-tuck='smiles'] { --tuck-paper: #f7cf7a; --tuck-ink: #8c1f2e; }
+.tuck[data-tuck='peace'] { --tuck-paper: #8ec5bd; --tuck-ink: #173f4c; }
+.tuck[data-tuck='sleep'] { --tuck-paper: #4b3f86; --tuck-ink: #ffe09a; }
+.tuck[data-tuck='coffee'] { --tuck-paper: #c3e2d3; --tuck-ink: #17493f; --tuck-stub: #23705d; }
+.tuck[data-tuck='hug'] { --tuck-paper: #f9ccd2; --tuck-ink: #8c1f2e; --tuck-stub: #b23f63; }
+.tuck[data-tuck='meal'] { --tuck-paper: #c6d8f2; --tuck-ink: #263f74; --tuck-stub: #3c5fa0; }
+.tuck-sheet { position: absolute; inset: 0; padding: 12%; background: var(--tuck-paper) content-box; }
+.tuck img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; pointer-events: none; user-select: none; -webkit-user-select: none; }
+.tuck p { position: absolute; z-index: 1; left: 0; right: 0; margin: 0; white-space: nowrap; transform: translateY(-50%); }
+.tuck.wish p { top: 19.8%; font-size: 35cqw; }
+.tuck.wish p + p { top: 35.6%; font-size: 15cqw; }
+.tuck.promise p { top: 11.5%; font-size: 11.5cqw; }
+.tuck.promise p + p { top: 22.8%; font-size: 13cqw; }
+.tuck-stub { position: absolute; inset: 75% 12% 9%; background: var(--tuck-stub); color: #fbf1da; }
+.tuck.promise .tuck-stub p { top: 74%; font-size: 11.5cqw; }
+:root[data-fonts='waiting'] .tuck p { visibility: hidden; }
+
+/* In the envelope: in front of the letter and the lifted seal, behind the pocket.
+   It is longer than the envelope is deep, so what is still below is cut off at the envelope's foot. */
+.tuck-slot { inset: 0; z-index: 4; clip-path: inset(-50% 0 11%); pointer-events: none; }
+.tuck-slot .tuck { position: absolute; filter: drop-shadow(0 0 0.4cqw #0006); }
+/* It stands a little above the envelope once the letter is open. Where the space over the gift is too
+   small for that, the envelope makes room, so that the note never reaches the heading. */
+.envelope-stage[data-state='open']:has(.hit-tuck) .envelope { --wide: min(52vw, 14rem, 26svh); margin-top: max(0px, calc(var(--wide) * 0.09 - var(--drop, 0px))); }
+
+.hit-tuck { z-index: 9; }
+/* Beside the words, clear of them and of the heading. */
+.hit-tuck span { position: absolute; top: 27%; right: -1.15rem; width: 1.5rem; height: 1.5rem; padding: 0.25rem; color: #2b2118; background: #fbf1da; border-radius: 50%; box-shadow: 0 1px 4px #0008; animation: fade 0.5s ease 0.7s both; }
+.hit-tuck svg { display: block; }
+
+dialog.tuck-view { align-items: center; justify-content: center; gap: 1rem; width: 100vw; height: 100dvh; padding: 1rem; background: none; border: 0; border-radius: 0; cursor: pointer; }
+dialog.tuck-view[open] { display: flex; }
+.tuck-view .tuck { flex: none; width: min(84vw, 24rem, (100dvh - 6.5rem) * 0.6875); }
+.tuck-view .button { background: var(--panel); }
+
+@media (prefers-reduced-motion: reduce) {
+  .hit-tuck span { animation: none; }
+}

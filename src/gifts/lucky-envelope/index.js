@@ -1,6 +1,6 @@
 // A lucky envelope: shake it, swipe the seal up to lift the flap, draw the letter out.
 import './style.css';
-import { BOXES, HINGE, LETTER, SEAL_LIFT, SEAL_Y, STAGE } from '../../../art/envelope-layout.js';
+import { BOXES, HINGE, LETTER, SEAL_LIFT, SEAL_Y, STAGE, TUCK } from '../../../art/envelope-layout.js';
 import { html, prefersReducedMotion, setOwnText } from '../../shared/dom.js';
 import { onLanguageChange, setText, t } from '../../shared/i18n.js';
 import { holdPictures } from '../../shared/loading.js';
@@ -9,6 +9,7 @@ import { decodeDrawing } from '../snow-globe/drawing.js';
 import { createDrawPad } from '../snow-globe/drawpad.js';
 import { anyDayKeepsakes, bindKeepsake, keepsakeCard, maiKeepsakes, tetKeepsakes } from '../snow-globe/keepsake.js';
 import { watchShake } from '../snow-globe/shake.js';
+import { tuckIn, tucks } from './tuck.js';
 
 // Painted by `npm run art`; only the pictures a page shows are downloaded.
 const files = import.meta.glob('./art/*.webp', { eager: true, query: '?url', import: 'default' });
@@ -16,6 +17,9 @@ const art = (name) => files[`./art/${name}.webp`];
 // The presents are painted once, for this gift and the snow globe.
 const gifts = import.meta.glob('../snow-globe/art/keep-*.webp', { eager: true, query: '?url', import: 'default' });
 const present = (name) => gifts[`../snow-globe/art/${name}.webp`];
+// The create page's picture for tucking in nothing: the empty place of a note.
+const noNote =
+  '<svg viewBox="0 0 64 64" fill="none" stroke="#fdf3dc" stroke-width="3" stroke-linecap="round"><rect x="17" y="10" width="30" height="44" rx="5" stroke-dasharray="5 6.5"/></svg>';
 const pencil =
   '<svg viewBox="0 0 64 64" fill="none" stroke="#fdf3dc" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M16 48l3-11 22-22 8 8-22 22zM36 20l8 8"/><path d="M14 56c8-6 14 3 22-1s9-4 14-2"/></svg>';
 
@@ -36,6 +40,7 @@ const styleNames = Object.keys(styles);
 // The words that head the letter. A link without one says New Year, as every link once did.
 const greetings = ['newyear', 'birthday', 'wedding', 'thanks', 'anyday'];
 const DEFAULT_GREETING = greetings[0];
+const NO_TUCK = 'none';
 // What the form holds, or a parsed link: the red envelope and New Year unless it says otherwise.
 const styleOf = (data) => styles[data.e ?? styleNames[0]];
 const unnamedKeepsake = (style) => style.unnamed ?? style.keepsakes[0];
@@ -62,8 +67,10 @@ function parse(data, extra) {
   // A drawing travels beside the data, and only a drawing keepsake has one.
   const strokes = k === 'draw' ? decodeDrawing(extra) : null;
   if (k === 'draw' ? !strokes : extra !== undefined) return null;
+  // The note is an extra: one this page does not know is left out, and the letter still arrives.
+  const w = tucks.includes(data.w) ? data.w : undefined;
   // One Unicode form for display: the font has whole Vietnamese letters, not every separate mark.
-  return { e, z, g, k, n: n.normalize('NFC'), m: m.normalize('NFC'), strokes };
+  return { e, z, g, k, w, n: n.normalize('NFC'), m: m.normalize('NFC'), strokes };
 }
 
 const percent = (value, whole) => `${(value / whole) * 100}%`;
@@ -72,7 +79,7 @@ const place = (x, y, width, height) =>
 const layer = (name, box, src) => `<img class="${name}" src="${src}" style="${place(...BOXES[box])}" alt="" draggable="false" />`;
 
 // `locked` is the gift before its time: it can be played with, but holds no message and will not open.
-function mount(container, { e, z, g, k, n, m, strokes }, { sendBackUrl, onSendBack, locked = false, onPeek, onOpen }) {
+function mount(container, { e, z, g, k, w, n, m, strokes }, { sendBackUrl, onSendBack, locked = false, onPeek, onOpen }) {
   const reducedMotion = prefersReducedMotion();
   const part = (name) => picture(e, name, z);
   const greeting = wordsFor('lucky-envelope.greeting', { g });
@@ -115,6 +122,7 @@ function mount(container, { e, z, g, k, n, m, strokes }, { sendBackUrl, onSendBa
   const stack = $('.picture-stack');
   const [flap, lining, seal, letter] = ['.flap', '.lining', '.seal', '.letter'].map($);
   const [bodyButton, sealButton, letterButton] = ['.hit-body', '.hit-seal', '.hit-letter'].map($);
+  const tuck = w && tuckIn({ stage, letter, hits: letterButton, kind: w, src: art(`tuck-${w}`), place });
   const hint = $('.hint');
   const note = $('.note');
   setOwnText($('h1 .who'), n);
@@ -161,12 +169,16 @@ function mount(container, { e, z, g, k, n, m, strokes }, { sendBackUrl, onSendBa
     // Once over the top, the letter passes in front of the seal.
     seal.style.zIndex = facing >= 0 ? 7 : 3;
     letter.style.visibility = facing < 0 ? 'visible' : 'hidden';
+    tuck?.show(facing < 0);
   }
   // The letter's top edge, in stage units below (or above) where it peeks out.
   let pulled = LETTER.tucked - LETTER.peeking;
+  // A note is drawn out with the letter, a little further.
+  const tuckTop = (offset) => TUCK.peeking + offset * (offset < 0 ? TUCK.pull : 1);
   function setLetter(offset) {
     pulled = offset;
     letter.style.transform = `translateY(${percent(offset, LETTER.height)})`;
+    tuck?.move(tuckTop(offset));
   }
   setFlap(0);
   setLetter(pulled);
@@ -228,6 +240,10 @@ function mount(container, { e, z, g, k, n, m, strokes }, { sendBackUrl, onSendBa
       crossFade(() => {
         stage.dataset.state = 'open';
         for (const element of [bodyButton, letterButton, hint, $('.motion')]) element.hidden = true;
+        if (!tuck) return;
+        // The letter leaves the envelope to the note, which stands up in it.
+        glide(tuck.move, tuckTop(-LETTER_REACH), TUCK.standing, undefined, 800);
+        tuck.offer();
       });
       waiting.allowSkip(false);
       onOpen?.();
@@ -329,6 +345,7 @@ function mount(container, { e, z, g, k, n, m, strokes }, { sendBackUrl, onSendBa
     waiting.stop();
     stopShake();
     stopGreeting();
+    tuck?.stop();
     keepsake.stop();
   };
   cleanup.unlock = unlock;
@@ -345,6 +362,9 @@ export default {
     { key: 'e', name: 'envelope', label: 'lucky-envelope.envelope', values: styleNames, fallback: styleNames[0] },
     // `suggest` fills the form until the sender picks for themselves; `fallback` is what a link leaves out.
     { key: 'g', name: 'greeting', label: 'lucky-envelope.occasion', strings: 'lucky-envelope.occasion', values: greetings, fallback: DEFAULT_GREETING, suggest: (data) => styleOf(data).greeting, words: true },
+    // Something from the sender belongs in a New Year envelope, so a wish is suggested. Never a promise:
+    // that is theirs to make. A link that names no note has none, as every link sent before notes did.
+    { key: 'w', name: 'tuck', label: 'lucky-envelope.tuck', values: [NO_TUCK, ...tucks], fallback: NO_TUCK, suggest: (data) => ((data.g ?? DEFAULT_GREETING) === 'newyear' ? 'smiles' : NO_TUCK), columns: 4 },
     // `strings` names the labels, which the gifts share.
     { key: 'k', name: 'keepsake', label: 'create.keepsake', strings: 'snow-globe.keepsake', values: (data) => styleOf(data).keepsakes, fallback: (data) => unnamedKeepsake(styleOf(data)), suggest: (data) => styleOf(data).keepsakes[0], after: true },
   ],
@@ -352,6 +372,7 @@ export default {
   stamp: (data) => (styleOf(data) === styles.red ? { z: newestSeal } : {}),
   picture: (field, value) => {
     if (field === 'envelope') return `<img class="boxed" src="${picture(value, 'thumb')}" alt="" draggable="false" />`;
+    if (field === 'tuck') return value === NO_TUCK ? noNote : `<img class="boxed" src="${art(`tuck-${value}-thumb`)}" alt="" draggable="false" />`;
     return value === 'draw' ? pencil : `<img src="${present(`keep-${value}-thumb`)}" alt="" draggable="false" />`;
   },
   editor: { field: 'keepsake', value: 'draw', create: createDrawPad },
