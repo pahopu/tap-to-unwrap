@@ -2,6 +2,8 @@
 :root[data-theme='flowers-paper'] { --wall: #7c4226; --round: #8e5332; --table: #27365f; --panel: #1b2748; --night: #101a33; --line: #7f8ec2; --muted: #dbe2f7; --action: #1f6b5a; }
 /* Under a hat: the plum of Huế, against the straw, and a garden green. */
 :root[data-theme='flowers-hat'] { --wall: #6a2c63; --round: #82407a; --table: #1d4a3c; --panel: #14362c; --night: #0b231c; --line: #6fa591; --muted: #d5ece2; --action: #5b3580; }
+/* In a pot: a sunlit ochre wall, against the blue and white, and a deep teal. */
+:root[data-theme='flowers-pot'] { --wall: #6b490a; --round: #795412; --table: #17464f; --panel: #10343b; --night: #0a2328; --line: #6fa3ab; --muted: #d3eaee; --action: #2f5796; }
 :root[data-theme^='flowers-'] .falling[data-kind='petals'] b { background: #ffb3a8; opacity: 0.21; }
 
 .flower-stage { display: flex; flex-direction: column; align-items: center; text-align: center; }
@@ -91,13 +93,50 @@
 .verse { left: 18.5%; top: 37.5%; width: 63%; height: 46.5%; display: flex; flex-direction: column; justify-content: center; }
 .verse .message { text-wrap: balance; }
 /* The slip hangs from the brim, edged in the strap's silk. */
-.poem .hat-slip { position: relative; isolation: isolate; width: 82%; margin-top: -2.5%; padding: 1.1rem 1.25rem 2.6rem; font-size: 1.35rem; text-wrap: pretty; }
-.hat-slip::before, .hat-slip::after { content: ''; position: absolute; inset: 5px; z-index: -1; background: #fff3d3; -webkit-mask: var(--sheet) 0 0 / 100% 100%; mask: var(--sheet) 0 0 / 100% 100%; }
-.hat-slip::after { inset: 0; z-index: -2; background: #a868c4; }
+.poem .verse-slip { position: relative; isolation: isolate; width: 82%; margin-top: -2.5%; padding: 1.1rem 1.25rem 2.6rem; font-size: 1.35rem; text-wrap: pretty; }
+.verse-slip::before, .verse-slip::after { content: ''; position: absolute; inset: 5px; z-index: -1; background: #fff3d3; -webkit-mask: var(--sheet) 0 0 / 100% 100%; mask: var(--sheet) 0 0 / 100% 100%; }
+.verse-slip::after { inset: 0; z-index: -2; background: var(--edge, #a868c4); }
 .poem-hat .lying { width: min(62%, 15rem, max(11rem, 30svh * 800 / 960)); margin-top: -12%; z-index: 1; }
-.poem:has(.hat-slip:not([hidden])) + .lying { margin-top: -2.2rem; }
+.poem:has(.verse-slip:not([hidden])) + .lying { margin-top: -2.2rem; }
 /* On the wall itself, with no paper under it. */
-.poem-hat .send-back { --fill: var(--accent); margin-top: 0.75rem; color: #2a1a00; }
+:is(.poem-hat, .planted) .send-back { --fill: var(--accent); margin-top: 0.75rem; color: #2a1a00; }
+
+/* In the pot. Each plant stands on its own foot, leaning a little, and rises out of the soil: `--up` is
+   how much of it is out and `--bloom` how far its bud has opened. */
+/* A flower's window is wider than the flower, and a leaning one reaches past the page's edge. */
+.flower-stage[data-way='pot'] { margin-inline: max(-1rem, 50% - 50vw); padding-inline: min(1rem, 50vw - 50%); overflow-x: clip; }
+[data-way='pot'] .bouquet { width: min(100%, 25rem, max(15rem, 62svh * 800 / 1200)); aspect-ratio: 800 / 1200; }
+[data-way='pot'] .picture-stack > * { position: absolute; }
+.plant { transform: rotate(var(--lean)); transform-origin: 50% 100%; clip-path: inset(-400% -100% 0); }
+.plant .shoot { position: absolute; inset: 0; transform: translateY(calc((1 - var(--up)) * 100%)); }
+.plant .shoot > * { position: absolute; }
+.plant:nth-of-type(even) .pot-stem { transform: scaleX(-1); }
+.plant :is(.bud, .bloom) { overflow: hidden; }
+.plant :is(.bud, .bloom) img { position: absolute; max-width: none; }
+.plant .bud { transform-origin: 50% 71%; transform: scale(calc(1 + var(--bloom) * 0.4)); opacity: calc(1 - var(--bloom) * 2.2); }
+.plant .bloom { transform: rotate(var(--turn)) scale(var(--bloom)); }
+.can { transform-origin: 50% 50%; z-index: 2; }
+.can img { position: absolute; }
+/* The water falls behind the plants, so that white petals are never lost in it. */
+.water { container-type: size; width: 17%; margin-left: -10.5%; overflow: hidden; opacity: 0; transition: opacity 0.2s; }
+.pouring .water { opacity: 1; }
+.water i { position: absolute; top: 0; width: 12%; height: 1.9rem; border-radius: 60% 60% 50% 50% / 90% 90% 20% 20%; background: #a5dcf7; }
+.pouring .water i { animation: pour 0.42s linear infinite; }
+@keyframes pour { from { transform: translateY(-3rem); } to { transform: translate(-60%, 100cqh); } }
+.bouquet .hit-can { left: 52%; top: 12%; width: 48%; height: 31%; z-index: 9; touch-action: none; cursor: grab; }
+
+/* Watered: the same pot, with the words come up on it in its own blue. */
+.planted { display: flex; flex-direction: column; align-items: center; width: 100%; scroll-margin: 0.5rem; }
+.planted:focus { outline: none; }
+.planted .poem { --edge: #2f5796; color: #22467f; }
+.pot-open { position: relative; width: min(100%, 25rem); aspect-ratio: 800 / 1200; }
+.pot-open > * { position: absolute; }
+.pot-open .lying, .pot-open .picture-stack { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* As in the hat, behind the painting. */
+.pot-open::before { content: ''; position: absolute; inset: 54% 11.5% 4.5%; background: #f4f2e8; clip-path: polygon(1% 0, 99% 0, 97% 35%, 90% 74%, 78% 100%, 22% 100%, 10% 74%, 3% 35%); }
+.pot-open:has(.lying[hidden]) { margin-top: -62%; }
+.pot-open .verse { left: 19%; top: 59.5%; width: 62%; height: 30%; }
+.planted .verse-slip { width: 88%; margin-top: 0.5rem; padding-bottom: 1.3rem; }
 
 @media (orientation: portrait) and (max-height: 36rem) {
   .flower-stage h1 { font-size: 1.5rem; }
@@ -110,11 +149,17 @@
   .poem-hat { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; justify-items: center; align-content: center; column-gap: 1.5rem; width: min(92vw, 44rem); }
   .poem { display: contents; }
   .hat-open { grid-row: 1 / span 4; width: min(46vw, 80svh); color: #4a2a1c; }
-  .poem .hat-slip { width: 100%; margin-top: 0.5rem; color: #4a2a1c; }
+  .poem .verse-slip { width: 100%; margin-top: 0.5rem; color: #4a2a1c; }
   .poem-hat .lying { width: min(70%, 62svh * 800 / 960); margin-top: 0; }
+  .flower-stage[data-way='pot'] { overflow-x: visible; }
+  .planted { display: grid; grid-template-columns: auto minmax(0, auto); align-items: center; justify-content: center; justify-items: center; column-gap: 1.75rem; width: min(92vw, 44rem); }
+  .pot-open { grid-row: 1 / span 2; align-self: start; width: min(17rem, 64svh); scroll-margin: 0.25rem; color: #22467f; }
+  .planted .verse-slip { width: 100%; margin-top: 0; align-self: end; color: #22467f; }
+  .planted .send-back { align-self: start; }
+  .planted .poem:has(.verse-slip[hidden]) + .send-back { grid-row: 1 / span 2; align-self: center; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .laid-sheet, .poem-hat { animation: flowers-fade 0.5s ease; }
+  .laid-sheet, .poem-hat, .planted { animation: flowers-fade 0.5s ease; }
   @keyframes flowers-fade { from { opacity: 0; } }
 }

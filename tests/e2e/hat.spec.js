@@ -10,7 +10,7 @@ const link = (data = {}) => `./${hashFor({ w: 'hat', ...letter, ...data }, 'flow
 
 const state = (page, value) => expect(page.locator('.flower-stage')).toHaveAttribute('data-state', value);
 const hat = (page) => page.locator('.hit-hat');
-const slip = (page) => page.locator('.hat-slip');
+const slip = (page) => page.locator('.verse-slip');
 const noOverflow = (page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 const speak = (page, lang) => page.addInitScript((code) => localStorage.setItem('tap-to-unwrap:lang', code), lang);
 // How tightly the hat holds the flowers: 1 when it is down.
@@ -182,7 +182,7 @@ for (const [name, text] of [
       // The flowers lie on its edge and not on its words.
       const covered = await page.evaluate(() => {
         const words = document.createRange();
-        words.selectNodeContents(document.querySelector('.hat-slip'));
+        words.selectNodeContents(document.querySelector('.verse-slip'));
         const lowest = words.getBoundingClientRect().bottom;
         return [...document.querySelectorAll('.lying .flower')].some((flower) => flower.getBoundingClientRect().top < lowest - 4);
       });

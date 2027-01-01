@@ -1,7 +1,8 @@
-// The bouquet still shut, in its paper or under its hat, as one picture: for the create page and the link previews.
+// The bouquet still shut, in its paper, under its hat or in its pot, as one picture: for the create page and the link previews.
 import { BUNCH, IN_PAPER, MIDDLE, SLOTS, STAGE, drawnIn, layers, stems } from './bouquet.js';
 import { STRIP, VIEWS, strip } from './flowers.js';
 import { HAT, PLACE, STAGE as HAT_STAGE, hat, pressed, tie } from './hat.js';
+import { CAN, PLACE as CAN_PLACE, PLANTS, STAGE as POT_STAGE, STEM, can, layers as potLayers, stem } from './pot.js';
 import { createPainter } from './paint.js';
 
 const layer = (draw, [width, height]) => {
@@ -71,5 +72,37 @@ export function hatted(kinds = ['rose', 'daisy']) {
   g.translate(at[0] + HAT[0] / 2, at[1] + HAT[1] * 0.74);
   g.rotate(tilt);
   g.drawImage(layer(hat.cone, HAT), -HAT[0] / 2, -HAT[1] * 0.74);
+  return canvas;
+}
+
+// In bud; `water` from 0 to 1 is how far the plants have grown, to look at them grown.
+export function potted(kinds = ['rose', 'daisy'], water = 0) {
+  const canvas = Object.assign(document.createElement('canvas'), { width: POT_STAGE[0], height: POT_STAGE[1] });
+  const g = canvas.getContext('2d');
+  const strips = kinds.map((name) => layer((p) => strip(p, name), STRIP));
+  const stalk = layer(stem, STEM);
+  g.drawImage(layer(potLayers.body, POT_STAGE), 0, 0);
+  PLANTS.forEach(({ x, y, length, lean, young, size, turn, view, two }, i) => {
+    const up = young + (length - young) * water;
+    g.save();
+    g.translate(x, y);
+    g.rotate(lean);
+    g.save();
+    if (i % 2) g.scale(-1, 1);
+    g.drawImage(stalk, 0, 0, STEM[0], up, -STEM[0] / 2, -up, STEM[0], up);
+    g.restore();
+    g.translate(0, -up);
+    g.rotate(water ? turn - lean : 0);
+    const [sx, sy, w, h] = VIEWS[water ? view : 'bud'];
+    g.drawImage(strips[two % kinds.length], sx, sy, w, h, (-w / 2) * size, (-h / 2 - (water ? 0 : 30)) * size, w * size, h * size);
+    g.restore();
+  });
+  g.drawImage(layer(potLayers.leaves, POT_STAGE), 0, 0);
+  if (water) return canvas;
+  const { at, scale, tilt } = CAN_PLACE;
+  g.translate(at[0] + (CAN[0] / 2) * scale, at[1] + (CAN[1] / 2) * scale);
+  g.rotate(tilt);
+  g.scale(scale, scale);
+  g.drawImage(layer(can, CAN), -CAN[0] / 2, -CAN[1] / 2);
   return canvas;
 }

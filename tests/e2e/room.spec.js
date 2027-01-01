@@ -9,7 +9,7 @@ const styles = [
   ...[{ z: 'goat' }, { e: 'lotus' }, { e: 'mai' }, { e: 'blush' }].map((data) => ['lucky-envelope', data]),
   ...[{}, { b: 'midnight' }, { b: 'sunny' }].map((data) => ['chocolate-box', data]),
   ...[{}, { c: 'midnight' }, { c: 'cupcakes' }].map((data) => ['birthday-cake', data]),
-  ...[{}, { w: 'hat' }].map((data) => ['flowers', data]),
+  ...[{}, { w: 'hat' }, { w: 'pot' }].map((data) => ['flowers', data]),
 ];
 const link = (id, data) => `./${hashFor({ n: sample.n, m: sample.m, ...data }, id)}`;
 const named = (id, data) => `${id} ${Object.values(data)[0] ?? 'as it comes'}`;
@@ -128,6 +128,8 @@ test('on a phone, every gift and its styles can be chosen without scrolling', as
     const bar = await edges(page, '.submit-bar');
     expect((await edges(page, '#gifts')).bottom).toBeLessThan(bar.top);
     expect((await edges(page, '#choices .pick >> nth=0')).bottom, id).toBeLessThan(bar.top);
+    // The flowers are the gift, so with the way to give them chosen first, they are still in sight.
+    if (id === 'flowers') expect((await edges(page, '.choice:has(input[value=rose])')).bottom).toBeLessThan(bar.top);
   }
 });
 

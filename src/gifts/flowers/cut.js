@@ -1,4 +1,4 @@
-// Cuts a message in two where a reader would pause: what goes in the hat, the space or line break
+// Cuts a message in two where a reader would pause: what there is room for, the space or line break
 // between, and the rest. `fits` says whether that much of it has room.
 
 // A rest shorter than this looks like a mistake.

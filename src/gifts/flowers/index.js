@@ -1,17 +1,18 @@
-// Flowers, in the sender's own mix of one to three kinds. They come wrapped in paper (paper.js) or under a
-// conical hat (hat.js). A further way of giving them (a pot to water) will be another value of `w`, with its
-// own page colours; the flowers and the rest of the link stay the same for all.
+// Flowers, in the sender's own mix of one to three kinds. They come wrapped in paper (paper.js), under a
+// conical hat (hat.js) or in bud in a pot to water (pot.js). Each way has its own page colours; the
+// flowers and the rest of the link are the same for all.
 import './style.css';
 import { FLOWERS } from '../../../art/flower-layout.js';
 import { GIFT_PAGES } from '../../shared/gift-pages.js';
 import { art } from './bunch.js';
 import { mountHat } from './hat.js';
 import { mountPaper } from './paper.js';
+import { mountPot } from './pot.js';
 
 // How they are given, the default first. A sent link names it unless it is the default, so only ever
 // add, at the end.
-const ways = ['paper', 'hat'];
-const mounts = { paper: mountPaper, hat: mountHat };
+const ways = ['paper', 'hat', 'pot'];
+const mounts = { paper: mountPaper, hat: mountHat, pot: mountPot };
 const MOST = 3;
 const BUNCH = 'rose.daisy';
 const limits = { name: 40, message: 300 };

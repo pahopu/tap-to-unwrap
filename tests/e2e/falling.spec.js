@@ -46,6 +46,10 @@ const openHat = async (page) => {
   await page.locator('.hit-hat').click();
   await expect(page.locator('.flower-stage')).toHaveAttribute('data-state', 'open');
 };
+const openPot = async (page) => {
+  await page.locator('.hit-can').click();
+  await expect(page.locator('.flower-stage')).toHaveAttribute('data-state', 'open', { timeout: 15_000 });
+};
 const animations = (page) =>
   falling(page).evaluate((layer) =>
     layer.getAnimations({ subtree: true }).filter((animation) => ['fall', 'sway'].includes(animation.animationName)).map(({ playState, playbackRate }) => `${playState} ${playbackRate}`),
@@ -59,6 +63,7 @@ for (const [name, link, kind, open] of [
   ['birthday cake', `./${hashFor({ n: sample.n, m: sample.m }, 'birthday-cake')}`, 'confetti', openCake],
   ['flowers', `./${hashFor({ n: sample.n, m: sample.m }, 'flowers')}`, 'petals', openFlowers],
   ['flowers under a hat', `./${hashFor({ w: 'hat', n: sample.n, m: sample.m }, 'flowers')}`, 'petals', openHat],
+  ['flowers in a pot', `./${hashFor({ w: 'pot', n: sample.n, m: sample.m }, 'flowers')}`, 'petals', openPot],
 ]) {
   test(`${name}: ${kind} fall behind the page and never take a touch`, async ({ page }) => {
     await page.goto(link);
@@ -168,6 +173,7 @@ for (const [name, id, data, open] of [
   ...['strawberry', 'midnight', 'cupcakes'].map((c) => [`${c} cake`, 'birthday-cake', { c, n: sample.n, m: sample.m }, openCake]),
   ['flowers', 'flowers', { n: sample.n, m: sample.m }, openFlowers],
   ['flowers under a hat', 'flowers', { w: 'hat', n: sample.n, m: sample.m }, openHat],
+  ['flowers in a pot', 'flowers', { w: 'pot', n: sample.n, m: sample.m }, openPot],
 ]) {
   test(`${name}: text still meets AA with a flake behind it`, async ({ page }) => {
     const passes = async () => {

@@ -139,6 +139,7 @@ const placed = [
   { gift: 'birthday-cake', data: { n: sample.n, m: sample.m }, part: '.cake', blank: 0 },
   { gift: 'flowers', data: { n: sample.n, m: sample.m }, part: '.bouquet', blank: 0.12 },
   { gift: 'flowers', data: { w: 'hat', n: sample.n, m: sample.m }, part: '.bouquet', blank: 0.05 },
+  { gift: 'flowers', data: { w: 'pot', n: sample.n, m: sample.m }, part: '.bouquet', blank: 0.14 },
 ];
 
 // Where the painting and what is under it lie, between the heading and the foot of the screen.

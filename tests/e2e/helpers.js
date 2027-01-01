@@ -172,7 +172,7 @@ export const lowContrast = async (page, { flake, midway = false } = {}) => {
       const layers = [];
       for (let node = element; node && node !== document.body; node = node.parentElement) {
         // Sheets and strokes of paint are drawn just behind what they belong to.
-        const brush = node.matches('.panel, .button, .choice, .topbar, .hat-open, .hat-slip') && getComputedStyle(node, '::before');
+        const brush = node.matches('.panel, .button, .choice, .topbar, .hat-open, .pot-open, .verse-slip') && getComputedStyle(node, '::before');
         if (brush && brush.display !== 'none') {
           const [r, g, b, a] = rgba(brush.backgroundColor);
           if (a * brush.opacity > 0) layers.push([r, g, b, a * brush.opacity]);

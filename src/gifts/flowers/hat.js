@@ -5,15 +5,13 @@ import { html, prefersReducedMotion, setOwnText } from '../../shared/dom.js';
 import { drag } from '../../shared/drag.js';
 import { setText } from '../../shared/i18n.js';
 import { holdPictures } from '../../shared/loading.js';
-import { art, bunch, clamp, nameFlowers, onBunch, percent, placeIn, spring } from './bunch.js';
-import { cut } from './cut.js';
+import { art, bring, bunch, clamp, nameFlowers, onBunch, percent, placeIn, spring } from './bunch.js';
+import { layWords } from './verse.js';
 
 // How far the finger travels, in stage units, to lift the hat right off, and how far the hat goes.
 const PULL = 340;
 const RISE = [26, -250];
 const LIFT_MS = 560;
-// The sizes the words are tried at inside the hat, in rem, and the one they have when some go below.
-const SIZES = [2.4, 1.9, 1.6, 1.4, 1.25];
 
 // `locked` is the gift before its time: it can be played with, but holds no message and will not open.
 export function mountHat(container, { kinds, n, m }, { sendBackUrl, onSendBack, locked = false, onPeek, onOpen }) {
@@ -40,7 +38,7 @@ export function mountHat(container, { kinds, n, m }, { sendBackUrl, onSendBack, 
         </div>
         <p class="hint" role="status"></p>
         <article class="poem-hat" hidden tabindex="-1">
-          <div class="poem" id="text"><div class="hat-open">${picture('strap', boxes.strap, turned)}${picture('inside', boxes.inside, turned)}<div class="verse"><p class="message"></p></div></div><p class="message hat-slip" hidden></p></div>
+          <div class="poem" id="text"><div class="hat-open">${picture('strap', boxes.strap, turned)}${picture('inside', boxes.inside, turned)}<div class="verse"><p class="message"></p></div></div><p class="message verse-slip" hidden></p></div>
           <div class="lying" role="img"></div>
           <a class="button send-back" data-i18n="flowers.sendBack"></a>
         </article>
@@ -59,8 +57,7 @@ export function mountHat(container, { kinds, n, m }, { sendBackUrl, onSendBack, 
   const text = $('#text');
   const inside = $('.hat-open');
   const verse = $('.verse');
-  const inHat = $('.verse .message');
-  const slip = $('.hat-slip');
+  const slip = $('.verse-slip');
   const lying = $('.lying');
   const hint = $('.hint');
   const [bodyButton, hatButton] = ['.hit-body', '.hit-hat'].map($);
@@ -118,32 +115,7 @@ export function mountHat(container, { kinds, n, m }, { sendBackUrl, onSendBack, 
     glide(1, finish, LIFT_MS * (1 - lifted));
   }
 
-  // ---------- the words ----------
-  // As large as the whole message can be inside the hat; if it is too long for that, its first part is
-  // there and the rest on the slip. Everything is in the page in order, whichever it is.
-  function write() {
-    const fits = (words, size) => {
-      inHat.style.fontSize = `${size}rem`;
-      inHat.textContent = words;
-      return inHat.offsetHeight <= verse.clientHeight;
-    };
-    const whole = SIZES.some((size) => fits(m, size));
-    const [first, gap, rest] = whole ? [m, '', ''] : cut(m, (words) => fits(words, SIZES.at(-1)));
-    inHat.textContent = first;
-    slip.hidden = !rest;
-    slip.textContent = rest;
-    // The space or line break between them, which shows nowhere but is part of the message.
-    if (inside.nextSibling !== slip) inside.nextSibling.remove();
-    if (gap) inside.after(gap);
-  }
-  // Again whenever the hat changes size or the lettering comes in, both of which change what fits.
-  let wide = 0;
-  const sizes = new ResizeObserver(() => {
-    if (!inside.clientWidth || inside.clientWidth === wide) return;
-    wide = inside.clientWidth;
-    write();
-  });
-  const lettering = new MutationObserver(write);
+  const words = layWords(m, { inside, verse, slip });
 
   function finish() {
     if (stage.dataset.state === 'open') return;
@@ -162,12 +134,9 @@ export function mountHat(container, { kinds, n, m }, { sendBackUrl, onSendBack, 
     }
     bouquet.hidden = true;
     opened.hidden = false;
-    wide = inside.clientWidth;
-    write();
+    words.write();
     // Set once the words are in: Chromium does not look again at text that arrives later.
     text.dir = 'auto';
-    sizes.observe(inside);
-    lettering.observe(document.documentElement, { attributeFilter: ['data-fonts'] });
     opened.focus({ preventScroll: true });
     if (!reducedMotion) turnOver(hatAt, heldAt);
     // Too tall for the screen, it is read from the hat down, with the heading over it.
@@ -176,17 +145,10 @@ export function mountHat(container, { kinds, n, m }, { sendBackUrl, onSendBack, 
     onOpen?.();
   }
 
-  // Brings an element from `from`, a place on the screen, to where it now is. `as` is how it starts out.
-  function bring(element, from, as = '') {
-    const to = element.getBoundingClientRect();
-    const [x, y] = [from.x + from.width / 2 - to.x - to.width / 2, from.y + from.height / 2 - to.y - to.height / 2];
-    const start = `translate(${x}px, ${y}px) scale(${from.width / to.width}) ${as}`;
-    element.animate([{ transform: start }, { transform: 'none' }], { duration: 700, easing: 'cubic-bezier(0.3, 1.2, 0.5, 1)' });
-  }
   // The lifted hat tips back towards the reader until its opening is round, while the bunch goes to its
   // place below and springs up.
   function turnOver(hatAt, heldAt) {
-    bring(inside, hatAt, 'rotate(7deg) scaleY(0.62)');
+    bring(inside, hatAt, { as: 'rotate(7deg) scaleY(0.62)' });
     // Stretched until its point and its brim lie on those of the hat as it will be.
     hat.style.cssText = placeIn(turned)([8, -24, SIZE[0] * 1.12, SIZE[1] * 1.4]);
     inside.append(hat);
@@ -235,8 +197,7 @@ export function mountHat(container, { kinds, n, m }, { sendBackUrl, onSendBack, 
 
   const cleanup = () => {
     cancelAnimationFrame(frame);
-    sizes.disconnect();
-    lettering.disconnect();
+    words.stop();
     waiting.stop();
     stopNaming();
   };
