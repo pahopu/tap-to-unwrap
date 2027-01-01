@@ -113,34 +113,40 @@ test('only a gift has something falling, and it goes when the gift does', async 
   await expect(page.locator('html')).not.toHaveAttribute('data-falling');
 });
 
-// The strongest a flake gets, read off the page itself.
+// The strongest each colour of flake gets, read off the page itself.
 const strongest = (page) =>
   falling(page).evaluate((layer) => {
-    const flake = getComputedStyle(layer.querySelector('b'));
-    return { color: layer.dataset.kind === 'snow' ? '#ffffff' : flake.backgroundColor, alpha: Number(flake.opacity) };
+    const flakes = [...layer.querySelectorAll('b')].map((flake) => {
+      const { backgroundColor, opacity } = getComputedStyle(flake);
+      return [layer.dataset.kind === 'snow' ? '#ffffff' : backgroundColor, Number(opacity)];
+    });
+    return [...new Map(flakes)].map(([color, alpha]) => ({ color, alpha }));
   });
 
 // Pink mixed into the dark green turns grey-brown unless there is enough of it, and strong enough.
-test('lucky envelope: a petal still reads as blossom pink against the green', async ({ page }) => {
+test('lucky envelope: a petal still reads as blossom pink against the wall and the table', async ({ page }) => {
   await page.goto(envelopeLink);
   await arrived(page);
-  const [r, g, b] = await falling(page).evaluate((layer) => {
+  const mixed = (ground) => falling(page).evaluate((layer, ground) => {
     const context = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
     const flake = getComputedStyle(layer.querySelector('b'));
-    context.fillStyle = getComputedStyle(document.body).getPropertyValue('--night');
+    context.fillStyle = getComputedStyle(document.body).getPropertyValue(ground);
     context.fillRect(0, 0, 1, 1);
     context.fillStyle = flake.backgroundColor;
     context.globalAlpha = Number(flake.opacity);
     context.fillRect(0, 0, 1, 1);
     return [...context.getImageData(0, 0, 1, 1).data];
-  });
+  }, ground);
   // The blossoms on the branch are a rose red leaning to blue, around 345 degrees of hue.
-  const chroma = Math.max(r, g, b) - Math.min(r, g, b);
-  const hue = 360 - (60 * (b - g)) / chroma;
-  expect(Math.max(r, g, b)).toBe(r);
-  expect(chroma).toBeGreaterThan(55);
-  expect(hue).toBeGreaterThan(330);
-  expect(hue).toBeLessThan(355);
+  for (const ground of ['--wall', '--table']) {
+    const [r, g, b] = await mixed(ground);
+    const chroma = Math.max(r, g, b) - Math.min(r, g, b);
+    const hue = 360 - (60 * (b - g)) / chroma;
+    expect(Math.max(r, g, b)).toBe(r);
+    expect(chroma).toBeGreaterThan(55);
+    expect(hue).toBeGreaterThan(330);
+    expect(hue).toBeLessThan(355);
+  }
 });
 
 for (const [name, id, data, open] of [
@@ -153,11 +159,12 @@ for (const [name, id, data, open] of [
   test(`${name}: text still meets AA with a flake behind it`, async ({ page }) => {
     const passes = async () => {
       await arrived(page);
-      const flake = await strongest(page);
-      expect(flake.alpha).toBeGreaterThan(0.1);
-      const { checked, failures } = await lowContrast(page, { flake });
-      expect(checked).toBeGreaterThan(4);
-      expect(failures).toEqual([]);
+      for (const flake of await strongest(page)) {
+        expect(flake.alpha).toBeGreaterThan(0.1);
+        const { checked, failures } = await lowContrast(page, { flake });
+        expect(checked).toBeGreaterThan(4);
+        expect(failures).toEqual([]);
+      }
     };
     await page.goto(`./${hashFor(data, id)}`);
     await passes();

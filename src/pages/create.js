@@ -6,6 +6,7 @@ import { shareUrl } from '../shared/link.js';
 import { glide, glideDetails, moveMs } from '../shared/motion.js';
 import { MAX_OPENING, TET_2027 } from '../shared/opening.js';
 import { drawQr } from '../shared/qr.js';
+import { setRoom } from '../shared/room/room.js';
 import { allGifts, getGift, startGift } from '../gifts/registry.js';
 
 // `sendingBack` is the gift the person has just received and wants to return.
@@ -14,76 +15,83 @@ export function createPage(app, sendingBack) {
   app.append(
     html(`
       <section class="create">
-        <h1 id="title"></h1>
-        <p class="lead" id="lead"></p>
-        <form id="form" class="panel" novalidate>
-          <fieldset>
-            <legend data-i18n="create.gift"></legend>
-            <div class="choices gifts" id="gifts"></div>
-          </fieldset>
-          <div id="choices"></div>
-          <label for="name" data-i18n="create.name"></label>
-          <input id="name" dir="auto" maxlength="${gift.limits.name}" autocomplete="off" enterkeyhint="next" data-i18n-attr="placeholder:create.namePlaceholder" />
-          <label for="message" data-i18n="create.message"></label>
-          <textarea id="message" dir="auto" rows="5" maxlength="${gift.limits.message}" data-i18n-attr="placeholder:create.messagePlaceholder" aria-describedby="privacy"></textarea>
-          <p class="counter" id="counter" aria-hidden="true"></p>
-          <p class="sr-only" id="left" role="status"></p>
-          <details class="suggest">
-            <summary data-i18n="create.suggestions"></summary>
-            <div class="suggestions" id="suggestions"></div>
-          </details>
-          <div id="extras"></div>
-          <details class="timed" id="timed">
-            <summary><span data-i18n="create.when"></span> <span id="when-now"></span></summary>
-            <fieldset>
-              <legend class="sr-only" data-i18n="create.when"></legend>
-              <label class="when"><input type="radio" name="when" value="now" checked /><span data-i18n="create.whenNow"></span></label>
-              <label class="when" id="tet"><input type="radio" name="when" value="tet" /><span data-i18n="create.whenTet"></span></label>
-              <label class="when"><input type="radio" name="when" value="custom" /><span data-i18n="create.whenCustom"></span></label>
+        <div class="intro">
+          <h1 id="title"></h1>
+          <p class="lead" id="lead"></p>
+          <div class="standing" id="standing" aria-hidden="true"></div>
+        </div>
+        <div class="work">
+          <form id="form" novalidate>
+            <fieldset class="gift-row">
+              <legend data-i18n="create.gift"></legend>
+              <div class="choices gifts" id="gifts"></div>
             </fieldset>
-            <div class="custom" id="custom" hidden>
-              <label for="at" data-i18n="create.at"></label>
-              <input id="at" type="datetime-local" />
+            <div class="panel">
+              <div id="choices"></div>
+              <label for="name" data-i18n="create.name"></label>
+              <input id="name" dir="auto" maxlength="${gift.limits.name}" autocomplete="off" enterkeyhint="next" data-i18n-attr="placeholder:create.namePlaceholder" />
+              <label for="message" data-i18n="create.message"></label>
+              <textarea id="message" dir="auto" rows="5" maxlength="${gift.limits.message}" data-i18n-attr="placeholder:create.messagePlaceholder" aria-describedby="privacy"></textarea>
+              <p class="counter" id="counter" aria-hidden="true"></p>
+              <p class="sr-only" id="left" role="status"></p>
+              <details class="suggest">
+                <summary data-i18n="create.suggestions"></summary>
+                <div class="suggestions" id="suggestions"></div>
+              </details>
+              <div id="extras"></div>
+              <details class="timed" id="timed">
+                <summary><span data-i18n="create.when"></span> <span id="when-now"></span></summary>
+                <fieldset>
+                  <legend class="sr-only" data-i18n="create.when"></legend>
+                  <label class="when"><input type="radio" name="when" value="now" checked /><span data-i18n="create.whenNow"></span></label>
+                  <label class="when" id="tet"><input type="radio" name="when" value="tet" /><span data-i18n="create.whenTet"></span></label>
+                  <label class="when"><input type="radio" name="when" value="custom" /><span data-i18n="create.whenCustom"></span></label>
+                </fieldset>
+                <div class="custom" id="custom" hidden>
+                  <label for="at" data-i18n="create.at"></label>
+                  <input id="at" type="datetime-local" />
+                </div>
+                <p class="notice" data-i18n="create.honest"></p>
+              </details>
+              <p class="notice" id="privacy" data-i18n="create.privacy"></p>
+              <div class="draft" id="draft" hidden>
+                <span role="status" id="draft-note"></span>
+                <button type="button" class="chip" id="clear-draft" data-i18n="create.clear"></button>
+                <button type="button" class="chip" id="undo-clear" data-i18n="create.undoClear" hidden></button>
+              </div>
+              <div class="submit-bar">
+                <p class="error" id="error" role="alert"></p>
+                <button class="button primary" type="submit" data-i18n="create.preview"></button>
+              </div>
             </div>
-            <p class="notice" data-i18n="create.honest"></p>
-          </details>
-          <p class="notice" id="privacy" data-i18n="create.privacy"></p>
-          <div class="draft" id="draft" hidden>
-            <span role="status" id="draft-note"></span>
-            <button type="button" class="chip" id="clear-draft" data-i18n="create.clear"></button>
-            <button type="button" class="chip" id="undo-clear" data-i18n="create.undoClear" hidden></button>
-          </div>
-          <div class="submit-bar">
-            <p class="error" id="error" role="alert"></p>
-            <button class="button primary" type="submit" data-i18n="create.preview"></button>
-          </div>
-        </form>
+          </form>
 
-        <section class="panel summary" id="summary" hidden>
-          <span class="picture" id="summary-picture" aria-hidden="true"></span>
-          <div class="summary-text">
-            <p><strong id="summary-gift"></strong></p>
-            <p class="summary-name"><span data-i18n="create.summaryFor"></span> <bdi id="summary-name"></bdi></p>
-            <p class="summary-message" id="summary-message"></p>
-            <p><span data-i18n="create.when"></span> <span id="summary-when"></span></p>
-          </div>
-          <button type="button" class="button" id="edit" data-i18n="create.edit"></button>
-        </section>
+          <section class="panel summary" id="summary" hidden>
+            <span class="picture" id="summary-picture" aria-hidden="true"></span>
+            <div class="summary-text">
+              <p><strong id="summary-gift"></strong></p>
+              <p class="summary-name"><span data-i18n="create.summaryFor"></span> <bdi id="summary-name"></bdi></p>
+              <p class="summary-message" id="summary-message"></p>
+              <p><span data-i18n="create.when"></span> <span id="summary-when"></span></p>
+            </div>
+            <button type="button" class="button" id="edit" data-i18n="create.edit"></button>
+          </section>
 
-        <section class="panel share" id="share" hidden aria-labelledby="share-title">
-          <h2 id="share-title" data-i18n="share.title" tabindex="-1"></h2>
-          <p class="notice" data-i18n="create.privacy"></p>
-          <label for="link" data-i18n="share.link"></label>
-          <input id="link" readonly />
-          <div class="row">
-            <button type="button" class="button primary" id="copy" data-i18n="share.copy"></button>
-            <button type="button" class="button" id="native" data-i18n="share.native" hidden></button>
-          </div>
-          <p class="status" id="status" role="status"></p>
-          <canvas id="qr" role="img" data-i18n-attr="aria-label:share.qrLabel"></canvas>
-          <p class="notice" id="dense" data-i18n="share.dense" hidden></p>
-          <button type="button" class="button" id="download-qr" data-i18n="share.downloadQr"></button>
-        </section>
+          <section class="panel share" id="share" hidden aria-labelledby="share-title">
+            <h2 id="share-title" data-i18n="share.title" tabindex="-1"></h2>
+            <p class="notice" data-i18n="create.privacy"></p>
+            <label for="link" data-i18n="share.link"></label>
+            <input id="link" readonly />
+            <div class="row">
+              <button type="button" class="button primary" id="copy" data-i18n="share.copy"></button>
+              <button type="button" class="button" id="native" data-i18n="share.native" hidden></button>
+            </div>
+            <p class="status" id="status" role="status"></p>
+            <canvas id="qr" role="img" data-i18n-attr="aria-label:share.qrLabel"></canvas>
+            <p class="notice" id="dense" data-i18n="share.dense" hidden></p>
+            <button type="button" class="button" id="download-qr" data-i18n="share.downloadQr"></button>
+          </section>
+        </div>
 
         <dialog id="preview" aria-labelledby="preview-title">
           <div class="preview-head">
@@ -110,6 +118,7 @@ export function createPage(app, sendingBack) {
   const dialog = $('preview');
   const share = $('share');
   let url = '';
+  let room;
 
   for (const each of allGifts) {
     $('gifts').append(
@@ -233,9 +242,7 @@ export function createPage(app, sendingBack) {
     $('summary').hidden = !folded;
   }
   function showSummary() {
-    const [first] = gift.choices;
-    // The chosen scene where the gift has one; its own picture otherwise.
-    $('summary-picture').innerHTML = first.after ? gift.icon() : gift.picture(first.name, form.elements[first.name].value);
+    $('summary-picture').innerHTML = look();
     setText($('summary-gift'), `${gift.id}.name`);
     setOwnText($('summary-name'), clean(name.value));
     setOwnText($('summary-message'), clean(message.value));
@@ -259,7 +266,20 @@ export function createPage(app, sendingBack) {
     const at = opening();
     return { ...data, n: clean(name.value), m: clean(message.value), ...(at && { o: at }) };
   };
-  const paint = () => setTheme(gift.theme(draft()));
+  // The chosen gift in the style it has now: the first choice's picture, unless that is a keepsake's.
+  const look = () => {
+    const [first] = gift.choices;
+    return first.after ? gift.icon() : gift.picture(first.name, form.elements[first.name].value);
+  };
+  function paint() {
+    setTheme(gift.theme(draft()));
+    for (const holder of [$('standing'), form.querySelector(`input[name=gift][value=${gift.id}] + .picture`)]) {
+      if (holder.dataset.look === look()) continue;
+      holder.dataset.look = look();
+      holder.innerHTML = look();
+    }
+    room?.place();
+  }
 
   function updateCounter() {
     $('counter').textContent = `${message.value.length}/${gift.limits.message}`;
@@ -579,8 +599,15 @@ export function createPage(app, sendingBack) {
   else fill(kept ?? {});
   if (sendingBack) writeDraft(snapshot());
   showDraft();
+  // The room is set about the gift beside the form, or the one picked from the row above it.
+  const beside = $('standing');
+  room = setRoom(
+    () => ({ element: beside.offsetParent ? beside : ($('gifts').offsetParent ? form.querySelector('input[name=gift]:checked + .picture') : $('summary-picture')), foot: 0.84 }),
+    [$('title'), $('lead'), $('gifts'), $('summary'), beside],
+  );
 
   return () => {
+    room.leave();
     app.removeEventListener('load', onLoad, true);
     window.removeEventListener('scroll', onScroll);
     window.removeEventListener('resize', onScroll);

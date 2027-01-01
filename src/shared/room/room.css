@@ -1,0 +1,89 @@
+/* The painted room every page stands in: a wall, a round painted on it behind the gift, and a table.
+   These are its colours with nothing chosen. A gift brings its own, in its own style.css: the README
+   ("A room for a gift") says what each one is for. Everything else here follows from them. */
+@import './shapes.css';
+
+:root {
+  --wall: #2f4a80;
+  --round: #42609b;
+  --table: #3c2350;
+  --panel: #2b183b;
+  --night: #1c0f28;
+  --line: #9c7fb4;
+  --muted: #e3d6ee;
+  --accent: #ffd774;
+}
+
+/* Registered as colours, so that the page can fade from one room to another. */
+@property --wall { syntax: '<color>'; inherits: true; initial-value: #2f4a80; }
+@property --round { syntax: '<color>'; inherits: true; initial-value: #42609b; }
+@property --table { syntax: '<color>'; inherits: true; initial-value: #3c2350; }
+@property --panel { syntax: '<color>'; inherits: true; initial-value: #2b183b; }
+@property --night { syntax: '<color>'; inherits: true; initial-value: #1c0f28; }
+@property --line { syntax: '<color>'; inherits: true; initial-value: #9c7fb4; }
+@property --muted { syntax: '<color>'; inherits: true; initial-value: #e3d6ee; }
+@property --accent { syntax: '<color>'; inherits: true; initial-value: #ffd774; }
+/* On the body, so the root already holds the new colours while the page is still on its way to them. */
+:root[data-page='create'] body {
+  transition: --wall var(--move), --round var(--move), --table var(--move), --panel var(--move), --night var(--move), --line var(--move), --muted var(--move), --accent var(--move);
+}
+
+/* Behind whatever falls, which is behind everything else. room.js says where the gift stands. */
+.room { position: absolute; inset: 0; z-index: -2; overflow: hidden; background: var(--wall); pointer-events: none; }
+.room .table { position: absolute; inset: 0; background: var(--table); transform: translateY(calc(var(--stands, 62svh) + 1.2rem)); }
+.room .table::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 calc(100% - 1px);
+  height: 2.2rem;
+  background: var(--table);
+  -webkit-mask: var(--table-edge) 50% 0 / max(100%, 68rem) 100% no-repeat;
+  mask: var(--table-edge) 50% 0 / max(100%, 68rem) 100% no-repeat;
+}
+.room .round {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--across, 0);
+  height: var(--across, 0);
+  background: var(--round);
+  border-radius: 51% 49% 48% 52% / 49% 52% 48% 51%;
+  transform: translate(var(--x, 0), var(--y, 0));
+}
+/* Brush marks over all of it, the same ones whatever the colours. */
+.room::after { content: ''; position: absolute; inset: 0; background: url(./strokes.webp) 0 0 / 34rem; opacity: 0.07; }
+/* Where a gift is being chosen the room moves to the next one; elsewhere it stays with the gift. */
+:root[data-page='create'] .room[data-placed] :is(.table, .round) { transition: transform var(--move) ease, width var(--move) ease, height var(--move) ease; }
+
+/* A sheet of the room's darkest paint, with a brushed edge, for forms and for words. */
+.panel { position: relative; isolation: isolate; }
+.panel::before {
+  content: '';
+  position: absolute;
+  inset: 0 -0.25rem;
+  z-index: -1;
+  background: var(--panel);
+  -webkit-mask: var(--sheet) 0 0 / 100% 100%;
+  mask: var(--sheet) 0 0 / 100% 100%;
+}
+
+/* A button is one pull of the brush, in `--fill`. */
+.button { position: relative; isolation: isolate; }
+.button::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--fill);
+  -webkit-mask: var(--stroke) 0 0 / 100% 100%;
+  mask: var(--stroke) 0 0 / 100% 100%;
+}
+
+/* Paper to read from, in a gilt frame. The colour is there even under a frame that could not be drawn. */
+.framed { background: #fbf1da padding-box; border: 0.75rem solid transparent; border-image: var(--frame) 36 fill / 1.5rem stretch; }
+
+/* Buttons on paper: quiet ones in a darker cream, and the main one in the gift's own ink. */
+:is(.card, .note, .slip, .wish) .button { --fill: #ead9b4; color: #2b2118; }
+:is(.card, .note, .slip, .wish) :is(.send-back, .button.primary) { --fill: var(--action); color: #fff; }
+/* A wish written on the wall itself has no paper under its button. */
+.wish[data-wish='stars'] .send-back { --fill: var(--accent); color: #2a1a00; }

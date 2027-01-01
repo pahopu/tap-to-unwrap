@@ -1,7 +1,7 @@
-/* Each cake brings its own colours: rose, a night sky and a garden teal. */
-:root[data-theme='cake-strawberry'] { --top: #853249; --night: #2b0f1f; --panel: #4e1c31; --line: #b4738c; --accent: #ffd9a0; --muted: #f6d8e1; --action: #8f2b4a; }
-:root[data-theme='cake-midnight'] { --top: #353070; --night: #080a20; --panel: #1f1d4a; --line: #7b78b8; --accent: #ffd27d; --muted: #c9cdf2; --action: #2c3580; }
-:root[data-theme='cake-cupcakes'] { --top: #23574f; --night: #0c2529; --panel: #19443f; --line: #6fa39c; --accent: #ffd27d; --muted: #d6efe9; --action: #8a4d12; }
+/* Each cake brings its own room: rose, a night sky and a garden teal. */
+:root[data-theme='cake-strawberry'] { --wall: #922e4a; --round: #a63d5b; --table: #1f4668; --panel: #16334e; --night: #0c2136; --line: #6f9cc1; --muted: #d3e6f6; --action: #8f2b4a; }
+:root[data-theme='cake-midnight'] { --wall: #463f9c; --round: #5a53b1; --table: #5c2750; --panel: #431a3a; --night: #2c0f26; --line: #ad7ba1; --muted: #f0d8ea; --action: #2c3580; }
+:root[data-theme='cake-cupcakes'] { --wall: #1a5d56; --round: #29736a; --table: #6a2c34; --panel: #4b1c23; --night: #321014; --line: #b87f84; --muted: #f4dadc; --action: #8a4d12; }
 
 .cake-stage { display: flex; flex-direction: column; align-items: center; text-align: center; }
 .cake-stage :is(h1, .message) { font-family: var(--hand); font-weight: 400; }
@@ -60,8 +60,6 @@
 .wish:focus { outline: none; }
 .wish .message { margin: 0; max-width: 100%; font-size: 1.5rem; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; text-wrap: pretty; }
 .wish .message.short { font-size: 2rem; text-wrap: balance; }
-.wish .button { font-family: system-ui, sans-serif; }
-.wish .send-back { color: #fff; background: var(--action); border-color: var(--action); }
 
 /* A. A card on two sticks, painted in nine parts so that its corners keep their shape. */
 .wish[data-wish='card'] {
@@ -94,9 +92,6 @@
   margin-top: 0.75rem;
   padding: 1.25rem;
   color: #2b2118;
-  background: #fbf1da;
-  border-radius: 1.25rem;
-  box-shadow: inset 0 0 0 0.4rem #fbf1da, inset 0 0 0 0.55rem #e9b552;
   /* It only fades: the page may be scrolling to it, and must find it where it will stay. */
   animation: wish-fade 0.8s 0.3s ease both;
 }

@@ -159,7 +159,7 @@ for (const [style, greeting, heading, keepsake] of [
     await pictures(page);
     await passes();
     await shot('1-shut');
-    expect(requested.filter((name) => name.endsWith('.webp')).sort()).toEqual(parts.map((part) => `${style}-${part}.webp`));
+    expect(requested.filter((name) => name.endsWith('.webp')).sort()).toEqual([...parts.map((part) => `${style}-${part}.webp`), 'strokes.webp'].sort());
     await press(page.locator('.hit-seal'), hasTouch);
     await expect(page.locator('.envelope-stage')).toHaveAttribute('data-state', 'lifted');
     await expect.poll(() => page.locator('.letter').evaluate((letter) => letter.style.transform)).toBe('translateY(0%)');

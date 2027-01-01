@@ -44,7 +44,7 @@ test('only the chosen scene is downloaded', async ({ page }) => {
   page.on('request', (request) => requested.push(new URL(request.url()).pathname.split('/').pop()));
   await page.goto(`./${hashFor({ ...sample, s: 'hanoi' })}`, { waitUntil: 'networkidle' });
   const images = requested.filter((name) => name.endsWith('.webp')).map((name) => name.replace(/-[\w-]{8}\.webp$/, ''));
-  expect(images.sort()).toEqual(['base-walnut', 'hanoi']);
+  expect(images.sort()).toEqual(['base-walnut', 'hanoi', 'strokes']);
 });
 
 test('each scene stays light enough for a phone', once, async () => {

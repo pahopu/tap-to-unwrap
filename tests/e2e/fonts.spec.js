@@ -37,16 +37,16 @@ async function openAll(page, data) {
   await settled(page);
 }
 
-test('headings, name and message use Patrick Hand; the interface keeps the system font', async ({ page }) => {
+test('headings, labels, name and message use Patrick Hand; the rest of the interface keeps the system font', async ({ page }) => {
   const files = fontFiles(page);
   await openAll(page, {});
   for (const selector of ['.for', '#who', '#text']) expect(await family(page, selector), selector).toContain('Patrick Hand');
-  for (const selector of ['#download', '#lang button', 'figcaption']) expect(await family(page, selector), selector).not.toContain('Patrick');
+  for (const selector of ['#lang button', 'figcaption', '.hint']) expect(await family(page, selector), selector).not.toContain('Patrick');
   expect(await handLoaded(page)).toBe(true);
   expect(files.sort()).toEqual(['patrick-hand-latin', 'patrick-hand-vietnamese']);
   await page.goto('./');
-  for (const selector of ['h1', '#preview-title', '#share-title']) expect(await family(page, selector), selector).toContain('Patrick Hand');
-  for (const selector of ['.lead', 'legend', '#name', '#message']) expect(await family(page, selector), selector).not.toContain('Patrick');
+  for (const selector of ['h1', '#preview-title', '#share-title', 'legend', 'label[for]', '.button']) expect(await family(page, selector), selector).toContain('Patrick Hand');
+  for (const selector of ['.lead', '.choice', '#name', '#message']) expect(await family(page, selector), selector).not.toContain('Patrick');
 });
 
 test('other Latin letters bring one more file, only when a page needs it', async ({ page }) => {

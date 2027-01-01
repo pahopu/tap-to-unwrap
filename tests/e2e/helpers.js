@@ -124,8 +124,9 @@ export const moving = (page) =>
       .map((animation) => animation.animationName ?? animation.transitionProperty),
   );
 
-// WCAG contrast of every visible piece of text against what is painted behind it. Where that
-// is the page gradient, both of its ends are tried and the worse one counts.
+// WCAG contrast of every visible piece of text against what is painted behind it. Where that is the
+// room, it is held against the wall and the table alike, and the round if it touches it, all with a
+// brush mark over them.
 export const lowContrast = async (page, { flake, midway = false } = {}) => {
   await lettered(page);
   // `midway` measures a fade where the caller has stopped it, instead of waiting for it to end.
@@ -147,18 +148,36 @@ export const lowContrast = async (page, { flake, midway = false } = {}) => {
     const ratio = (a, b) => (Math.max(light(a), light(b)) + 0.05) / (Math.min(light(a), light(b)) + 0.05);
     // The body has the colours on screen, even while they are still fading in.
     const root = getComputedStyle(document.body);
-    let pageEnds = ['--top', '--night'].map((name) => rgba(root.getPropertyValue(name)));
-    // Something falling behind the page: a flake of this colour and strength under the text.
-    if (flake) pageEnds = pageEnds.map((end) => over([...rgba(flake.color).slice(0, 3), flake.alpha], end));
+    const strokes = Number(getComputedStyle(document.querySelector('.room'), '::after').opacity);
+    const painted = (name) => {
+      const paint = over([255, 255, 255, strokes], rgba(root.getPropertyValue(name)));
+      // Something falling behind the page: a flake of this colour and strength under the text.
+      return flake ? over([...rgba(flake.color).slice(0, 3), flake.alpha], paint) : paint;
+    };
+    const wallAndTable = ['--wall', '--table'].map(painted);
+    const round = document.querySelector('.room .round').getBoundingClientRect();
+    // The table is in front of the round's foot.
+    const roundFoot = Math.min(round.bottom, document.querySelector('.room .table').getBoundingClientRect().top);
+    const room = (element) => {
+      const box = element.getBoundingClientRect();
+      const touches = box.left < round.right && box.right > round.left && box.top < roundFoot && box.bottom > round.top;
+      return touches ? [...wallAndTable, painted('--round')] : wallAndTable;
+    };
     const backgrounds = (element) => {
       const layers = [];
       for (let node = element; node && node !== document.body; node = node.parentElement) {
+        // Sheets and strokes of paint are drawn just behind what they belong to.
+        const brush = node.matches('.panel, .button, .choice, .topbar') && getComputedStyle(node, '::before');
+        if (brush && brush.display !== 'none') {
+          const [r, g, b, a] = rgba(brush.backgroundColor);
+          if (a * brush.opacity > 0) layers.push([r, g, b, a * brush.opacity]);
+        }
         const color = rgba(getComputedStyle(node).backgroundColor);
         if (color[3] > 0) layers.push(color);
-        if (color[3] > 0.99) break;
+        if (layers.at(-1)?.[3] > 0.99) break;
       }
       const opaque = layers.at(-1)?.[3] > 0.99;
-      return (opaque ? [layers.at(-1)] : pageEnds).map((base) => layers.reduceRight((under, layer) => over(layer, under), base));
+      return (opaque ? [layers.at(-1)] : room(element)).map((base) => layers.reduceRight((under, layer) => over(layer, under), base));
     };
 
     const failures = [];

@@ -28,7 +28,8 @@ Any gift can be set to open at a chosen moment, with Tết 2027 (midnight in Vie
 - **Stable links.** `#1/snow-globe/…` carries a format version and a gift id. Choices left at their default are not written, so older links open unchanged.
 - **Drawings in the link.** A drawing is simplified to straight runs on a 256 × 256 grid and added as a further `/…` part, two bytes a point. It is capped at 900 bytes, so the longest message plus a full drawing (about 2,700 characters) still fits one QR code.
 - **Painted in code.** The scenes, stands, presents and envelope are drawn by the brush scripts in `art/` and saved as WebP (about 105 KB a scene, 55 KB a present, 135 to 150 KB an envelope, 25 to 35 KB a note tucked into one, 160 to 180 KB a box of chocolates and 65 to 75 KB a birthday cake; a gift loads only its own). Each envelope is painted in layers so it can open, with its seal as a layer of its own, and so is each box: its lid, lining and tray, plus one sheet of the ribbon's pieces and the chocolates. A cake comes as itself without candles, one sheet of candles, painted flame frames and smoke, and the art its wish arrives with. Snow is canvas and the other effects are CSS, built with plain JavaScript and Vite; all of them have a still version for Reduce motion and rest while nobody can see them.
-- **Fonts.** Headings, the recipient's name and the message are in [Patrick Hand](public/patrick-hand-OFL.txt) (OFL), trimmed to about 17 KB by `art/fonts.sh` and served from the site, one copy for all the gifts; text is normalised to NFC so every Vietnamese mark is drawn. The interface uses the system font.
+- **The room.** Every page is a painted room: a wall, a round on it behind the gift, and the table the gift stands on. The gift and its style choose the colours; the create page moves from one room to the next as the sender picks. The shapes are CSS, and one faint sheet of brush marks (16 KB) lies over any colours. A few lines written into the page by `vite.config.js` name the room from the link before the app arrives, so no other colours show first.
+- **Fonts.** Headings, labels, buttons, the recipient's name and the message are in [Patrick Hand](public/patrick-hand-OFL.txt) (OFL), trimmed to about 17 KB by `art/fonts.sh` and served from the site, one copy for all the gifts; text is normalised to NFC so every Vietnamese mark is drawn. The rest of the interface uses the system font.
 - **Placement.** Every shut gift is placed by one rule: what is painted, with the hint or countdown under it, is centred between the heading and the foot of the screen (as it is with the browser's bars showing, so they move nothing). Opening or the countdown ending does not move that space, except that the cake gives it back to make room for its wish. On a phone on its side the hint stands beside the gift, and the page scrolls just far enough to show all of it.
 - **Waiting.** On a slow connection a bow shows at once, then a wrapped shape of the gift until its pictures fade in; quick visits never see either. A picture that fails can be asked for again, or the gift opened without it.
 - **Falling.** Snow, peach petals or confetti drift behind a gift: a few transform animations, faint enough that text stays readable over them, easing off once the message is open. They join only where the page runs about as well with them as without, so a device drawing in software may show none. The create page has none, to keep the form calm; the preview shows them as the recipient will.
@@ -55,17 +56,33 @@ The suite also saves screenshots to `screenshots/`. If port 4321 is taken, set `
 
 ```sh
 sh art/fonts.sh    # trim Patrick Hand again (needs uv)
-npm run art        # repaint the scenes, stands, presents, envelopes, boxes, cakes, logo, favicon and link preview after editing art/
+npm run art        # repaint the room's brush marks, scenes, stands, presents, envelopes, boxes, cakes, logo, favicon and link preview after editing art/
 ```
 
 ## Extending
 
 - **Language:** add `src/i18n/<code>.js` with the same keys as `en.js`.
-- **Gift:** mark what `mount` draws with `data-gift="<part of it, from the top, that stays blank while shut>"` so it is placed like the others; add `src/gifts/<id>/index.js` exporting `{ id, title, lead, icon, choices, picture, editor, theme, falling, limits, parse, mount }`, plus its strings in the language files. Add `title`, `lead`, `icon` and a `<id>.name` string and the create page's picker offers it. For its own link preview, add it to `src/shared/gift-pages.js`, paint it in `art/preview.js` (in the picture of all of them too) and run `npm run art`. Never remove or rename a path: sent links use it.
-- **Another envelope:** add its painter to the end of `styles` in `art/envelope-styles.js`, run `npm run art`, then give it an entry in `styles` and a theme in `src/gifts/lucky-envelope/` and a name in the language files. Never remove one: sent links name their envelope.
+- **Gift:** mark what `mount` draws with `data-gift="<part of it, from the top, that stays blank while shut>"` so it is placed like the others, and give it a room (below); add `src/gifts/<id>/index.js` exporting `{ id, title, lead, icon, choices, picture, editor, theme, falling, limits, parse, mount }`, plus its strings in the language files. Add `title`, `lead`, `icon` and a `<id>.name` string and the create page's picker offers it. For its own link preview, add it to `src/shared/gift-pages.js`, paint it in `art/preview.js` (in the picture of all of them too) and run `npm run art`. Never remove or rename a path: sent links use it.
+- **A room for a gift:** its colours are one rule for each style at the top of `src/gifts/<id>/style.css`, and nothing else needs to know them:
+
+  ```css
+  :root[data-theme='<theme>'] {
+    --wall: …;   /* the page behind the gift, the header bar, quiet buttons and the chosen tile */
+    --round: …;  /* the same hue, a shade lighter */
+    --table: …;  /* what it stands on: another hue, darker than the wall */
+    --panel: …;  /* the table, darker: forms, the countdown and the preview */
+    --night: …;  /* darker again: the fields */
+    --line: …;   /* the table, much lighter: their edges */
+    --muted: …;  /* nearly white: quiet text */
+    --action: …; /* the button on the letter, under white text */
+  }
+  ```
+
+  Then name the theme for a link's data with `theme` in `src/shared/gift-pages.js` (it must use nothing outside itself) and pass that on as the gift's own `theme`. On the element that stands in the room, say how far down it the table begins: `data-stands="0.8"`. Class `framed` puts words on paper in a gilt frame, and `boxed` on a picture tile keeps it from being cut round. Keep the wall dark enough for white text with something falling behind it, and for the gift to outshine it: `tests/e2e/room.spec.js` and `falling.spec.js` hold every room to both. Add the new gift or style to their lists.
+- **Another envelope:** add its painter to the end of `styles` in `art/envelope-styles.js`, run `npm run art`, then give it an entry in `styles` and a room in `src/gifts/lucky-envelope/`, and a name in the language files. Never remove one: sent links name their envelope.
 - **Another note to tuck in:** paint it in `wishes` or `promises` in `art/tuck.js`, without its words, run `npm run art`, then add its name to the same list in `src/gifts/lucky-envelope/tuck.js`, its colours to the `tuck.css` beside it and its words to the language files. A count must not be the value of a real note. Never remove one: sent links name their note.
-- **Another box:** add it to the end of `boxes` in `art/chocolates.js`, run `npm run art`, give it a theme in `src/gifts/chocolate-box/style.css` and a name in the language files. Never remove one: sent links name their box.
-- **Another cake:** add it to the end of `cakes` in `art/cakes.js`, run `npm run art`, then say how it shows its wish in `src/gifts/birthday-cake/index.js`, give it a theme in the `style.css` beside it and its names in the language files. Keep each candle's tap area at least 120 units wide and clear of the others. Never remove one: sent links name their cake.
+- **Another box:** add it to the end of `boxes` in `art/chocolates.js`, run `npm run art`, give it a room in `src/gifts/chocolate-box/style.css` and a name in the language files. Never remove one: sent links name their box.
+- **Another cake:** add it to the end of `cakes` in `art/cakes.js`, run `npm run art`, then say how it shows its wish in `src/gifts/birthday-cake/index.js`, give it a room in the `style.css` beside it and its names in the language files. Keep each candle's tap area at least 120 units wide and clear of the others. Never remove one: sent links name their cake.
 - **Next year's seal:** paint it in `art/seals/`, add it to `art/build-envelope.mjs`, and add its name to the end of `seals` in `src/gifts/lucky-envelope/index.js`. Never remove one: sent links name their seal.
 
 ## Deploy

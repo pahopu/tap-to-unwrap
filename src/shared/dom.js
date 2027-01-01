@@ -16,12 +16,12 @@ export function downloadBlob(blob, filename) {
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
-// Lets a gift colour the whole page; no name gives the default night.
+// Lets a gift colour the whole page; no name gives the default room.
 export function setTheme(name) {
   const root = document.documentElement;
   if (name) root.dataset.theme = name;
   else delete root.dataset.theme;
-  document.querySelector('meta[name="theme-color"]').content = getComputedStyle(root).getPropertyValue('--top').trim();
+  document.querySelector('meta[name="theme-color"]').content = getComputedStyle(root).getPropertyValue('--wall').trim();
 }
 
 export const canvasBlob = (canvas) => new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));

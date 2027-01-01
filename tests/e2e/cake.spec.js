@@ -188,7 +188,7 @@ for (const cake of Object.keys(cakes)) {
     await blowAll(page);
     await expectWish(page);
     const art = requested.filter((name) => name.endsWith('.webp')).map((name) => name.replace(/-[\w-]{8}(?=\.)/, ''));
-    expect([...new Set(art)].sort()).toEqual([`${cake}-cake.webp`, `${cake}-pieces.webp`, `${cake}-wish.webp`]);
+    expect([...new Set(art)].sort()).toEqual([`${cake}-cake.webp`, `${cake}-pieces.webp`, `${cake}-wish.webp`, 'strokes.webp']);
   });
 }
 
@@ -288,8 +288,8 @@ for (const lang of ['en', 'vi']) {
     expect((await lowContrast(page)).failures).toEqual([]);
     expect(await noOverflow(page)).toBe(0);
     await page.screenshot({ path: `screenshots/birthday-cake/${testInfo.project.name}-form-${lang}-full.png`, fullPage: true });
-    // Four gifts make two even rows on a phone, and one row where there is room.
+    // The gifts stand in one row along the table, on a phone too.
     const rows = await page.locator('#gifts .choice').evaluateAll((tiles) => new Set(tiles.map((tile) => Math.round(tile.getBoundingClientRect().top))).size);
-    expect(rows).toBe(page.viewportSize().width < 544 ? 2 : 1);
+    expect(rows).toBe(1);
   });
 }

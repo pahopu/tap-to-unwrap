@@ -271,7 +271,7 @@ test('only the chosen box is downloaded', async ({ page }) => {
   page.on('request', (request) => requested.push(new URL(request.url()).pathname.split('/').pop()));
   await page.goto(link({ b: 'midnight' }), { waitUntil: 'networkidle' });
   const art = requested.filter((name) => name.endsWith('.webp')).map((name) => name.replace(/-[\w-]{8}(?=\.)/, ''));
-  expect([...new Set(art)].sort()).toEqual(['midnight-lid.webp', 'midnight-lining.webp', 'midnight-pieces.webp', 'midnight-tray.webp']);
+  expect([...new Set(art)].sort()).toEqual(['midnight-lid.webp', 'midnight-lining.webp', 'midnight-pieces.webp', 'midnight-tray.webp', 'strokes.webp']);
 });
 
 for (const [label, data] of Object.entries({

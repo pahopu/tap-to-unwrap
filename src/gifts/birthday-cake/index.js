@@ -3,6 +3,7 @@
 import './style.css';
 import { CAKES } from '../../../art/cake-layout.js';
 import { html, prefersReducedMotion, setOwnText } from '../../shared/dom.js';
+import { GIFT_PAGES } from '../../shared/gift-pages.js';
 import { onLanguageChange, setText, t } from '../../shared/i18n.js';
 import { holdPictures } from '../../shared/loading.js';
 
@@ -65,7 +66,7 @@ function mount(container, { c, n, m }, { sendBackUrl, onSendBack, locked = false
   const sticks = wish === 'card' ? [190, 580].map((x) => `<span class="stick" style="left:${(x / width) * 100}%;height:${((560 - viewTop) / height) * 100}%">${cut('stick')}</span>`).join('') : '';
 
   const words = `
-    <article class="wish" data-wish="${wish}" hidden tabindex="-1">
+    <article class="wish${wish === 'bunting' ? ' framed' : ''}" data-wish="${wish}" hidden tabindex="-1">
       <img class="wish-art" src="${art(`${c}-wish`)}" alt="" draggable="false" />
       <p class="message" id="text"></p>
       <a class="button send-back" data-i18n="birthday-cake.sendBack"></a>
@@ -76,7 +77,7 @@ function mount(container, { c, n, m }, { sendBackUrl, onSendBack, locked = false
       <div class="cake-stage" data-state="lit" data-cake="${c}">
         <h1><span class="greets" data-i18n="birthday-cake.for"></span> <bdi class="who"></bdi></h1>
         ${wish === 'bunting' ? `<img class="bunting" src="${art(`${c}-wish`)}" alt="" draggable="false" hidden />` : words}
-        <div class="cake" data-gift="0" style="--ratio:${width / height};aspect-ratio:${width}/${height}">
+        <div class="cake" data-gift="0" data-stands="0.84" style="--ratio:${width / height};aspect-ratio:${width}/${height}">
           <div class="picture-stack">
             <img class="body" src="${art(`${c}-cake`)}" style="${place([cakeX, cakeY, cakeWide, cakeHigh])}" alt="" draggable="false" />
             ${sticks}${candles}
@@ -228,7 +229,7 @@ export default {
   choices: [{ key: 'c', name: 'cake', label: 'birthday-cake.cake', values: cakes, fallback: cakes[0] }],
   picture: (field, value) => `<img class="boxed" src="${art(`${value}-thumb`)}" alt="" draggable="false" />`,
   // The page takes its colours from the cake.
-  theme: (data) => `cake-${data.c ?? cakes[0]}`,
+  theme: GIFT_PAGES['birthday-cake'].theme,
   // What falls across the page behind it.
   falling: { kind: 'confetti', size: [6, 11], seconds: [18, 30] },
   limits,

@@ -218,7 +218,7 @@ test('each gift downloads only its own art and fonts', async ({ page }) => {
   await page.goto(url, { waitUntil: 'networkidle' });
   await page.evaluate(() => document.fonts.ready);
   const art = loaded().filter((name) => name.endsWith('.webp'));
-  expect(art.sort()).toEqual(['back.webp', 'base.webp', 'flap.webp', 'lining.webp', 'pocket.webp', 'seal-goat.webp']);
+  expect(art.sort()).toEqual(['back.webp', 'base.webp', 'flap.webp', 'lining.webp', 'pocket.webp', 'seal-goat.webp', 'strokes.webp']);
   // Both gifts share one trimmed copy of Patrick Hand.
   const fonts = () => loaded().filter((name) => name.includes('.woff')).sort();
   expect(fonts()).toEqual(['patrick-hand-latin.woff2', 'patrick-hand-vietnamese.woff2']);

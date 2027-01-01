@@ -6,7 +6,7 @@ const toBottom = (page) => page.evaluate(() => window.scrollTo(0, document.docum
 const scrollTo = (page, y) => page.evaluate((to) => window.scrollTo(0, to), y);
 const pick = (page, value) => page.locator(`.choice:has(input[value=${value}])`).click();
 const running = (page) => page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running' && a.effect.getTiming().iterations !== Infinity).length);
-const colour = (page) => page.evaluate(() => getComputedStyle(document.body).getPropertyValue('--top'));
+const colour = (page) => page.evaluate(() => getComputedStyle(document.body).getPropertyValue('--wall'));
 
 test('the header bar fades in once the page runs under it, and out again at the top', async ({ page }) => {
   await page.goto(CREATE);
@@ -60,7 +60,7 @@ test('the page fades from one theme to the next, and stays easy to read on the w
     // Stops the fade half way, to look at it.
     await page.evaluate((value) => {
       document.querySelector(`input[value=${value}]`).closest('label').click();
-      getComputedStyle(document.body).getPropertyValue('--top');
+      getComputedStyle(document.body).getPropertyValue('--wall');
       for (const fade of document.body.getAnimations()) {
         fade.pause();
         fade.currentTime = fade.effect.getTiming().duration / 2;
@@ -149,7 +149,7 @@ test.describe('with Reduce motion', () => {
     await pictures(page);
     await pick(page, 'hanoi');
     expect(await running(page)).toBe(0);
-    expect(await colour(page)).toBe(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--top')));
+    expect(await colour(page)).toBe(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--wall')));
     await pick(page, 'lucky-envelope');
     await page.locator('.suggest summary').click();
     await scrollTo(page, 300);

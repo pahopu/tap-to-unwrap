@@ -2,6 +2,7 @@
 import './style.css';
 import { BOXES, HINGE, LETTER, SEAL_LIFT, SEAL_Y, STAGE, TUCK } from '../../../art/envelope-layout.js';
 import { html, prefersReducedMotion, setOwnText } from '../../shared/dom.js';
+import { GIFT_PAGES } from '../../shared/gift-pages.js';
 import { onLanguageChange, setText, t } from '../../shared/i18n.js';
 import { holdPictures } from '../../shared/loading.js';
 import { drag } from '../../shared/drag.js';
@@ -30,11 +31,11 @@ const newestSeal = seals.at(-1);
 // add. `greeting` and the first of `keepsakes` are what the form suggests for it, `sky` what a saved
 // keepsake is painted on. A link that names no keepsake means the first one, or `unnamed`.
 const styles = {
-  red: { theme: 'tet', greeting: 'newyear', keepsakes: tetKeepsakes, sky: ['#4a0f18', '#a92f36'] },
-  lotus: { theme: 'envelope-lotus', greeting: 'anyday', keepsakes: anyDayKeepsakes, sky: ['#123c34', '#2f7a69'] },
+  red: { greeting: 'newyear', keepsakes: tetKeepsakes, sky: ['#4a0f18', '#a92f36'] },
+  lotus: { greeting: 'anyday', keepsakes: anyDayKeepsakes, sky: ['#123c34', '#2f7a69'] },
   // Links sent before the mai branch was painted name no keepsake and mean peach blossom: never change that.
-  mai: { theme: 'envelope-mai', greeting: 'newyear', keepsakes: maiKeepsakes, unnamed: 'blossom', sky: ['#4a0f18', '#a92f36'] },
-  blush: { theme: 'envelope-blush', greeting: 'wedding', keepsakes: anyDayKeepsakes, sky: ['#3d1b32', '#8a3d68'] },
+  mai: { greeting: 'newyear', keepsakes: maiKeepsakes, unnamed: 'blossom', sky: ['#4a0f18', '#a92f36'] },
+  blush: { greeting: 'wedding', keepsakes: anyDayKeepsakes, sky: ['#3d1b32', '#8a3d68'] },
 };
 const styleNames = Object.keys(styles);
 // The words that head the letter. A link without one says New Year, as every link once did.
@@ -89,7 +90,7 @@ function mount(container, { e, z, g, k, w, n, m, strokes }, { sendBackUrl, onSen
     html(`
       <div class="envelope-stage" data-state="closed">
         <h1><span data-i18n="lucky-envelope.for"></span> <bdi class="who"></bdi></h1>
-        <div class="envelope" data-gift="0.24">
+        <div class="envelope" data-gift="0.24" data-stands="0.77">
           <div class="picture-stack">
             ${layer('base', 'base', part('base'))}${layer('back', 'body', part('back'))}${layer('lining', 'lining', part('lining'))}
             <div class="letter" style="${place(LETTER.x, LETTER.peeking, LETTER.width, LETTER.height)}" aria-hidden="true">
@@ -105,7 +106,7 @@ function mount(container, { e, z, g, k, w, n, m, strokes }, { sendBackUrl, onSen
         </div>
         <p class="hint" role="status"></p>
         <button type="button" class="button motion" data-i18n="lucky-envelope.enableShake" hidden></button>
-        <article class="note" hidden tabindex="-1">
+        <article class="note framed" hidden tabindex="-1">
           <h2 data-i18n="${greeting}"></h2>
           <p class="dear"></p>
           <p class="message" id="text"></p>
@@ -376,7 +377,7 @@ export default {
     return value === 'draw' ? pencil : `<img src="${present(`keep-${value}-thumb`)}" alt="" draggable="false" />`;
   },
   editor: { field: 'keepsake', value: 'draw', create: createDrawPad },
-  theme: (data) => styleOf(data).theme,
+  theme: GIFT_PAGES['lucky-envelope'].theme,
   // What falls across the page behind it.
   falling: { kind: 'petals', size: [11, 18], seconds: [16, 28] },
   limits,

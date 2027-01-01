@@ -3,6 +3,7 @@
 import './style.css';
 import { BOXES, STAGE } from '../../../art/chocolate-layout.js';
 import { html, prefersReducedMotion, setOwnText } from '../../shared/dom.js';
+import { GIFT_PAGES } from '../../shared/gift-pages.js';
 import { drag } from '../../shared/drag.js';
 import { onLanguageChange, setText, t } from '../../shared/i18n.js';
 import { holdPictures } from '../../shared/loading.js';
@@ -62,7 +63,7 @@ function mount(container, { b, n, m }, { sendBackUrl, onSendBack, locked = false
     html(`
       <div class="box-stage" data-state="closed" data-box="${b}">
         <h1><span data-i18n="chocolate-box.for"></span> <bdi class="who"></bdi></h1>
-        <div class="box" data-gift="${blank[b]}">
+        <div class="box" data-gift="${blank[b]}" data-stands="0.6">
           <div class="picture-stack">
             ${whole('lining')}${whole('tray')}
             ${layout.spots.map(([x, y], i) => piece('crumbs', 'crumbs', x - crumbX - crumbWidth / 2, y - crumbY - crumbHeight / 2).replace('data-piece="crumbs"', `data-piece="crumbs-${i}"`)).join('')}
@@ -76,7 +77,7 @@ function mount(container, { b, n, m }, { sendBackUrl, onSendBack, locked = false
           ${layout.spots.map((spot) => `<button type="button" class="hit hit-treat" style="${around(spot, layout.hit)}" hidden></button>`).join('')}
         </div>
         <p class="hint" role="status"></p>
-        <article class="slip" hidden tabindex="-1">
+        <article class="slip framed" hidden tabindex="-1">
           <p class="message" id="text"></p>
           <a class="button send-back" data-i18n="chocolate-box.sendBack" hidden></a>
         </article>
@@ -366,7 +367,7 @@ export default {
   choices: [{ key: 'b', name: 'box', label: 'chocolate-box.box', values: boxes, fallback: boxes[0] }],
   picture: (field, value) => `<img class="boxed" src="${art(`${value}-thumb`)}" alt="" draggable="false" />`,
   // The page takes its colours from the box.
-  theme: (data) => `box-${data.b ?? boxes[0]}`,
+  theme: GIFT_PAGES['chocolate-box'].theme,
   // What falls across the page behind it.
   falling: { kind: 'confetti', size: [6, 11], seconds: [18, 30] },
   limits,

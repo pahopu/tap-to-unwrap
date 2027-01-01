@@ -1,5 +1,6 @@
 import './style.css';
 import { html, prefersReducedMotion, setOwnText } from '../../shared/dom.js';
+import { GIFT_PAGES } from '../../shared/gift-pages.js';
 import { setText } from '../../shared/i18n.js';
 import { holdPictures } from '../../shared/loading.js';
 import { createParticles } from '../../shared/particles.js';
@@ -42,7 +43,7 @@ function mount(container, { s, b, k, n, m, strokes }, { sendBackUrl, onSendBack,
     html(`
       <div class="globe-stage" data-state="closed">
         <h1 class="for"><span data-i18n="snow-globe.for"></span> <bdi id="who"></bdi></h1>
-        <div class="globe-wrap" data-gift="0">
+        <div class="globe-wrap" data-gift="0" data-stands="0.91">
           <span class="halo" aria-hidden="true"></span>
           <button type="button" class="globe" data-i18n-attr="aria-label:snow-globe.globeLabel">
             <span class="scene"><img src="${art(s)}" alt="" draggable="false" /></span>
@@ -56,7 +57,7 @@ function mount(container, { s, b, k, n, m, strokes }, { sendBackUrl, onSendBack,
         </div>
         <p class="hint" id="hint" role="status"></p>
         <button type="button" class="button" id="motion" data-i18n="snow-globe.enableShake" hidden></button>
-        <article class="card" id="card" hidden tabindex="-1">
+        <article class="card framed" id="card" hidden tabindex="-1">
           <div class="sheet"><p class="message" id="text"></p></div>
           ${keepsakeCard(k)}
           <a class="button primary" id="send-back" draggable="false" data-i18n="snow-globe.sendBack"></a>
@@ -227,7 +228,7 @@ export default {
   },
   // The one choice with something of its own to fill in, sent in the link beside the data.
   editor: { field: 'keepsake', value: 'draw', create: createDrawPad },
-  theme: (data) => data.s,
+  theme: GIFT_PAGES['snow-globe'].theme,
   // What falls across the page behind it.
   falling: { kind: 'snow', size: [6, 13], seconds: [18, 32] },
   limits,

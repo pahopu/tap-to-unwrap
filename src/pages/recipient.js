@@ -2,6 +2,7 @@ import { inPreview, setTheme } from '../shared/dom.js';
 import { createFalling } from '../shared/falling.js';
 import { translate } from '../shared/i18n.js';
 import { countdown } from './countdown.js';
+import { setRoom } from '../shared/room/room.js';
 import { placeGift } from './place.js';
 
 // The frame around any gift: it waits for the gift's time, the gift draws itself, this adds what comes after.
@@ -43,8 +44,12 @@ export function recipientPage(app, gift, data, opensAt = 0) {
 
   // Last, once everything under the gift is there.
   const unplace = placeGift(stage);
+  const standing = stage.querySelector('[data-stands]');
+  const state = standing.closest('[data-state]');
+  const room = setRoom(() => ({ element: standing, foot: Number(standing.dataset.stands) }), [standing, state, stage.querySelector('h1')], state);
 
   return () => {
+    room.leave();
     unplace();
     stopCountdown?.();
     falling?.destroy();

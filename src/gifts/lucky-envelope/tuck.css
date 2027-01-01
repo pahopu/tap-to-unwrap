@@ -35,7 +35,6 @@
 dialog.tuck-view { align-items: center; justify-content: center; gap: 1rem; width: 100vw; height: 100dvh; padding: 1rem; background: none; border: 0; border-radius: 0; cursor: pointer; }
 dialog.tuck-view[open] { display: flex; }
 .tuck-view .tuck { flex: none; width: min(84vw, 24rem, (100dvh - 6.5rem) * 0.6875); }
-.tuck-view .button { background: var(--panel); }
 
 @media (prefers-reduced-motion: reduce) {
   .hit-tuck span { animation: none; }
