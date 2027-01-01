@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { beforeTet, fillForm, hashFor, lettered, lowContrast, once, pictures, settled } from './helpers.js';
+import { beforeTet, fillForm, hashFor, lettered, lowContrast, once, pictures, sentData, settled } from './helpers.js';
 
 // Invented people only.
 const message = 'Chúc mừng ngày kỷ niệm!\nCảm ơn vì những buổi sáng bình thường mà ngọt ngào — ạ ặ ữ ỹ ợ ễ. Here is to many more of them.';
@@ -314,8 +314,6 @@ test('it waits for its time with the message nowhere on the page, then opens in 
   await state(page, 'untied');
 });
 
-const data = (url) => JSON.parse(Buffer.from(url.split('#')[1].split('/')[2], 'base64url'));
-
 for (const box of Object.keys(boxes)) {
   test(`a ${box} box is chosen, previewed, linked and sent back`, async ({ page, hasTouch }) => {
     const press = (locator) => (hasTouch ? locator.tap() : locator.click());
@@ -339,9 +337,9 @@ for (const box of Object.keys(boxes)) {
     await expect(frame.locator('#text')).toHaveText(message);
     await press(page.locator('#confirm'));
     const url = await page.locator('#link').inputValue();
-    expect(url).toContain('#1/chocolate-box/');
+    expect(url).toContain('/chocolates/#2');
     // The default box is not written.
-    expect(data(url)).toEqual({ ...(box !== 'blossom' && { b: box }), ...letter });
+    expect(sentData(url)).toEqual({ ...(box !== 'blossom' && { b: box }), ...letter });
 
     await page.goto(url);
     await openBox(page);

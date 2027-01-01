@@ -1,10 +1,9 @@
 import { expect, test } from '@playwright/test';
-import { beforeTet, fillForm, hashFor, lowContrast, once, pictures, sample, settled } from './helpers.js';
+import { beforeTet, fillForm, hashFor, lowContrast, once, pictures, sample, sentData, settled } from './helpers.js';
 
 const CREATE = './#new/lucky-envelope';
 const styles = ['lotus', 'mai', 'blush'];
 const parts = ['back', 'base', 'flap', 'lining', 'pocket', 'seal'];
-const data = (url) => JSON.parse(Buffer.from(url.split('#')[1].split('/')[2], 'base64url'));
 // Fingers where there are any: WebKit's mouse events can land in the wrong place.
 const press = (locator, touch) => (touch ? locator.tap() : locator.click());
 const choose = (page, name, value, touch) => press(page.locator(`.choice:has(input[name=${name}][value=${value}])`), touch);
@@ -84,10 +83,10 @@ test('a new mai link names its mai branch', once, async ({ page, hasTouch }) => 
   await page.goto(CREATE);
   await fillForm(page, sample);
   await choose(page, 'envelope', 'mai', hasTouch);
-  expect(data(await getLink(page, hasTouch))).toEqual({ e: 'mai', w: 'smiles', k: 'mai', n: sample.n, m: sample.m });
+  expect(sentData(await getLink(page, hasTouch))).toEqual({ e: 'mai', w: 'smiles', k: 'mai', n: sample.n, m: sample.m });
   await press(page.locator('#edit'), hasTouch);
   await choose(page, 'keepsake', 'blossom', hasTouch);
-  expect(data(await getLink(page, hasTouch))).toEqual({ e: 'mai', w: 'smiles', n: sample.n, m: sample.m });
+  expect(sentData(await getLink(page, hasTouch))).toEqual({ e: 'mai', w: 'smiles', n: sample.n, m: sample.m });
 });
 
 test('a mai link sent before the mai branch still opens with peach blossom', once, async ({ page }) => {
@@ -109,14 +108,14 @@ test('the mai branch under another greeting does not wish a new year', once, asy
 test('the link carries only what differs from the defaults', once, async ({ page, hasTouch }) => {
   await page.goto(CREATE);
   await fillForm(page, sample);
-  expect(data(await getLink(page, hasTouch))).toEqual({ z: 'goat', w: 'smiles', n: sample.n, m: sample.m });
+  expect(sentData(await getLink(page, hasTouch))).toEqual({ z: 'goat', w: 'smiles', n: sample.n, m: sample.m });
   await press(page.locator('#edit'), hasTouch);
   await choose(page, 'envelope', 'lotus', hasTouch);
-  expect(data(await getLink(page, hasTouch))).toEqual({ e: 'lotus', g: 'anyday', n: sample.n, m: sample.m });
+  expect(sentData(await getLink(page, hasTouch))).toEqual({ e: 'lotus', g: 'anyday', n: sample.n, m: sample.m });
   await press(page.locator('#edit'), hasTouch);
   await choose(page, 'greeting', 'newyear', hasTouch);
   await choose(page, 'keepsake', 'cocoa', hasTouch);
-  expect(data(await getLink(page, hasTouch))).toEqual({ e: 'lotus', w: 'smiles', k: 'cocoa', n: sample.n, m: sample.m });
+  expect(sentData(await getLink(page, hasTouch))).toEqual({ e: 'lotus', w: 'smiles', k: 'cocoa', n: sample.n, m: sample.m });
 });
 
 test('both pickers work from the keyboard and are named for a screen reader', async ({ page }) => {

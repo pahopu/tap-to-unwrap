@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { expect, test } from '@playwright/test';
-import { fillForm, hashFor, once, sample, stage } from './helpers.js';
+import { carried, fillForm, hashFor, once, sample, stage } from './helpers.js';
 
 // Chat apps read the page without running it, and never see what follows #.
 const SITE = 'https://pahopu.github.io/tap-to-unwrap/';
@@ -86,7 +86,7 @@ test('a new link is at its gift’s own address, whatever the style or the time'
     await page.locator('#confirm').click();
     const url = await page.locator('#link').inputValue();
     expect(url.split('#')[0]).toBe(new URL(`${path}/`, baseURL).href);
-    expect(url.split('#')[1].startsWith(`1/${gift}/`)).toBe(true);
+    expect(carried(url).giftId).toBe(gift);
     expect(frame).toBe(url);
   }
 });

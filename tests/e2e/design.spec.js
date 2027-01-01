@@ -1,10 +1,9 @@
 import { stat } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
-import { CREATE, createLink, expectOpened, fillForm, hashFor, lowContrast, once, pictures, readNow, sample, scenes } from './helpers.js';
+import { CREATE, createLink, expectOpened, fillForm, hashFor, lowContrast, once, pictures, readNow, sample, scenes, sentData } from './helpers.js';
 
 const bases = ['walnut', 'lacquer', 'brass', 'celadon'];
 const stand = (page) => page.locator('.stand');
-const payload = (url) => JSON.parse(Buffer.from(url.split('/').pop(), 'base64url'));
 
 test('the sender picks a base, sees it in the preview, and the recipient gets it', async ({ page }) => {
   await page.goto(CREATE);
@@ -15,14 +14,14 @@ test('the sender picks a base, sees it in the preview, and the recipient gets it
   await expect(page.frameLocator('#preview iframe').locator('.stand')).toHaveAttribute('src', /base-celadon/);
   await page.locator('#confirm').click();
   const url = await page.locator('#link').inputValue();
-  expect(payload(url).b).toBe('celadon');
+  expect(sentData(url).b).toBe('celadon');
   await page.goto(url);
   await expect(stand(page)).toHaveAttribute('src', /base-celadon/);
 });
 
 test('a walnut link is written exactly as links were before bases existed', once, async ({ page }) => {
   const url = await createLink(page, sample);
-  expect(payload(url)).toEqual({ s: 'village', n: sample.n, m: sample.m });
+  expect(sentData(url)).toEqual({ s: 'village', n: sample.n, m: sample.m });
 });
 
 test('a link made before bases existed opens with walnut', once, async ({ page }) => {

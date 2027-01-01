@@ -6,7 +6,7 @@ import { CREATE, createLink, expectOpened, fillForm, once, sample, stage } from 
 
 test('a created link shows the exact message in a fresh browser profile', async ({ page, browser }) => {
   const url = await createLink(page, sample);
-  expect(url).toContain('/tap-to-unwrap/globe/#1/snow-globe/');
+  expect(url).toContain('/tap-to-unwrap/globe/#2');
 
   const context = await browser.newContext();
   const recipient = await context.newPage();
@@ -25,7 +25,7 @@ test('every request stays on our own origin and never carries the message', asyn
   await page.goto(url);
   await page.locator('.globe').click();
   await expectOpened(page, sample.m);
-  const payload = url.split('/').pop();
+  const payload = url.split('#')[1];
   for (const request of requests.filter((r) => r.startsWith('http'))) {
     expect(new URL(request).origin).toBe(new URL(baseURL).origin);
     expect(request.split('#')[0]).not.toContain(payload);

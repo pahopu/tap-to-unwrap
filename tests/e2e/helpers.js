@@ -1,8 +1,13 @@
 import { expect } from '@playwright/test';
+import { decodeLink } from '../../src/shared/link.js';
 
 // Built here independently of the app, so a format change that breaks old links fails the suite.
 export const hashFor = (data, gift = 'snow-globe', version = '1') =>
   `#${version}/${gift}/${Buffer.from(typeof data === 'string' ? data : JSON.stringify(data)).toString('base64url')}`;
+
+// What a link the app has made carries: the gift it names, its data, and any drawing beside it.
+export const carried = (url) => decodeLink(new URL(url).hash);
+export const sentData = (url) => carried(url).data;
 
 // Invented people only.
 export const sample = { s: 'village', n: 'Bé Thử Nghiệm', m: 'Chúc mừng Giáng sinh!\nĐường phố Hà Nội lạnh rồi, nhớ giữ ấm nhé — ạ ặ ữ ỹ.' };

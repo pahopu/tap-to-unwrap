@@ -1,6 +1,7 @@
 // Regressions found by going through the finished site as a first-time user.
 import { expect, test } from '@playwright/test';
 import { CREATE, createLink, fillForm, hashFor, keepsakes, once, pictures, readNow, sample, settled } from './helpers.js';
+import { encodeLink } from '../../src/shared/link.js';
 
 const envelope = { z: 'goat', n: 'Bé Thử Nghiệm', m: 'Năm mới an khang!' };
 const DRAFT_KEY = 'tap-to-unwrap:draft';
@@ -101,8 +102,7 @@ for (const [gift, data] of [['snow-globe', sample], ['lucky-envelope', envelope]
   });
 }
 
-test('a link a chat app has added to still opens, and a cut one does not', async ({ page }) => {
-  const good = hashFor(sample);
+for (const [format, good] of [['1', hashFor(sample)], ['2', encodeLink('snow-globe', sample)]]) test(`a format ${format} link a chat app has added to still opens, and a cut one does not`, async ({ page }) => {
   const mangled = ['.', ')', ',', '>', '"', '”', '。', '!!', '🎁', '%20', '/', '\u200b', '?fbclid=abc', '&utm_source=x'].map((tail) => good + tail);
   mangled.push(`${good.slice(0, 40)}%20${good.slice(40)}`, good.replaceAll('/', '%2F'));
   for (const hash of mangled) {

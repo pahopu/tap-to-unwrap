@@ -1,10 +1,9 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import { PNG } from 'pngjs';
-import { CREATE, beforeTet, doodle, draw, fillForm, lowContrast, once, paths, pictures, sample, settled } from './helpers.js';
+import { CREATE, beforeTet, doodle, draw, fillForm, lowContrast, once, paths, pictures, sample, sentData, settled } from './helpers.js';
 
 const TET = Date.parse('2027-02-06T00:00:00+07:00') / 1000;
-const data = (url) => JSON.parse(Buffer.from(url.split('#')[1].split('/')[2], 'base64url'));
 // Fingers where there are any: WebKit's mouse events can land in the wrong place.
 const press = (locator, touch) => (touch ? locator.tap() : locator.click());
 const choose = (page, value, touch) => press(page.locator(`.choice:has(input[value=${value}])`), touch);
@@ -85,8 +84,8 @@ for (const kind of ['blossom', 'mai', 'flowers', 'draw']) {
     await openEnvelope(page.frameLocator('#preview iframe'), hasTouch);
     await press(page.locator('#confirm'), hasTouch);
     const url = await page.locator('#link').inputValue();
-    expect(url).toContain('#1/lucky-envelope/');
-    expect(data(url)).toEqual({ z: 'goat', w: 'smiles', ...(kind !== 'blossom' && { k: kind }), n: sample.n, m: sample.m });
+    expect(url).toContain('/envelope/#2');
+    expect(sentData(url)).toEqual({ z: 'goat', w: 'smiles', ...(kind !== 'blossom' && { k: kind }), n: sample.n, m: sample.m });
 
     const context = await browser.newContext();
     const recipient = await context.newPage();
@@ -133,7 +132,7 @@ test.describe('the timed opening', () => {
       await expect(frame.locator('.countdown')).toBeVisible();
       await expect(frame.locator('.due')).toContainText('02:00');
       await press(page.locator('#confirm'), hasTouch);
-      expect(data(await page.locator('#link').inputValue()).o).toBe(TET);
+      expect(sentData(await page.locator('#link').inputValue()).o).toBe(TET);
     });
   }
 
@@ -142,12 +141,12 @@ test.describe('the timed opening', () => {
     await fillForm(page, sample);
     await when(page, 'custom', hasTouch);
     await page.locator('#at').fill('2030-05-04T09:30');
-    expect(data(await getLink(page, hasTouch)).o).toBe(Date.parse('2030-05-04T09:30:00+09:00') / 1000);
+    expect(sentData(await getLink(page, hasTouch)).o).toBe(Date.parse('2030-05-04T09:30:00+09:00') / 1000);
     // Going back to right away leaves no time in the link.
     await press(page.locator('#edit'), hasTouch);
     await when(page, 'now', hasTouch);
     await expect(page.locator('#share')).toBeHidden();
-    expect(data(await getLink(page, hasTouch)).o).toBeUndefined();
+    expect(sentData(await getLink(page, hasTouch)).o).toBeUndefined();
   });
 
   for (const [label, value, error] of [

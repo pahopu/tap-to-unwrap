@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { expectOpened, hashFor, once, sample, stage } from './helpers.js';
+import { encodeLink } from '../../src/shared/link.js';
 
 // A deploy removes the files the last one named, while a page from before it may still be open in a tab
 // or kept by the browser. Here the built site is the new deploy, and the first page the visitor gets is
@@ -43,6 +44,17 @@ test('a tab from before a deploy opens a link whose style it does not know', asy
   await page.goto(`./globe/${hashFor(sample)}`);
   await expect(page.locator('#who')).toHaveText(sample.n);
   await page.goto(`./globe/${hashFor(cat)}`);
+  await expect(page.locator('#who')).toHaveText(cat.n);
+  await expect(page.locator('.broken')).toHaveCount(0);
+  expect(visits).toHaveLength(2);
+});
+
+test('a tab from before links were packed opens a packed one', async ({ page }) => {
+  // How the page tells a format 2 link, in the built script.
+  const visits = await beforeDeploy(page, (script) => script.replace('^#2(', '^#none('));
+  await page.goto(`./globe/${hashFor(sample)}`);
+  await expect(page.locator('#who')).toHaveText(sample.n);
+  await page.goto(`./globe/${encodeLink('snow-globe', cat)}`);
   await expect(page.locator('#who')).toHaveText(cat.n);
   await expect(page.locator('.broken')).toHaveCount(0);
   expect(visits).toHaveLength(2);

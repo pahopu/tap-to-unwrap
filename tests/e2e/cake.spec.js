@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { beforeTet, fillForm, hashFor, lettered, lowContrast, moving, once, pictures, settled } from './helpers.js';
+import { beforeTet, fillForm, hashFor, lettered, lowContrast, moving, once, pictures, sentData, settled } from './helpers.js';
 
 // Invented people only.
 const message = 'Chúc mừng sinh nhật!\nCảm ơn vì những buổi sáng bình thường mà ngọt ngào — ạ ặ ữ ỹ ợ ễ. Here is to many more of them.';
@@ -241,8 +241,6 @@ test('it waits for its time with the message nowhere on the page, then lights up
   await expectWish(page);
 });
 
-const sent = (url) => JSON.parse(Buffer.from(url.split('#')[1].split('/')[2], 'base64url'));
-
 for (const cake of Object.keys(cakes)) {
   test(`a ${cake} cake is chosen, previewed, linked and sent back`, async ({ page, hasTouch }) => {
     const press = (locator) => (hasTouch ? locator.tap() : locator.click());
@@ -264,9 +262,9 @@ for (const cake of Object.keys(cakes)) {
     await expect(frame.locator('#text')).toHaveText(message);
     await press(page.locator('#confirm'));
     const url = await page.locator('#link').inputValue();
-    expect(url).toContain('#1/birthday-cake/');
+    expect(url).toContain('/cake/#2');
     // The default cake is not written.
-    expect(sent(url)).toEqual({ ...cakeData(cake), ...letter });
+    expect(sentData(url)).toEqual({ ...cakeData(cake), ...letter });
 
     await page.goto(url);
     await blowAll(page);

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { fillForm, hashFor, lettered, lowContrast, moving, once, pictures, sample, settled } from './helpers.js';
+import { fillForm, hashFor, lettered, lowContrast, moving, once, pictures, sample, sentData, settled } from './helpers.js';
 
 // The note a sender may tuck into a lucky envelope beside the letter.
 const CREATE = './#new/lucky-envelope';
@@ -9,7 +9,6 @@ const tucks = [...wishes, ...promises];
 const red = { z: 'goat', n: sample.n, m: sample.m };
 const envelopes = { red, lotus: { e: 'lotus', n: sample.n, m: sample.m }, mai: { e: 'mai', n: sample.n, m: sample.m }, blush: { e: 'blush', n: sample.n, m: sample.m } };
 const link = (data) => `./${hashFor(data, 'lucky-envelope')}`;
-const data = (url) => JSON.parse(Buffer.from(url.split('#')[1].split('/')[2], 'base64url'));
 const press = (locator, touch) => (touch ? locator.tap() : locator.click());
 const choose = (page, name, value, touch) => press(page.locator(`.choice:has(input[name=${name}][value=${value}])`), touch);
 const picked = (page, name) => page.locator(`input[name=${name}]:checked`);
@@ -78,7 +77,7 @@ test('a link names its note, and names nothing when there is none', once, async 
     await choose(page, 'tuck', value);
     await page.locator('button[type=submit]').click();
     await page.locator('#confirm').click();
-    expect(data(await page.locator('#link').inputValue())).toEqual(expected);
+    expect(sentData(await page.locator('#link').inputValue())).toEqual(expected);
     await page.locator('#edit').click();
   }
 });

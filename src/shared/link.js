@@ -1,15 +1,21 @@
 import { GIFT_PAGES } from './gift-pages.js';
+import { pack, unpack } from './packing.js';
 
-// Link format: #<version>/<gift id>/<base64url of UTF-8 JSON>[/<base64url bytes for the gift, such as a drawing>]
-// Old links must keep working: add a new version here, never change how "1" is read.
-export const VERSION = '1';
+// Two link formats. Both must be read for ever; only the newest is written.
+//   1: #1/<gift id>/<base64url of UTF-8 JSON>[/<base64url bytes for the gift, such as a drawing>]
+//   2: #2<base64url of the gift id, the JSON and those bytes, packed and checked by packing.js>
+// A change to how either is read would break links already sent: add a format 3 instead.
 const MAX_HASH_LENGTH = 8000;
 
+const toBase64 = (bytes) => btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
+const fromBase64 = (text) => Uint8Array.from(atob(text.replaceAll('-', '+').replaceAll('_', '/')), (char) => char.charCodeAt(0));
+
 export function encodeLink(giftId, data, extra) {
-  const bytes = new TextEncoder().encode(JSON.stringify(data));
-  const base64 = btoa(String.fromCharCode(...bytes));
-  const payload = base64.replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
-  return `#${VERSION}/${giftId}/${payload}${extra ? `/${extra}` : ''}`;
+  // Chat apps may leave a closing - or _ out of a link, so one that would end so is packed again.
+  for (let filler = 0; ; filler++) {
+    const payload = toBase64(pack(giftId + JSON.stringify(data), extra && fromBase64(extra), filler));
+    if (/[A-Za-z0-9]$/.test(payload)) return `#2${payload}`;
+  }
 }
 
 // Chat apps add closing punctuation, spaces, line breaks or tracking parameters to a link, or
@@ -30,14 +36,17 @@ function tidy(hash) {
 export function decodeLink(raw) {
   if (raw.length > MAX_HASH_LENGTH) return null;
   const hash = tidy(raw);
-  const match = /^#1\/([a-z0-9-]+)\/([A-Za-z0-9_-]+)(?:\/([A-Za-z0-9_-]+))?$/.exec(hash);
-  if (!match) return null;
   try {
-    const binary = atob(match[2].replaceAll('-', '+').replaceAll('_', '/'));
-    const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
-    const data = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
-    return { giftId: match[1], data, extra: match[3] };
+    const packed = /^#2([A-Za-z0-9_-]+)$/.exec(hash);
+    if (packed) {
+      const { text, extra } = unpack(fromBase64(packed[1]));
+      const [, giftId, json] = /^([a-z0-9-]+)(\{.*)$/s.exec(text);
+      return { giftId, data: JSON.parse(json), extra: extra.length ? toBase64(extra) : undefined };
+    }
+    const [, giftId, json, extra] = /^#1\/([a-z0-9-]+)\/([A-Za-z0-9_-]+)(?:\/([A-Za-z0-9_-]+))?$/.exec(hash);
+    return { giftId, data: JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(fromBase64(json))), extra };
   } catch {
+    // Not a link of ours, or a damaged one.
     return null;
   }
 }

@@ -2,11 +2,10 @@ import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import jsQR from 'jsqr';
 import { PNG } from 'pngjs';
-import { CREATE, doodle, draw, expectOpened, fillForm, hashFor, keepsakes, moving, once, paths, pictures, readNow, sample, scrollStill, settled } from './helpers.js';
+import { CREATE, carried, doodle, draw, expectOpened, fillForm, hashFor, keepsakes, moving, once, paths, pictures, readNow, sample, scrollStill, sentData, settled } from './helpers.js';
 
 const fileName = { flake: 'snowflake.png', draw: 'drawing.png' };
 const pick = (page, kind) => page.locator(`.choice:has(input[value=${kind}])`).click();
-const payload = (url) => JSON.parse(Buffer.from(url.split('#')[1].split('/')[2], 'base64url'));
 const segment = (bytes) => Buffer.from(bytes).toString('base64url');
 const open = async (page) => {
   await page.locator('.globe').click();
@@ -48,7 +47,7 @@ for (const kind of keepsakes) {
     await expect(frame.locator('.keepsake')).toHaveAttribute('data-kind', kind);
     await page.locator('#confirm').click();
     const url = await page.locator('#link').inputValue();
-    expect(payload(url).k).toBe(kind === 'flake' ? undefined : kind);
+    expect(sentData(url).k).toBe(kind === 'flake' ? undefined : kind);
 
     const context = await browser.newContext();
     const recipient = await context.newPage();
@@ -156,7 +155,7 @@ test('a full drawing says so while drawing, and still fits the link and QR with 
   testInfo.annotations.push({ type: 'longest link', description: `${url.length} characters` });
   console.log(`${testInfo.project.name}: longest link ${url.length} characters, hash ${hash.length}`);
   expect(hash.length).toBeLessThan(8000);
-  expect(hash.split('/')[3].length).toBeGreaterThan(1100);
+  expect(carried(url).extra.length).toBeGreaterThan(1100);
   await expect(page.locator('#dense')).toBeVisible();
   const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#download-qr').click()]);
   const png = PNG.sync.read(await readFile(await download.path()));
@@ -171,7 +170,7 @@ test('a full drawing says so while drawing, and still fits the link and QR with 
 test('control characters pasted into a message are left out of the link', async ({ page }) => {
   await page.goto(CREATE);
   await fillForm(page, { n: 'An', m: `Hi${'\u0001'.repeat(200)}\nthere` });
-  expect(payload(await getLink(page)).m).toBe('Hi\nthere');
+  expect(sentData(await getLink(page)).m).toBe('Hi\nthere');
 });
 
 test('a drawing appears stroke by stroke when the gift opens', async ({ page }) => {
